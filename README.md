@@ -24,6 +24,20 @@ Krever PHP 8.1+ med PDO MySQL, og MySQL 5.7+ eller MariaDB 10.3+.
 
 Lokalt: `php -S localhost:8080` i mappen.
 
+## Automatisk opplasting
+
+Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/workflows/deploy.yml`). Legg inn dette under *Settings → Secrets and variables → Actions* i repoet:
+
+| Navn | Innhold |
+| --- | --- |
+| `DEPLOY_HOST` | FTP-serveren, f.eks. `ftp.ringqso.no` |
+| `DEPLOY_USER` | FTP-brukernavn |
+| `DEPLOY_PASSWORD` | FTP-passord |
+| `DEPLOY_DIR` | Mappen siden skal ligge i, f.eks. `/public_html` (valgfri) |
+| `DEPLOY_PORT` | Valgfri, standard 21 |
+
+`config.php` lastes aldri opp herfra og slettes ikke på serveren. Den legger du inn selv én gang med FTP. Opplastingen kan også startes for hånd under *Actions → deploy → Run workflow*.
+
 ## Filer
 
 | Fil | Innhold |
