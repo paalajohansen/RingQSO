@@ -12,24 +12,17 @@ if ($id && (!$ring || !can_lead($ring, $u))) {
 }
 $owner = $ring ? is_owner($ring, $u) : true;
 
-// Utgangsverdier: eksisterende ring, kopi av en ring, eller tom.
-$src = $ring;
-if (!$src && !empty($_GET['kopi'])) {
-    $copy = find_ring((int)$_GET['kopi']);
-    if ($copy && can_lead($copy, $u)) {
-        $src = $copy;
-        $srcLeaders = ring_leaders((int)$copy['id']);
-    }
-}
-$start = $src ? to_local($src['starts_at']) : null;
+// Ny ring fra kalenderen: den valgte dagen er krysset av og ringen gjelder fra den dagen.
+$fromDay = valid_ymd($_GET['dato'] ?? null) && $_GET['dato'] >= today_local() ? $_GET['dato'] : today_local();
 $f = [
-    'name' => $src['name'] ?? '',
-    'freq' => $src ? rtrim(rtrim((string)$src['freq_mhz'], '0'), '.') : '',
-    'mode' => $src['mode'] ?? 'SSB',
-    'notes' => $src['notes'] ?? '',
-    'date' => $ring ? $start->format('Y-m-d') : (preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['dato'] ?? '') ? $_GET['dato'] : today_local()),
-    'time' => $start ? $start->format('H:i') : '20:00',
-    'leaders' => implode("\n", $ring ? ring_leaders($id) : ($srcLeaders ?? [])),
+    'name' => $ring['name'] ?? '',
+    'freq' => $ring ? rtrim(rtrim((string)$ring['freq_mhz'], '0'), '.') : '',
+    'mode' => $ring['mode'] ?? 'SSB',
+    'notes' => $ring['notes'] ?? '',
+    'time' => $ring ? hm($ring['start_time']) : '20:00',
+    'weekdays' => $ring ? (int)$ring['weekdays'] : weekday_bit($fromDay),
+    'valid_from' => $ring['valid_from'] ?? $fromDay,
+    'leaders' => implode("\n", $ring ? ring_leaders($id) : []),
 ];
 
 $errors = [];
@@ -42,41 +35,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit('Bare den som laget ringen kan slette den.');
         }
         q('DELETE FROM rings WHERE id = ?', [$id]);
-        flash('Ringen er slettet.');
+        flash('Ringen er slettet, sammen med deltakerlister og rapporter.');
         redirect('mine.php');
     }
 
-    foreach (['name', 'freq', 'mode', 'notes', 'date', 'time', 'leaders'] as $k) {
+    foreach (['name', 'freq', 'mode', 'notes', 'time', 'valid_from', 'leaders'] as $k) {
         $f[$k] = trim((string)($_POST[$k] ?? ''));
+    }
+    $f['weekdays'] = 0;
+    foreach ((array)($_POST['days'] ?? []) as $d) {
+        if (ctype_digit((string)$d) && (int)$d >= 0 && (int)$d <= 6) {
+            $f['weekdays'] |= 1 << (int)$d;
+        }
     }
     $freq = (float)str_replace(',', '.', $f['freq']);
     if ($f['name'] === '' || mb_strlen($f['name']) > 100) $errors[] = 'Ringen må ha et navn (høyst 100 tegn).';
     if ($freq <= 0 || $freq > 300000) $errors[] = 'Skriv frekvensen i MHz, for eksempel 3,650 eller 145,500.';
     if (!in_array($f['mode'], MODES, true)) $errors[] = 'Velg et gyldig modus.';
     if (mb_strlen($f['notes']) > 500) $errors[] = 'Notatet kan være høyst 500 tegn.';
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f['date']) || !preg_match('/^\d{2}:\d{2}$/', $f['time'])) $errors[] = 'Velg dato og klokkeslett.';
+    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $f['time'])) $errors[] = 'Velg klokkeslett.';
+    if (!valid_ymd($f['valid_from'])) $errors[] = 'Velg hvilken dag ringen gjelder fra.';
+    if (!$ring && $f['weekdays'] === 0) $errors[] = 'Kryss av minst én ukedag.';
 
     $leaders = [];
     if ($owner) {
         foreach (preg_split('/[\s,;]+/', strtoupper($f['leaders']), -1, PREG_SPLIT_NO_EMPTY) as $cs) {
             if (!valid_callsign($cs)) {
                 $errors[] = "«$cs» ser ikke ut som et kallesignal.";
-            } elseif ($cs !== $u['callsign']) {
+            } elseif ($cs !== ($ring['owner_callsign'] ?? $u['callsign'])) {
                 $leaders[$cs] = true;
             }
         }
     }
 
     if (!$errors) {
-        $startsUtc = local_to_utc($f['date'] . ' ' . $f['time']);
         $pdo = db();
         $pdo->beginTransaction();
+        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['time'] . ':00', $f['valid_from']];
         if ($ring) {
-            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, starts_at = ? WHERE id = ?',
-                [$f['name'], $freq, $f['mode'], $f['notes'], $startsUtc, $id]);
+            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, start_time = ?, valid_from = ? WHERE id = ?', [...$vals, $id]);
+            // Nytt klokkeslett gjelder også kommende dager som ikke er startet ennå.
+            q("UPDATE ring_sessions SET start_time = ? WHERE ring_id = ? AND date >= ? AND status = 'planlagt'", [$f['time'] . ':00', $id, today_local()]);
         } else {
-            q('INSERT INTO rings (owner_id, name, freq_mhz, mode, notes, starts_at) VALUES (?, ?, ?, ?, ?, ?)',
-                [$u['id'], $f['name'], $freq, $f['mode'], $f['notes'], $startsUtc]);
+            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, start_time, valid_from, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
             $id = (int)$pdo->lastInsertId();
         }
         if ($owner) {
@@ -86,16 +87,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         $pdo->commit();
+        if ($f['weekdays'] === 0) {
+            flash('Lagret. Ringen har ingen faste dager nå, så den videreføres ikke. Tidligere ringer ligger fortsatt i kalenderen.');
+            redirect('mine.php');
+        }
         flash($ring ? 'Endringene er lagret.' : 'Ringen er opprettet.');
-        redirect('ring.php?id=' . $id);
+        redirect('mine.php');
     }
 }
 
 page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
 ?>
   <section class="panel form-panel">
-    <div class="panel-head"><h2><?= $ring ? 'Endre ' . h($ring['name']) : 'Ny ring' ?></h2>
-      <?php if ($ring): ?><a class="meta" href="ring_rediger.php?kopi=<?= $id ?>">Kopier til ny dato</a><?php endif; ?></div>
+    <div class="panel-head"><h2><?= $ring ? 'Endre ' . h($ring['name']) : 'Ny ring' ?></h2></div>
     <form method="post" class="stack pad">
       <?= csrf_field() ?>
       <?php if ($ring): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif; ?>
@@ -104,8 +108,19 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       <div class="grid2">
         <label>Frekvens (MHz)<input type="text" name="freq" value="<?= h(str_replace('.', ',', $f['freq'])) ?>" inputmode="decimal" required placeholder="3,650"></label>
         <label>Modus<select name="mode"><?php foreach (MODES as $m): ?><option<?= $m === $f['mode'] ? ' selected' : '' ?>><?= $m ?></option><?php endforeach; ?></select></label>
-        <label>Dato<input type="date" name="date" value="<?= h($f['date']) ?>" required></label>
+      </div>
+      <fieldset class="days">
+        <legend>Dager</legend>
+        <div class="day-boxes">
+          <?php foreach (['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'] as $i => $label): ?>
+            <label class="day"><input type="checkbox" name="days[]" value="<?= $i ?>"<?= $f['weekdays'] & (1 << $i) ? ' checked' : '' ?>><span><?= $label ?></span></label>
+          <?php endforeach; ?>
+        </div>
+        <span class="hint"><?= $ring ? 'Fjern alle kryss hvis ringen ikke skal videreføres. Tidligere ringer blir liggende i kalenderen.' : 'Ringen holdes hver uke på dagene du krysser av.' ?></span>
+      </fieldset>
+      <div class="grid2">
         <label>Starter kl.<input type="time" name="time" value="<?= h($f['time']) ?>" required></label>
+        <label>Gjelder fra<input type="date" name="valid_from" value="<?= h($f['valid_from']) ?>" required></label>
       </div>
       <label>Notat<textarea name="notes" maxlength="500" rows="3" placeholder="Kort beskrivelse av ringen"><?= h($f['notes']) ?></textarea></label>
       <?php if ($owner): ?>
@@ -118,11 +133,11 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       <?php endif; ?>
       <div class="row">
         <button type="submit"><?= $ring ? 'Lagre' : 'Opprett ring' ?></button>
-        <a href="<?= $ring ? 'ring.php?id=' . $id : 'mine.php' ?>">Avbryt</a>
+        <a href="mine.php">Avbryt</a>
       </div>
     </form>
     <?php if ($ring && $owner): ?>
-      <form method="post" class="pad danger-zone" onsubmit="return confirm('Slette ringen med deltakerliste og rapporter?')">
+      <form method="post" class="pad danger-zone" onsubmit="return confirm('Slette ringen helt, med alle deltakerlister og rapporter? Vil du bare stoppe den, fjern heller kryssene for dagene.')">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>">
         <button type="submit" name="slett" value="1" class="danger">Slett ringen</button>
       </form>

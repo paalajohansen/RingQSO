@@ -3,9 +3,14 @@ require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
 
 $today = today_local();
-[$from, $to] = local_day_bounds_utc($today);
-$rings = q('SELECT * FROM rings WHERE starts_at >= ? AND starts_at < ? ORDER BY starts_at', [$from, $to])->fetchAll();
-$upcoming = q("SELECT * FROM rings WHERE starts_at >= ? AND status <> 'avsluttet' ORDER BY starts_at LIMIT 6", [$to])->fetchAll();
+$rings = occurrences_on($today);
+// Kommende ringer den neste uken.
+$upcoming = [];
+$tomorrow = (new DateTimeImmutable($today))->modify('+1 day');
+foreach (occurrences_range($tomorrow->format('Y-m-d'), $tomorrow->modify('+6 days')->format('Y-m-d')) as $list) {
+    array_push($upcoming, ...$list);
+}
+$upcoming = array_slice($upcoming, 0, 9);
 
 page_head('I dag', 'index');
 ?>

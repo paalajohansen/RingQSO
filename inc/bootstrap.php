@@ -32,6 +32,8 @@ function db(): PDO
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
         $pdo->exec("SET time_zone = '+00:00'");
+        require_once __DIR__ . '/migrate.php';
+        migrate($pdo);
     }
     return $pdo;
 }
@@ -71,35 +73,13 @@ function now_utc(): string
     return gmdate('Y-m-d H:i:s');
 }
 
-/** UTC-tidsstempel fra databasen til lokal DateTime. */
-function to_local(?string $utc): ?DateTimeImmutable
-{
-    if ($utc === null || $utc === '') {
-        return null;
-    }
-    return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(local_tz());
-}
 
-/** Lokal dato/tid (fra skjema) til UTC-streng for databasen. */
-function local_to_utc(string $local): string
-{
-    $dt = new DateTimeImmutable($local, local_tz());
-    return $dt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-}
 
 function today_local(): string
 {
     return (new DateTimeImmutable('now', local_tz()))->format('Y-m-d');
 }
 
-/** Grenser for en lokal dag, som UTC-strenger [fra, til). */
-function local_day_bounds_utc(string $ymd): array
-{
-    $start = new DateTimeImmutable($ymd . ' 00:00:00', local_tz());
-    $end = $start->modify('+1 day');
-    $utc = new DateTimeZone('UTC');
-    return [$start->setTimezone($utc)->format('Y-m-d H:i:s'), $end->setTimezone($utc)->format('Y-m-d H:i:s')];
-}
 
 function normalize_callsign(string $s): string
 {
@@ -234,4 +214,129 @@ function can_lead(array $ring, ?array $user): bool
         return true;
     }
     return (bool)q('SELECT 1 FROM ring_leaders WHERE ring_id = ? AND callsign = ?', [$ring['id'], $user['callsign']])->fetchColumn();
+}
+
+// ---------- Ukedager og gjennomføringer ----------
+// En ring gjentas på valgte ukedager (bitmaske, mandag = 1 ... søndag = 64).
+// Hver dag den holdes er en gjennomføring. Den lagres i ring_sessions først når noe skjer (start, deltakere);
+// fram til da er den bare «planlagt» ut fra ukedagene.
+
+const DAY_SHORT = ['man', 'tir', 'ons', 'tor', 'fre', 'lør', 'søn'];
+
+function weekday_bit(string $ymd): int
+{
+    return 1 << ((int)(new DateTimeImmutable($ymd))->format('N') - 1);
+}
+
+function format_weekdays(int $mask): string
+{
+    if ($mask === 0) {
+        return 'Ingen faste dager';
+    }
+    if ($mask === 127) {
+        return 'Hver dag';
+    }
+    $days = [];
+    foreach (DAY_SHORT as $i => $d) {
+        if ($mask & (1 << $i)) {
+            $days[] = $d;
+        }
+    }
+    return implode(', ', $days);
+}
+
+function hm(string $time): string
+{
+    return substr($time, 0, 5);
+}
+
+/** Ringen holdes etter planen denne dagen (fra i dag og framover). */
+function scheduled_on(array $ring, string $ymd): bool
+{
+    return $ymd >= today_local() && $ymd >= $ring['valid_from'] && ((int)$ring['weekdays'] & weekday_bit($ymd));
+}
+
+/**
+ * Alle gjennomføringer i perioden [fra, til], gruppert per dato og sortert på klokkeslett.
+ * Hver rad er ringen med date, time, status og session_id (null hvis den ikke er startet ennå).
+ */
+function occurrences_range(string $from, string $to): array
+{
+    $byDay = [];
+    $taken = [];
+    foreach (q('SELECT r.*, s.id AS session_id, s.date, s.start_time AS time, s.status
+                FROM ring_sessions s JOIN rings r ON r.id = s.ring_id WHERE s.date BETWEEN ? AND ?', [$from, $to]) as $row) {
+        $byDay[$row['date']][] = $row;
+        $taken[$row['id'] . '|' . $row['date']] = true;
+    }
+    $start = max($from, today_local());
+    if ($start <= $to) {
+        $rings = q('SELECT * FROM rings WHERE weekdays <> 0 AND valid_from <= ?', [$to])->fetchAll();
+        for ($d = new DateTimeImmutable($start); ($ymd = $d->format('Y-m-d')) <= $to; $d = $d->modify('+1 day')) {
+            foreach ($rings as $r) {
+                if (scheduled_on($r, $ymd) && empty($taken[$r['id'] . '|' . $ymd])) {
+                    $byDay[$ymd][] = $r + ['session_id' => null, 'date' => $ymd, 'time' => $r['start_time'], 'status' => 'planlagt'];
+                }
+            }
+        }
+    }
+    foreach ($byDay as &$list) {
+        usort($list, fn($a, $b) => [$a['time'], $a['name']] <=> [$b['time'], $b['name']]);
+    }
+    ksort($byDay);
+    return $byDay;
+}
+
+function occurrences_on(string $ymd): array
+{
+    return occurrences_range($ymd, $ymd)[$ymd] ?? [];
+}
+
+function find_session(int $ringId, string $ymd): ?array
+{
+    return q('SELECT * FROM ring_sessions WHERE ring_id = ? AND date = ?', [$ringId, $ymd])->fetch() ?: null;
+}
+
+/** Gjennomføringen av ringen en gitt dag, eller null hvis ringen ikke holdes da. */
+function occurrence(array $ring, string $ymd): ?array
+{
+    if ($s = find_session((int)$ring['id'], $ymd)) {
+        return $s;
+    }
+    if (scheduled_on($ring, $ymd)) {
+        return ['id' => null, 'ring_id' => $ring['id'], 'date' => $ymd, 'start_time' => $ring['start_time'],
+            'status' => 'planlagt', 'current_participant_id' => null];
+    }
+    return null;
+}
+
+/** Henter gjennomføringen, og lagrer den først hvis den bare var planlagt. */
+function ensure_session(array $ring, array $occ): array
+{
+    if ($occ['id'] === null) {
+        q('INSERT IGNORE INTO ring_sessions (ring_id, date, start_time) VALUES (?, ?, ?)', [$ring['id'], $occ['date'], $occ['start_time']]);
+        $occ = find_session((int)$ring['id'], $occ['date']);
+    }
+    return $occ;
+}
+
+/** Neste dag ringen holdes (i dag, hvis den ikke er avsluttet, eller senere), ellers null. */
+function next_date(array $ring): ?string
+{
+    if ((int)$ring['weekdays'] === 0) {
+        return null;
+    }
+    $d = new DateTimeImmutable(max(today_local(), $ring['valid_from']));
+    for ($i = 0; $i < 8; $i++, $d = $d->modify('+1 day')) {
+        $ymd = $d->format('Y-m-d');
+        if (scheduled_on($ring, $ymd) && (find_session((int)$ring['id'], $ymd)['status'] ?? '') !== 'avsluttet') {
+            return $ymd;
+        }
+    }
+    return null;
+}
+
+function valid_ymd(?string $s): bool
+{
+    return is_string($s) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) && checkdate((int)substr($s, 5, 2), (int)substr($s, 8, 2), (int)substr($s, 0, 4));
 }

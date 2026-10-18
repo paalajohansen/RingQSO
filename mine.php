@@ -4,11 +4,11 @@ require __DIR__ . '/inc/layout.php';
 
 $u = require_login();
 
-$sql = 'SELECT DISTINCT r.* FROM rings r LEFT JOIN ring_leaders l ON l.ring_id = r.id
-        WHERE (r.owner_id = ? OR l.callsign = ?) AND %s ORDER BY r.starts_at %s LIMIT 50';
-[$todayStart] = local_day_bounds_utc(today_local());
-$coming = q(sprintf($sql, "(r.starts_at >= ? OR r.status = 'aktiv')", 'ASC'), [$u['id'], $u['callsign'], $todayStart])->fetchAll();
-$past = q(sprintf($sql, "r.starts_at < ? AND r.status <> 'aktiv'", 'DESC'), [$u['id'], $u['callsign'], $todayStart])->fetchAll();
+$rings = q('SELECT DISTINCT r.*, o.callsign AS owner_callsign FROM rings r
+            JOIN users o ON o.id = r.owner_id
+            LEFT JOIN ring_leaders l ON l.ring_id = r.id
+            WHERE r.owner_id = ? OR l.callsign = ?
+            ORDER BY r.weekdays = 0, r.start_time, r.name', [$u['id'], $u['callsign']])->fetchAll();
 
 page_head('Mine ringer', 'mine');
 ?>
@@ -18,19 +18,29 @@ page_head('Mine ringer', 'mine');
     <a class="btn" href="ring_rediger.php">Ny ring</a>
   </section>
 
+  <?php if (!$rings): ?>
+    <p class="empty">Du har ingen ringer ennå. <a href="ring_rediger.php">Lag en ny ring</a>.</p>
+  <?php else: ?>
   <section class="panel">
-    <div class="panel-head"><h2>I dag og fremover</h2></div>
-    <?php if ($coming): ?>
-      <div class="cards pad"><?php foreach ($coming as $r) ring_card($r, true); ?></div>
-    <?php else: ?>
-      <p class="empty pad">Ingen kommende ringer. <a href="ring_rediger.php">Lag en ny ring</a>.</p>
-    <?php endif; ?>
-  </section>
-
-  <?php if ($past): ?>
-  <section class="panel">
-    <div class="panel-head"><h2>Tidligere</h2></div>
-    <div class="cards pad"><?php foreach ($past as $r) ring_card($r, true); ?></div>
+    <div class="scroll">
+      <table class="plist series">
+        <thead><tr><th>Ring</th><th>Dager</th><th>Kl.</th><th>Ringledere</th><th class="act"></th></tr></thead>
+        <tbody>
+        <?php foreach ($rings as $r):
+            $next = next_date($r);
+            $leaders = array_merge([$r['owner_callsign']], ring_leaders((int)$r['id'])); ?>
+          <tr<?= (int)$r['weekdays'] === 0 ? ' class="stopped"' : '' ?>>
+            <th><b class="name"><?= h($r['name']) ?></b><small><?= h(format_freq($r['freq_mhz'])) ?> · <?= h($r['mode']) ?></small></th>
+            <td><?= h(format_weekdays((int)$r['weekdays'])) ?>
+              <?php if ($next): ?><small><a href="ring.php?id=<?= (int)$r['id'] ?>&amp;dato=<?= h($next) ?>">Neste: <?= h(format_day(new DateTimeImmutable($next))) ?></a></small><?php endif; ?></td>
+            <td class="mono"><?= h(hm($r['start_time'])) ?></td>
+            <td class="mono"><?= h(implode(', ', $leaders)) ?></td>
+            <td class="act"><a class="btn mini ghost" href="ring_rediger.php?id=<?= (int)$r['id'] ?>">Endre</a></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
   </section>
   <?php endif; ?>
 <?php

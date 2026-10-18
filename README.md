@@ -4,6 +4,8 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 
 ## Funksjoner
 
+- **Faste ringer**: hver ring holdes på ukedagene man krysser av (mandag til søndag). Fjernes alle kryss, videreføres ikke ringen, men tidligere gjennomføringer ligger fortsatt i kalenderen.
+- **Mine ringer** viser ringene man eier eller kan lede, med dager, klokkeslett og ringledere, og en Endre-knapp.
 - **Forside** med dagens ringer og kommende ringer.
 - **Kalender** der man velger en dag og ser ringene den dagen.
 - **Ringside** med frekvens, modus, notat, deltakerliste og «prater nå». Oppdateres automatisk hvert 5. sekund.
@@ -18,9 +20,14 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 Krever PHP 8.1+ med PDO MySQL, og MySQL 5.7+ eller MariaDB 10.3+.
 
 1. Last opp filene til webserveren.
-2. Lag en database og kjør `schema.sql` i den (for eksempel via phpMyAdmin).
+2. Lag en tom database i webhotellets kontrollpanel.
 3. Kopier `config.example.php` til `config.php` og fyll inn databaseoppsettet.
-4. Bruk https. `.htaccess` stenger tilgang til `inc/`, `config.php` og `schema.sql` på Apache.
+4. Åpne siden. Tabellene lages automatisk første gang.
+5. Bruk https. `.htaccess` stenger tilgang til `inc/`, `migrations/` og `config.php` på Apache.
+
+### Endringer i databasen
+
+Databaseendringer ligger som nummererte filer i `migrations/`. Siden kjører selv de filene som ikke er kjørt ennå, første gang den åpnes etter en opplasting, og husker hvilke som er kjørt i tabellen `schema_version`. Man trenger aldri kjøre SQL for hånd. En database som ble laget for hånd med den gamle `schema.sql`, blir gjenkjent og oppgradert.
 
 Lokalt: `php -S localhost:8080` i mappen.
 
@@ -47,8 +54,9 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `ring.php`, `assets/ring.js` | Ringside med deltakere, rapporter og ringleder-verktøy |
 | `api.php` | JSON for live-status, rapporter og ringleder-handlinger |
 | `logg.php`, `inc/adif.php` | ADIF-nedlasting |
-| `ring_rediger.php` | Lage, endre, kopiere og slette ringer |
+| `ring_rediger.php` | Lage, endre og slette ringer, med ukedager og ringledere |
 | `mine.php` | Ringer man eier eller kan lede |
+| `inc/migrate.php`, `migrations/` | Automatisk oppdatering av databasen |
 | `logginn.php`, `registrer.php`, `loggut.php` | Brukere |
 | `inc/bootstrap.php`, `inc/layout.php` | Felles kode og sidemal |
 | `assets/style.css` | Stil, hentet fra Radiovær |

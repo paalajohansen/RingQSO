@@ -65,16 +65,16 @@ function flash(string $msg): void
     $_SESSION['flash'] = $msg;
 }
 
-/** Kort for én ring i lister (forside, kalender, mine ringer). */
-function ring_card(array $r, bool $showDate = false): void
+/** Kort for én gjennomføring av en ring (forside, kalender). */
+function ring_card(array $o, bool $showDate = false): void
 {
-    $start = to_local($r['starts_at']);
+    $day = new DateTimeImmutable($o['date']);
     ?>
-  <a class="ring-card status-<?= h($r['status']) ?>" href="ring.php?id=<?= (int)$r['id'] ?>">
-    <span class="lbl"><?= $showDate ? h(format_day($start)) . ' · ' : '' ?><?= $start->format('H:i') ?> · <?= h(STATUS_LABEL[$r['status']]) ?></span>
-    <span class="best"><?= h($r['name']) ?></span>
-    <span class="sub"><?= h(format_freq($r['freq_mhz'])) ?> · <?= h($r['mode']) ?></span>
-    <?php if ($r['notes'] !== '' && $r['status'] !== 'avsluttet'): ?><span class="notes-txt"><?= h($r['notes']) ?></span><?php endif; ?>
+  <a class="ring-card status-<?= h($o['status']) ?>" href="ring.php?id=<?= (int)$o['id'] ?>&amp;dato=<?= h($o['date']) ?>">
+    <span class="lbl"><?= $showDate ? h(format_day($day)) . ' · ' : '' ?><?= h(hm($o['time'])) ?> · <?= h(STATUS_LABEL[$o['status']]) ?></span>
+    <span class="best"><?= h($o['name']) ?></span>
+    <span class="sub"><?= h(format_freq($o['freq_mhz'])) ?> · <?= h($o['mode']) ?></span>
+    <?php if ($o['notes'] !== '' && $o['status'] !== 'avsluttet'): ?><span class="notes-txt"><?= h($o['notes']) ?></span><?php endif; ?>
   </a>
 <?php
 }

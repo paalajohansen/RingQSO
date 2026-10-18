@@ -154,3 +154,20 @@ body:not([data-status="avsluttet"]) .when-avsluttet,
 body[data-status="avsluttet"] .when-open { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Ukedager og Mine ringer */
+fieldset.days { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; min-width: 0; }
+fieldset.days legend { font-size: 0.85rem; font-weight: 500; padding: 0; margin-bottom: 4px; }
+.day-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+label.day { position: relative; display: inline-flex; font-weight: 500; cursor: pointer; }
+label.day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+label.day span { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 5.5em; text-align: center; }
+label.day input:checked + span { background: var(--teal-deep); border-color: var(--teal-deep); color: var(--on-teal); }
+label.day input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+table.series td { font-size: 0.9rem; }
+table.series td small, table.series th small { display: block; color: var(--muted); font-size: 0.8rem; }
+table.series .name { font-family: var(--f-display); font-size: 1.25rem; font-weight: 600; }
+table.series th:first-child, table.series td:first-child { padding-left: 14px; }
+table.series .mono { font-family: var(--f-mono); }
+table.series tr.stopped { opacity: 0.6; }
+.btn.mini { padding: 4px 10px; font-size: 0.8rem; }

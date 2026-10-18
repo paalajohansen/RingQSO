@@ -1,4 +1,4 @@
--- RingQSO.no database. Kjør én gang: mysql -u BRUKER -p DATABASE < schema.sql
+-- Første versjon av databasen. Kjøres automatisk av inc/migrate.php.
 -- Alle tidspunkter lagres i UTC.
 
 CREATE TABLE IF NOT EXISTS users (
