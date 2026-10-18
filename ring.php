@@ -1,0 +1,95 @@
+<?php
+require __DIR__ . '/inc/bootstrap.php';
+require __DIR__ . '/inc/layout.php';
+
+$ring = find_ring((int)($_GET['id'] ?? 0));
+if (!$ring) {
+    http_response_code(404);
+    page_head('Fant ikke ringen');
+    echo '<p class="empty">Fant ikke ringen. <a href="kalender.php">Til kalenderen</a></p>';
+    page_foot();
+    exit;
+}
+$user = current_user();
+$leader = can_lead($ring, $user);
+if ($ring['status'] !== 'avsluttet') {
+    report_owner_key(); // gjester får en egen nøkkel for sine private rapporter
+}
+$start = to_local($ring['starts_at']);
+$leaders = ring_leaders((int)$ring['id']);
+
+page_head($ring['name']);
+?>
+  <section class="ring-head">
+    <div class="place">
+      <h2><?= h($ring['name']) ?></h2>
+      <span class="badge status-<?= h($ring['status']) ?>" id="status"><?= h(STATUS_LABEL[$ring['status']]) ?></span>
+    </div>
+    <div class="facts">
+      <div><span class="lbl">Frekvens</span><span class="big"><?= h(format_freq($ring['freq_mhz'])) ?></span></div>
+      <div><span class="lbl">Modus</span><span class="big"><?= h($ring['mode']) ?></span></div>
+      <div><span class="lbl"><a href="kalender.php?d=<?= $start->format('Y-m-d') ?>"><?= h(ucfirst(format_day($start))) ?></a></span><span class="big">kl. <?= $start->format('H:i') ?></span></div>
+      <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge([$ring['owner_callsign']], $leaders))) ?></span></div>
+    </div>
+    <?php if ($ring['notes'] !== '' && $ring['status'] !== 'avsluttet'): ?><p class="ring-notes"><?= nl2br(h($ring['notes'])) ?></p><?php endif; ?>
+  </section>
+
+  <section class="now-speaking" id="speaking" hidden aria-live="polite">
+    <span class="lbl">Prater nå</span>
+    <span class="best" id="speakingCall"></span>
+    <span class="sub" id="speakingInfo"></span>
+  </section>
+
+  <?php if ($leader): ?>
+  <section class="panel leader" id="leaderPanel">
+    <div class="panel-head">
+      <h2>Ringleder</h2>
+      <div class="row">
+        <button type="button" data-act="start" class="when-planlagt">Start ringen</button>
+        <button type="button" data-act="next" class="when-aktiv">Neste</button>
+        <button type="button" data-act="silence" class="ghost when-aktiv">Ingen prater</button>
+        <button type="button" data-act="end" class="ghost when-aktiv">Avslutt ringen</button>
+        <button type="button" data-act="reopen" class="ghost when-avsluttet">Åpne igjen</button>
+        <a class="btn ghost" href="ring_rediger.php?id=<?= (int)$ring['id'] ?>">Endre</a>
+      </div>
+    </div>
+    <form class="add pad when-open" id="addForm" autocomplete="off">
+      <input type="text" name="callsign" placeholder="Kallesignal" aria-label="Kallesignal" required autocapitalize="characters">
+      <input type="text" name="name" placeholder="Navn" aria-label="Navn">
+      <input type="text" name="qth" placeholder="QTH" aria-label="QTH">
+      <button type="submit">Legg til</button>
+    </form>
+    <p class="err pad" id="leaderErr" hidden></p>
+  </section>
+  <?php endif; ?>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Deltakere <span class="meta" id="count"></span></h2>
+      <div class="legend when-open">Rapportene du skriver er bare synlige for deg.</div>
+    </div>
+    <div class="scroll"><table class="plist" id="plist"></table></div>
+    <p class="empty pad" id="noParticipants" hidden>Ingen deltakere ennå.</p>
+  </section>
+
+  <section class="panel when-avsluttet" id="logPanel">
+    <div class="panel-head"><h2>Last ned loggen</h2></div>
+    <form class="add pad" method="get" action="logg.php" id="logForm">
+      <input type="hidden" name="id" value="<?= (int)$ring['id'] ?>">
+      <?php if (!$user): ?>
+        <input type="text" name="mitt" id="myCall" placeholder="Ditt kallesignal" aria-label="Ditt kallesignal" autocapitalize="characters">
+      <?php endif; ?>
+      <button type="submit">Last ned ADIF</button>
+      <span class="hint" id="logHint">Loggen inneholder deltakerne du skrev rapport for, klar til import i loggeprogrammet ditt.</span>
+    </form>
+  </section>
+
+<script>
+window.RING = <?= json_encode([
+    'id' => (int)$ring['id'],
+    'csrf' => csrf_token(),
+    'status' => $ring['status'],
+], JSON_UNESCAPED_UNICODE) ?>;
+</script>
+<?php
+page_foot(['assets/ring.js']);

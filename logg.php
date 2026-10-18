@@ -1,0 +1,36 @@
+<?php
+// Laster ned egne rapporter fra en avsluttet ring som ADIF.
+require __DIR__ . '/inc/bootstrap.php';
+require __DIR__ . '/inc/adif.php';
+
+$ring = find_ring((int)($_GET['id'] ?? 0));
+if (!$ring) {
+    http_response_code(404);
+    exit('Fant ikke ringen.');
+}
+if ($ring['status'] !== 'avsluttet') {
+    http_response_code(409);
+    exit('Loggen kan lastes ned når ringen er avsluttet.');
+}
+
+$user = current_user();
+$key = report_owner_key(false);
+$myCall = $user ? $user['callsign'] : normalize_callsign((string)($_GET['mitt'] ?? ''));
+if (!valid_callsign($myCall)) {
+    $myCall = '';
+}
+
+$rows = $key === null ? [] : q(
+    'SELECT p.callsign, p.name, p.qth, COALESCE(p.spoke_at, p.added_at) AS qso_at, r.rst_sent, r.rst_rcvd
+     FROM reports r JOIN participants p ON p.id = r.participant_id
+     WHERE p.ring_id = ? AND r.owner_key = ? AND CHAR_LENGTH(CONCAT(r.rst_sent, r.rst_rcvd)) > 0
+     ORDER BY qso_at, p.position',
+    [$ring['id'], $key]
+)->fetchAll();
+$rows = array_values(array_filter($rows, fn($r) => $r['callsign'] !== $myCall));
+
+$file = preg_replace('/[^A-Za-z0-9_-]+/', '_', $ring['name']) . '_' . to_local($ring['starts_at'])->format('Y-m-d') . '.adi';
+header('Content-Type: text/plain; charset=utf-8');
+header('Content-Disposition: attachment; filename="' . $file . '"');
+header('Cache-Control: no-store');
+echo adif_document($ring, $rows, $myCall);
