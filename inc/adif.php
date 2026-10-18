@@ -1,0 +1,69 @@
+<?php
+// ADIF 3.1.4-eksport. Lengdene i feltene er i byte, slik ADIF krever.
+
+function adif_field(string $name, string $value): string
+{
+    if ($value === '') {
+        return '';
+    }
+    return '<' . $name . ':' . strlen($value) . '>' . $value . ' ';
+}
+
+function adif_band(float $mhz): string
+{
+    $bands = [
+        ['2190m', 0.1357, 0.1378], ['630m', 0.472, 0.479], ['160m', 1.8, 2.0], ['80m', 3.5, 4.0],
+        ['60m', 5.06, 5.45], ['40m', 7.0, 7.3], ['30m', 10.1, 10.15], ['20m', 14.0, 14.35],
+        ['17m', 18.068, 18.168], ['15m', 21.0, 21.45], ['12m', 24.89, 24.99], ['10m', 28.0, 29.7],
+        ['6m', 50.0, 54.0], ['4m', 70.0, 71.0], ['2m', 144.0, 148.0], ['1.25m', 222.0, 225.0],
+        ['70cm', 420.0, 450.0], ['23cm', 1240.0, 1300.0],
+    ];
+    foreach ($bands as [$band, $lo, $hi]) {
+        if ($mhz >= $lo && $mhz <= $hi) {
+            return $band;
+        }
+    }
+    return '';
+}
+
+/** Ringens modus til ADIF MODE/SUBMODE. */
+function adif_mode(string $mode): array
+{
+    return match ($mode) {
+        'DMR' => ['DIGITALVOICE', 'DMR'],
+        'D-STAR' => ['DIGITALVOICE', 'DSTAR'],
+        'C4FM' => ['DIGITALVOICE', 'C4FM'],
+        default => [$mode, ''],
+    };
+}
+
+function adif_document(array $ring, array $rows, string $myCall): string
+{
+    $freq = (float)$ring['freq_mhz'];
+    [$mode, $submode] = adif_mode($ring['mode']);
+
+    $out = "RingQSO.no logg for " . $ring['name'] . "\n"
+        . adif_field('ADIF_VER', '3.1.4')
+        . adif_field('PROGRAMID', 'RingQSO')
+        . adif_field('CREATED_TIMESTAMP', gmdate('Ymd His'))
+        . "<EOH>\n";
+
+    foreach ($rows as $r) {
+        $t = new DateTimeImmutable($r['qso_at'], new DateTimeZone('UTC'));
+        $out .= adif_field('CALL', $r['callsign'])
+            . adif_field('QSO_DATE', $t->format('Ymd'))
+            . adif_field('TIME_ON', $t->format('Hi'))
+            . adif_field('FREQ', rtrim(rtrim(number_format($freq, 4, '.', ''), '0'), '.'))
+            . adif_field('BAND', adif_band($freq))
+            . adif_field('MODE', $mode)
+            . adif_field('SUBMODE', $submode)
+            . adif_field('RST_SENT', $r['rst_sent'])
+            . adif_field('RST_RCVD', $r['rst_rcvd'])
+            . adif_field('NAME', $r['name'])
+            . adif_field('QTH', $r['qth'])
+            . adif_field('STATION_CALLSIGN', $myCall)
+            . adif_field('COMMENT', 'Ring: ' . $ring['name'])
+            . "<EOR>\n";
+    }
+    return $out;
+}
