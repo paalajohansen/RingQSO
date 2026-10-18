@@ -1,0 +1,64 @@
+name: deploy
+# Laster opp siden til webserveren med FTP hver gang main endres (eller når du kjører den manuelt).
+# Legg inn under Settings → Secrets and variables → Actions:
+#   DEPLOY_HOST      FTP-serveren, f.eks. ftp.ringqso.no
+#   DEPLOY_USER      FTP-brukernavn
+#   DEPLOY_PASSWORD  FTP-passord (som secret)
+#   DEPLOY_DIR       mappen siden skal ligge i, f.eks. /public_html (valgfri, standard er rotmappen)
+#   DEPLOY_PORT      valgfri, standard 21
+# Uten DEPLOY_HOST hoppes opplastingen over.
+# config.php lastes aldri opp herfra og røres ikke på serveren; den legger du inn selv én gang.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST || vars.DEPLOY_HOST }}
+      LOGIN: ${{ secrets.DEPLOY_USER || vars.DEPLOY_USER }}
+      DIR: ${{ secrets.DEPLOY_DIR || vars.DEPLOY_DIR || '.' }}
+    steps:
+      - name: Sjekk oppsettet
+        id: config
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "DEPLOY_HOST er ikke satt, så opplastingen hoppes over."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.enabled == 'true'
+
+      - name: Sjekk PHP-syntaks
+        if: steps.config.outputs.enabled == 'true'
+        run: for f in *.php inc/*.php; do php -l "$f"; done
+
+      # Uten --delete: filer som bare finnes på serveren (som config.php) blir liggende.
+      - name: Last opp med FTP
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          LFTP_PASSWORD: ${{ secrets.DEPLOY_PASSWORD }}
+          FTP_PORT: ${{ secrets.DEPLOY_PORT || vars.DEPLOY_PORT || '21' }}
+          VERIFY: ${{ secrets.DEPLOY_FTP_VERIFY_CERT || vars.DEPLOY_FTP_VERIFY_CERT || 'yes' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+          lftp -c "
+            set ftp:ssl-allow yes
+            set ssl:verify-certificate $VERIFY
+            set net:max-retries 3
+            open --env-password -u \"$LOGIN\" -p $FTP_PORT \"$HOST\"
+            mkdir -p -f \"$DIR\"
+            mirror --reverse --verbose \
+              --exclude-glob .git/ --exclude-glob .github/ --exclude-glob .gitignore \
+              --exclude-glob README.md --exclude-glob config.php \
+              ./ \"$DIR\"
+          "
