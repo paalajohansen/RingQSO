@@ -4,7 +4,7 @@ require __DIR__ . '/inc/layout.php';
 
 $tz = local_tz();
 $day = $_GET['d'] ?? today_local();
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) || !checkdate((int)substr($day, 5, 2), (int)substr($day, 8, 2), (int)substr($day, 0, 4))) {
+if (!valid_ymd($day)) {
     $day = today_local();
 }
 $month = $_GET['m'] ?? substr($day, 0, 7);
@@ -16,22 +16,15 @@ $first = new DateTimeImmutable($month . '-01', $tz);
 $prev = $first->modify('-1 month')->format('Y-m');
 $next = $first->modify('+1 month')->format('Y-m');
 
-// Antall ringer per lokal dag i måneden.
-[$mFrom] = local_day_bounds_utc($first->format('Y-m-d'));
-[$mTo] = local_day_bounds_utc($first->modify('+1 month')->format('Y-m-d'));
-$counts = [];
-foreach (q('SELECT starts_at FROM rings WHERE starts_at >= ? AND starts_at < ?', [$mFrom, $mTo]) as $row) {
-    $d = to_local($row['starts_at'])->format('Y-m-d');
-    $counts[$d] = ($counts[$d] ?? 0) + 1;
-}
-
-[$from, $to] = local_day_bounds_utc($day);
-$rings = q('SELECT * FROM rings WHERE starts_at >= ? AND starts_at < ? ORDER BY starts_at', [$from, $to])->fetchAll();
-
-$today = today_local();
+// Antall ringer per dag i hele rutenettet (også dagene fra nabomånedene).
 $gridStart = $first->modify('-' . ((int)$first->format('N') - 1) . ' days');
 $daysInMonth = (int)$first->format('t');
 $cells = (int)ceil(((int)$first->format('N') - 1 + $daysInMonth) / 7) * 7;
+$counts = array_map('count', occurrences_range($gridStart->format('Y-m-d'), $gridStart->modify('+' . ($cells - 1) . ' days')->format('Y-m-d')));
+
+$rings = occurrences_on($day);
+
+$today = today_local();
 
 page_head('Kalender', 'kalender');
 ?>

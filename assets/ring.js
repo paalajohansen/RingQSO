@@ -8,13 +8,13 @@
   let timer = null;
 
   function api(action, data) {
-    const body = new URLSearchParams(Object.assign({ action, ring: R.id, csrf: R.csrf }, data || {}));
+    const body = new URLSearchParams(Object.assign({ action, ring: R.id, dato: R.date, csrf: R.csrf }, data || {}));
     return fetch('api.php', { method: 'POST', body, headers: { 'X-CSRF': R.csrf } })
       .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || 'Noe gikk galt.'); return j; }));
   }
 
   function load() {
-    return fetch('api.php?ring=' + R.id + '&action=state', { cache: 'no-store' })
+    return fetch('api.php?ring=' + R.id + '&dato=' + R.date + '&action=state', { cache: 'no-store' })
       .then((r) => r.json())
       .then(render)
       .catch(() => {});

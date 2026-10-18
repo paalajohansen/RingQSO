@@ -1,4 +1,4 @@
 Options -Indexes
-<FilesMatch "^(config(\.example)?\.php|schema\.sql|README\.md)$">
+<FilesMatch "^(config(\.example)?\.php|README\.md)$">
   Require all denied
 </FilesMatch>

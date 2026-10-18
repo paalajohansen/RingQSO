@@ -3,19 +3,25 @@ require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
 
 $ring = find_ring((int)($_GET['id'] ?? 0));
-if (!$ring) {
+$date = $_GET['dato'] ?? null;
+if ($ring && !valid_ymd($date)) {
+    // Uten dato: neste gang ringen holdes, ellers siste gang den ble holdt.
+    $date = next_date($ring) ?? q('SELECT MAX(date) FROM ring_sessions WHERE ring_id = ?', [$ring['id']])->fetchColumn() ?: null;
+}
+$occ = ($ring && $date) ? occurrence($ring, $date) : null;
+if (!$occ) {
     http_response_code(404);
     page_head('Fant ikke ringen');
-    echo '<p class="empty">Fant ikke ringen. <a href="kalender.php">Til kalenderen</a></p>';
+    echo '<p class="empty">' . ($ring ? h($ring['name']) . ' holdes ikke denne dagen.' : 'Fant ikke ringen.') . ' <a href="kalender.php">Til kalenderen</a></p>';
     page_foot();
     exit;
 }
 $user = current_user();
 $leader = can_lead($ring, $user);
-if ($ring['status'] !== 'avsluttet') {
+if ($occ['status'] !== 'avsluttet') {
     report_owner_key(); // gjester får en egen nøkkel for sine private rapporter
 }
-$start = to_local($ring['starts_at']);
+$day = new DateTimeImmutable($date);
 $leaders = ring_leaders((int)$ring['id']);
 
 page_head($ring['name']);
@@ -23,15 +29,16 @@ page_head($ring['name']);
   <section class="ring-head">
     <div class="place">
       <h2><?= h($ring['name']) ?></h2>
-      <span class="badge status-<?= h($ring['status']) ?>" id="status"><?= h(STATUS_LABEL[$ring['status']]) ?></span>
+      <span class="badge status-<?= h($occ['status']) ?>" id="status"><?= h(STATUS_LABEL[$occ['status']]) ?></span>
     </div>
     <div class="facts">
       <div><span class="lbl">Frekvens</span><span class="big"><?= h(format_freq($ring['freq_mhz'])) ?></span></div>
       <div><span class="lbl">Modus</span><span class="big"><?= h($ring['mode']) ?></span></div>
-      <div><span class="lbl"><a href="kalender.php?d=<?= $start->format('Y-m-d') ?>"><?= h(ucfirst(format_day($start))) ?></a></span><span class="big">kl. <?= $start->format('H:i') ?></span></div>
+      <div><span class="lbl"><a href="kalender.php?d=<?= h($date) ?>"><?= h(ucfirst(format_day($day))) ?></a></span><span class="big">kl. <?= h(hm($occ['start_time'])) ?></span></div>
+      <div><span class="lbl">Fast</span><span class="sub"><?= h(format_weekdays((int)$ring['weekdays'])) ?></span></div>
       <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge([$ring['owner_callsign']], $leaders))) ?></span></div>
     </div>
-    <?php if ($ring['notes'] !== '' && $ring['status'] !== 'avsluttet'): ?><p class="ring-notes"><?= nl2br(h($ring['notes'])) ?></p><?php endif; ?>
+    <?php if ($ring['notes'] !== '' && $occ['status'] !== 'avsluttet'): ?><p class="ring-notes"><?= nl2br(h($ring['notes'])) ?></p><?php endif; ?>
   </section>
 
   <section class="now-speaking" id="speaking" hidden aria-live="polite">
@@ -76,6 +83,7 @@ page_head($ring['name']);
     <div class="panel-head"><h2>Last ned loggen</h2></div>
     <form class="add pad" method="get" action="logg.php" id="logForm">
       <input type="hidden" name="id" value="<?= (int)$ring['id'] ?>">
+      <input type="hidden" name="dato" value="<?= h($date) ?>">
       <?php if (!$user): ?>
         <input type="text" name="mitt" id="myCall" placeholder="Ditt kallesignal" aria-label="Ditt kallesignal" autocapitalize="characters">
       <?php endif; ?>
@@ -87,8 +95,9 @@ page_head($ring['name']);
 <script>
 window.RING = <?= json_encode([
     'id' => (int)$ring['id'],
+    'date' => $date,
     'csrf' => csrf_token(),
-    'status' => $ring['status'],
+    'status' => $occ['status'],
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <?php
