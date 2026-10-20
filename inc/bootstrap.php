@@ -340,3 +340,44 @@ function valid_ymd(?string $s): bool
 {
     return is_string($s) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $s) && checkdate((int)substr($s, 5, 2), (int)substr($s, 8, 2), (int)substr($s, 0, 4));
 }
+
+// ---------- E-post og passord ----------
+
+function valid_email(string $e): bool
+{
+    return strlen($e) <= 190 && filter_var($e, FILTER_VALIDATE_EMAIL) !== false;
+}
+
+function valid_password(string $p): bool
+{
+    return strlen($p) >= 8;
+}
+
+/** Full adresse til en side på RingQSO, til lenker i e-post. */
+function site_url(string $page): string
+{
+    global $CONFIG;
+    $base = $CONFIG['base_url'] ?? '';
+    if ($base === '') {
+        $https = ($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+        $base = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir;
+    }
+    return rtrim($base, '/') . '/' . $page;
+}
+
+/** Sender en enkel tekst-e-post med PHPs mail(). */
+function send_mail(string $to, string $subject, string $body): bool
+{
+    global $CONFIG;
+    $from = $CONFIG['mail_from'] ?? ('noreply@' . preg_replace('/^www\./', '', preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost')));
+    $headers = implode("\r\n", [
+        'From: RingQSO <' . $from . '>',
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: 8bit',
+    ]);
+    $subject = mb_encode_mimeheader($subject, 'UTF-8');
+    // Noen webhotell godtar ikke -f; da prøves det uten.
+    return mail($to, $subject, $body, $headers, '-f' . $from) || mail($to, $subject, $body, $headers);
+}

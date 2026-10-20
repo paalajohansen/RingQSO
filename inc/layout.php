@@ -34,7 +34,8 @@ function page_head(string $title, string $active = ''): void
         <a href="<?= $href ?>"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
       <?php endforeach; ?>
       <?php if ($u): ?>
-        <form method="post" action="loggut.php" class="inline"><?= csrf_field() ?><button type="submit" class="ghost"><?= h($u['callsign']) ?> · Logg ut</button></form>
+        <a href="min_side.php"<?= $active === 'min_side' ? ' aria-current="page"' : '' ?>><?= h($u['callsign']) ?></a>
+        <form method="post" action="loggut.php" class="inline"><?= csrf_field() ?><button type="submit" class="ghost">Logg ut</button></form>
       <?php else: ?>
         <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
       <?php endif; ?>

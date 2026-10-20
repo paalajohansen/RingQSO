@@ -37,7 +37,7 @@ page_head('Logg inn', 'logginn');
       <?php if ($error): ?><p class="err"><?= h($error) ?></p><?php endif; ?>
       <label>Kallesignal<input type="text" name="callsign" value="<?= h($callsign) ?>" autocomplete="username" autocapitalize="characters" required></label>
       <label>Passord<input type="password" name="password" autocomplete="current-password" required></label>
-      <div class="row"><button type="submit">Logg inn</button><a href="registrer.php">Ny bruker? Registrer deg</a></div>
+      <div class="row"><button type="submit">Logg inn</button><a href="glemt.php">Glemt passord?</a><a href="registrer.php">Ny bruker? Registrer deg</a></div>
     </form>
   </section>
 <?php

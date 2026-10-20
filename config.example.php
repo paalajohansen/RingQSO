@@ -7,4 +7,8 @@ return [
     'timezone' => 'Europe/Oslo',
     // Sett til true når siden kjører på https, så sesjonscookien bare sendes kryptert.
     'secure_cookies' => true,
+    // Avsender for e-post (glemt passord). Bør være en adresse på domenet ditt.
+    'mail_from' => 'noreply@ringqso.no',
+    // Adressen til siden, brukt i lenker i e-post. Tom betyr at den finnes automatisk.
+    'base_url' => 'https://ringqso.no',
 ];
