@@ -155,9 +155,54 @@
       e.preventDefault();
       const fd = new FormData(addForm);
       leaderError('');
-      api('add', Object.fromEntries(fd)).then((s) => { addForm.reset(); addForm.callsign.focus(); render(s); })
+      api('add', Object.fromEntries(fd)).then((s) => { addForm.reset(); qrzReset(); addForm.callsign.focus(); render(s); })
         .catch((err) => leaderError(err.message));
     });
+  }
+
+  // QRZ.com: fyll inn navn og QTH når ringlederen skriver et kallesignal.
+  // Felt man har skrevet i selv, overskrives ikke.
+  let qrzTimer = null;
+  let qrzLast = '';
+  function qrzReset() {
+    qrzLast = '';
+    const info = $('qrzInfo');
+    if (info) info.hidden = true;
+    if (addForm) ['name', 'qth'].forEach((k) => { delete addForm[k].dataset.auto; delete addForm[k].dataset.manual; });
+  }
+  function qrzLookup() {
+    const cs = addForm.callsign.value.replace(/\s+/g, '').toUpperCase();
+    if (cs === qrzLast || !/^[A-Z0-9\/]{3,16}$/.test(cs) || !/[0-9]/.test(cs) || !/[A-Z]/.test(cs)) return;
+    qrzLast = cs;
+    const info = $('qrzInfo');
+    fetch('qrz.php?kall=' + encodeURIComponent(cs), { headers: { 'X-CSRF': R.csrf }, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (addForm.callsign.value.replace(/\s+/g, '').toUpperCase() !== cs) return; // man har skrevet videre
+        info.hidden = false;
+        const hit = !j.error && j.found;
+        // Fjern det som ble hentet for et tidligere kallesignal, men aldri det man har skrevet selv.
+        ['name', 'qth'].forEach((k) => {
+          const inp = addForm[k];
+          if (inp.dataset.manual || (!hit && !inp.dataset.auto)) return;
+          inp.value = hit ? (j[k] || '') : '';
+          if (hit) inp.dataset.auto = '1'; else delete inp.dataset.auto;
+        });
+        if (j.error) { info.textContent = j.error; return; }
+        if (!j.found) { info.textContent = cs + ' finnes ikke på QRZ.com.'; return; }
+        info.textContent = 'Navn og QTH er hentet fra QRZ.com. Du kan endre dem før du legger til.';
+      })
+      .catch(() => {});
+  }
+  if (addForm && R.qrz) {
+    addForm.callsign.addEventListener('input', () => {
+      clearTimeout(qrzTimer);
+      qrzTimer = setTimeout(qrzLookup, 700);
+    });
+    addForm.callsign.addEventListener('change', () => { clearTimeout(qrzTimer); qrzLookup(); });
+    ['name', 'qth'].forEach((k) => addForm[k].addEventListener('input', () => {
+      if (addForm[k].value) addForm[k].dataset.manual = '1'; else delete addForm[k].dataset.manual;
+    }));
   }
 
   // Gjester: husk eget kallesignal til loggen.

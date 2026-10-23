@@ -13,6 +13,7 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 - **ADIF-logg**: når ringen er avsluttet kan hver enkelt laste ned sine egne QSO-er og importere dem i loggeprogrammet.
 - **Avsluttede ringer** viser bare kallesignalene til deltakerne.
 - **Glemt passord**: man skriver kallesignalet sitt og får en lenke på e-post som virker i én time og bare én gang. E-post kreves ved registrering, og eksisterende brukere legger den inn på **Min side**, der man også kan bytte passord.
+- **QRZ.com-oppslag**: på **Min side** kan man legge inn sin egen innlogging til QRZ.com. Når en slik ringleder skriver et kallesignal i ringlista, fylles navn og QTH inn automatisk, og feltene kan fortsatt endres før man legger til. Oppslaget gjøres på serveren, og QRZ-passordet lagres kryptert. Brukere uten QRZ-innlogging får ingen oppslag.
 - **Innlogging** med kallesignal som brukernavn. Innloggede kan lage ringer og lede ringer de har tilgang til.
 - **Ringledere**: den som lager ringen kan legge inn en liste med godkjente kallesignaler. Når de logger inn, kan de lede ringen (starte, legge til deltakere, sette hvem som prater, avslutte).
 
@@ -22,7 +23,7 @@ Krever PHP 8.1+ med PDO MySQL, og MySQL 5.7+ eller MariaDB 10.3+.
 
 1. Last opp filene til webserveren.
 2. Lag en tom database i webhotellets kontrollpanel.
-3. Kopier `config.example.php` til `config.php` og fyll inn databaseoppsettet, avsenderadressen for e-post (`mail_from`) og adressen til siden (`base_url`). E-post sendes med PHPs `mail()`, som de fleste webhotell støtter.
+3. Kopier `config.example.php` til `config.php` og fyll inn databaseoppsettet, avsenderadressen for e-post (`mail_from`) og adressen til siden (`base_url`). Sett gjerne `secret_key` til en lang tilfeldig tekst; den krypterer QRZ.com-passordene. E-post sendes med PHPs `mail()`, som de fleste webhotell støtter.
 4. Åpne siden. Tabellene lages automatisk første gang.
 5. Bruk https. `.htaccess` stenger tilgang til `inc/`, `migrations/` og `config.php` på Apache.
 
@@ -60,5 +61,6 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `inc/migrate.php`, `migrations/` | Automatisk oppdatering av databasen |
 | `logginn.php`, `registrer.php`, `loggut.php`, `min_side.php` | Brukere |
 | `glemt.php`, `nytt_passord.php` | Glemt passord med lenke på e-post |
+| `qrz.php`, `inc/qrz.php` | Oppslag av navn og QTH hos QRZ.com |
 | `inc/bootstrap.php`, `inc/layout.php` | Felles kode og sidemal |
 | `assets/style.css` | Stil, hentet fra Radiovær |

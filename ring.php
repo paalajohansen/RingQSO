@@ -66,6 +66,7 @@ page_head($ring['name']);
       <input type="text" name="qth" placeholder="QTH" aria-label="QTH">
       <button type="submit">Legg til</button>
     </form>
+    <p class="hint pad" id="qrzInfo" hidden></p>
     <p class="err pad" id="leaderErr" hidden></p>
   </section>
   <?php endif; ?>
@@ -98,6 +99,8 @@ window.RING = <?= json_encode([
     'date' => $date,
     'csrf' => csrf_token(),
     'status' => $occ['status'],
+    // Navn og QTH hentes fra QRZ.com bare for ringledere som har lagt inn egen QRZ-innlogging.
+    'qrz' => $leader && (bool)q('SELECT qrz_pass_enc IS NOT NULL FROM users WHERE id = ?', [$user['id']])->fetchColumn(),
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <?php

@@ -1,13 +1,14 @@
 <?php
-// Min side: navn, e-post og passordbytte for innlogget bruker.
+// Min side: navn, e-post, passordbytte og QRZ.com-innlogging for innlogget bruker.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/qrz.php';
 
 $u = require_login();
-$row = q('SELECT name, email, password_hash FROM users WHERE id = ?', [$u['id']])->fetch();
+$row = q('SELECT name, email, password_hash, qrz_user FROM users WHERE id = ?', [$u['id']])->fetch();
 
 $errors = [];
-$f = ['name' => $row['name'], 'email' => $row['email'] ?? ''];
+$f = ['name' => $row['name'], 'email' => $row['email'] ?? '', 'qrz_user' => $row['qrz_user'] ?? ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     if (isset($_POST['profil'])) {
@@ -31,6 +32,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Passordet er endret.');
             redirect('min_side.php');
         }
+    } elseif (isset($_POST['qrz'])) {
+        $f['qrz_user'] = trim((string)($_POST['qrz_user'] ?? ''));
+        $pass = (string)($_POST['qrz_pass'] ?? '');
+        if (!qrz_available()) $errors[] = 'Serveren mangler støtte for kryptering (OpenSSL) eller XML, så QRZ.com kan ikke brukes.';
+        elseif ($f['qrz_user'] === '' || $pass === '') $errors[] = 'Skriv både brukernavn og passord til QRZ.com.';
+        elseif (mb_strlen($f['qrz_user']) > 40) $errors[] = 'Brukernavnet kan være høyst 40 tegn.';
+        if (!$errors) {
+            // Test innloggingen før den lagres, så man får beskjed med en gang hvis noe er feil.
+            try {
+                $session = qrz_login($f['qrz_user'], $pass);
+                q('UPDATE users SET qrz_user = ?, qrz_pass_enc = ?, qrz_session = ? WHERE id = ?',
+                    [$f['qrz_user'], qrz_encrypt($pass), $session, $u['id']]);
+                unset($_SESSION['qrz_cache']);
+                flash('QRZ.com er koblet til. Navn og QTH fylles nå inn automatisk når du skriver et kallesignal i ringlista.');
+                redirect('min_side.php');
+            } catch (RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
+    } elseif (isset($_POST['qrz_fjern'])) {
+        q('UPDATE users SET qrz_user = NULL, qrz_pass_enc = NULL, qrz_session = NULL WHERE id = ?', [$u['id']]);
+        unset($_SESSION['qrz_cache']);
+        flash('QRZ.com-innloggingen er fjernet.');
+        redirect('min_side.php');
     }
 }
 
@@ -63,6 +88,26 @@ page_head('Min side', 'min_side');
       <label>Gjenta nytt passord<input type="password" name="password2" autocomplete="new-password" required minlength="8"></label>
       <div class="row"><button type="submit" name="passord" value="1">Bytt passord</button></div>
     </form>
+  </section>
+
+  <section class="panel form-panel">
+    <div class="panel-head"><h2>QRZ.com</h2><?php if ($row['qrz_user']): ?><span class="meta">Koblet til som <?= h($row['qrz_user']) ?></span><?php endif; ?></div>
+    <form method="post" class="stack pad" autocomplete="off">
+      <?= csrf_field() ?>
+      <p class="hint">Med din egen innlogging til QRZ.com fylles navn og QTH inn automatisk når du legger til et kallesignal i ringlista. Du kan fortsatt endre feltene selv. Passordet lagres kryptert og vises ikke for noen. Fullt navn og adresse krever et XML-abonnement hos QRZ.com.</p>
+      <label>Brukernavn på QRZ.com<input type="text" name="qrz_user" value="<?= h($f['qrz_user']) ?>" maxlength="40" autocapitalize="characters" autocomplete="off" required></label>
+      <label>Passord på QRZ.com<input type="password" name="qrz_pass" autocomplete="new-password" required>
+        <?php if ($row['qrz_user']): ?><span class="hint">Skriv passordet på nytt for å endre innloggingen.</span><?php endif; ?></label>
+      <div class="row">
+        <button type="submit" name="qrz" value="1"><?= $row['qrz_user'] ? 'Lagre' : 'Koble til' ?></button>
+      </div>
+    </form>
+    <?php if ($row['qrz_user']): ?>
+    <form method="post" class="pad">
+      <?= csrf_field() ?>
+      <button type="submit" name="qrz_fjern" value="1" class="ghost">Fjern QRZ.com</button>
+    </form>
+    <?php endif; ?>
   </section>
 <?php
 page_foot();
