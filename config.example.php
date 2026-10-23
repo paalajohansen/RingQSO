@@ -11,4 +11,7 @@ return [
     'mail_from' => 'noreply@ringqso.no',
     // Adressen til siden, brukt i lenker i e-post. Tom betyr at den finnes automatisk.
     'base_url' => 'https://ringqso.no',
+    // Hemmelig nøkkel som krypterer brukernes QRZ.com-passord. Sett en lang tilfeldig tekst og ikke endre den senere,
+    // ellers må alle legge inn QRZ-passordet på nytt. Tom betyr at en nøkkel avledes av databasepassordet.
+    'secret_key' => '',
 ];
