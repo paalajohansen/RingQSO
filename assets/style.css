@@ -57,7 +57,7 @@ h2 { font-size: 1.45rem; }
 
 /* Skjema */
 input, button, select, textarea { font: inherit; color: var(--ink); }
-input[type="text"], input[type="password"], input[type="date"], input[type="time"], select, textarea {
+input[type="text"], input[type="password"], input[type="email"], input[type="date"], input[type="time"], select, textarea {
   width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
 }
 textarea { resize: vertical; }
