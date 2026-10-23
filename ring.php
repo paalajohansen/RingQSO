@@ -82,15 +82,16 @@ page_head($ring['name']);
 
   <section class="panel when-avsluttet" id="logPanel">
     <div class="panel-head"><h2>Last ned loggen</h2></div>
+    <?php if ($user): ?>
     <form class="add pad" method="get" action="logg.php" id="logForm">
       <input type="hidden" name="id" value="<?= (int)$ring['id'] ?>">
       <input type="hidden" name="dato" value="<?= h($date) ?>">
-      <?php if (!$user): ?>
-        <input type="text" name="mitt" id="myCall" placeholder="Ditt kallesignal" aria-label="Ditt kallesignal" autocapitalize="characters">
-      <?php endif; ?>
       <button type="submit">Last ned ADIF</button>
       <span class="hint" id="logHint">Loggen inneholder deltakerne du skrev rapport for, klar til import i loggeprogrammet ditt.</span>
     </form>
+    <?php else: ?>
+    <p class="pad"><a href="logginn.php?neste=<?= urlencode('ring.php?' . ($_SERVER['QUERY_STRING'] ?? '')) ?>">Logg inn</a> for å laste ned loggen som ADIF.</p>
+    <?php endif; ?>
   </section>
 
 <script>
