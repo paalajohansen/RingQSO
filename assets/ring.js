@@ -12,9 +12,7 @@
   // Selve kallesignalet uten prefiks og suffiks, som base_callsign() i PHP.
   const baseCall = (cs) => String(cs || '').replace(/\s+/g, '').toUpperCase().split('/').sort((a, b) => b.length - a.length)[0];
   function ownCall() {
-    if (R.me) return R.me;
-    const inp = $('myCall');
-    return inp ? inp.value : '';
+    return R.me || '';
   }
 
   function api(action, data) {
@@ -79,7 +77,7 @@
       });
     }
 
-    if (!open) {
+    if (!open && $('logHint')) {
       $('logHint').textContent = s.hasReports
         ? 'Loggen inneholder deltakerne du skrev rapport for, klar til import i loggeprogrammet ditt.'
         : 'Du skrev ingen rapporter i denne ringen fra denne nettleseren, så loggen blir tom.';
@@ -230,13 +228,6 @@
     ['name', 'qth'].forEach((k) => addForm[k].addEventListener('input', () => {
       if (addForm[k].value) addForm[k].dataset.manual = '1'; else delete addForm[k].dataset.manual;
     }));
-  }
-
-  // Gjester: husk eget kallesignal til loggen.
-  const myCall = $('myCall');
-  if (myCall) {
-    try { myCall.value = localStorage.getItem('ringqso.mittKall') || ''; } catch (_) {}
-    myCall.addEventListener('change', () => { try { localStorage.setItem('ringqso.mittKall', myCall.value.trim().toUpperCase()); } catch (_) {} });
   }
 
   function startPolling() { timer = setInterval(() => { if (!document.hidden) load(); }, 5000); }
