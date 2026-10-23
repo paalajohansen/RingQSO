@@ -82,14 +82,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'speak':
             if ($ended) fail('Ringen er avsluttet.');
             if (!$participant) fail('Fant ikke deltakeren.', 404);
+            if ($participant['qrt_at'] !== null) fail($participant['callsign'] . ' er QRT.');
             set_speaker($sid, $pid);
             break;
         case 'next':
             if ($ended) fail('Ringen er avsluttet.');
-            $list = q('SELECT id FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll(PDO::FETCH_COLUMN);
+            // Neste deltaker etter den som prater nå, men hopp over dem som er QRT.
+            $list = q('SELECT id, qrt_at IS NOT NULL AS qrt FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll(PDO::FETCH_KEY_PAIR);
             if (!$list) fail('Deltakerlisten er tom.');
-            $i = array_search($occ['current_participant_id'], $list);
-            set_speaker($sid, (int)$list[$i === false ? 0 : ($i + 1) % count($list)]);
+            $ids = array_keys($list);
+            $i = array_search($occ['current_participant_id'], $ids);
+            $start = $i === false ? 0 : $i + 1;
+            $nextId = null;
+            for ($n = 0; $n < count($ids); $n++) {
+                $id = $ids[($start + $n) % count($ids)];
+                if (!$list[$id]) { $nextId = (int)$id; break; }
+            }
+            if ($nextId === null) fail('Alle deltakerne er QRT.');
+            set_speaker($sid, $nextId);
+            break;
+        case 'qrt':
+            if ($ended) fail('Ringen er avsluttet.');
+            if (!$participant) fail('Fant ikke deltakeren.', 404);
+            if ($participant['qrt_at'] === null) {
+                q('UPDATE participants SET qrt_at = ? WHERE id = ?', [now_utc(), $pid]);
+                q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ? AND current_participant_id = ?', [$sid, $pid]);
+            } else {
+                q('UPDATE participants SET qrt_at = NULL WHERE id = ?', [$pid]);
+            }
             break;
         case 'silence':
             q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ?', [$sid]);
@@ -121,7 +141,7 @@ function set_speaker(int $sessionId, int $pid): void
 // ---------- Status ----------
 $ended = $occ['status'] === 'avsluttet';
 $sid = (int)($occ['id'] ?? 0);
-$rows = $sid ? q('SELECT id, callsign, name, qth FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
+$rows = $sid ? q('SELECT id, callsign, name, qth, qrt_at IS NOT NULL AS qrt FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
 
 $state = [
     'status' => $occ['status'],
@@ -134,9 +154,12 @@ if ($ended) {
     // Etter at ringen er ferdig vises bare kallesignalene.
     $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign']], $rows);
     $key = report_owner_key(false);
-    $state['hasReports'] = $key !== null && (bool)q('SELECT 1 FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ? LIMIT 1', [$sid, $key])->fetchColumn();
+    $reported = $key === null ? [] : q('SELECT p.callsign FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ? AND CHAR_LENGTH(CONCAT(r.rst_sent, r.rst_rcvd)) > 0', [$sid, $key])->fetchAll(PDO::FETCH_COLUMN);
+    // Rapport for seg selv kommer ikke med i loggen.
+    $me = $user ? base_callsign($user['callsign']) : null;
+    $state['hasReports'] = (bool)array_filter($reported, fn($cs) => base_callsign($cs) !== $me);
 } else {
-    $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth']], $rows);
+    $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth'], 'qrt' => (bool)$p['qrt']], $rows);
     $reports = [];
     foreach (q('SELECT r.participant_id, r.rst_sent, r.rst_rcvd FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ?', [$sid, report_owner_key()]) as $r) {
         $reports[$r['participant_id']] = ['sent' => $r['rst_sent'], 'rcvd' => $r['rst_rcvd']];

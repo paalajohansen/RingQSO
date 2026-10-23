@@ -145,6 +145,9 @@ table.plist .act button + button { margin-left: 4px; }
 table.plist tr.speaking { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 table.plist tr.speaking .n { color: var(--accent); font-weight: 600; }
 table.plist tr.saved td .rst { border-color: var(--teal); }
+table.plist tr.qrt th b, table.plist tr.qrt th small { color: var(--muted); text-decoration: line-through; }
+table.plist .tag-qrt { margin-left: 8px; font-family: var(--f-mono); font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+input.note { width: 14em; min-width: 9em; padding: 6px 8px; }
 input.rst { width: 5.5em; padding: 6px 8px; font-family: var(--f-mono); text-align: center; }
 
 /* Vis/skjul etter ringens status */
