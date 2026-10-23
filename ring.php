@@ -74,7 +74,7 @@ page_head($ring['name']);
   <section class="panel">
     <div class="panel-head">
       <h2>Deltakere <span class="meta" id="count"></span></h2>
-      <div class="legend when-open">Rapportene du skriver er bare synlige for deg.</div>
+      <div class="legend when-open">Rapportene du skriver er bare synlige for deg. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
     </div>
     <div class="scroll"><table class="plist" id="plist"></table></div>
     <p class="empty pad" id="noParticipants" hidden>Ingen deltakere ennå.</p>
@@ -99,6 +99,7 @@ window.RING = <?= json_encode([
     'date' => $date,
     'csrf' => csrf_token(),
     'status' => $occ['status'],
+    'me' => $user ? $user['callsign'] : null,
     // Navn og QTH hentes fra QRZ.com bare for ringledere som har lagt inn egen QRZ-innlogging.
     'qrz' => $leader && (bool)q('SELECT qrz_pass_enc IS NOT NULL FROM users WHERE id = ?', [$user['id']])->fetchColumn(),
 ], JSON_UNESCAPED_UNICODE) ?>;

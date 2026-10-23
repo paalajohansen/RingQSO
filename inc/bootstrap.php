@@ -86,6 +86,14 @@ function normalize_callsign(string $s): string
     return strtoupper(preg_replace('/\s+/', '', $s));
 }
 
+/** Selve kallesignalet uten prefiks og suffiks, så LA1ABC/P og LA/LA1ABC regnes som LA1ABC. */
+function base_callsign(string $cs): string
+{
+    $parts = explode('/', normalize_callsign($cs));
+    usort($parts, fn($a, $b) => strlen($b) <=> strlen($a));
+    return $parts[0];
+}
+
 /** Kallesignal: bokstaver, tall og skråstrek, minst ett tall og én bokstav. */
 function valid_callsign(string $cs): bool
 {

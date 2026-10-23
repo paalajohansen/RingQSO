@@ -1,4 +1,5 @@
 // Ringsiden: henter status jevnlig, viser deltakere og hvem som prater, lagrer egne rapporter og ringleder-handlinger.
+// Notatene ved hver deltaker finnes bare i minnet her og forsvinner når man forlater siden.
 (function () {
   const R = window.RING;
   const $ = (id) => document.getElementById(id);
@@ -6,6 +7,15 @@
   let state = null;
   let signature = '';
   let timer = null;
+  const notes = new Map();
+
+  // Selve kallesignalet uten prefiks og suffiks, som base_callsign() i PHP.
+  const baseCall = (cs) => String(cs || '').replace(/\s+/g, '').toUpperCase().split('/').sort((a, b) => b.length - a.length)[0];
+  function ownCall() {
+    if (R.me) return R.me;
+    const inp = $('myCall');
+    return inp ? inp.value : '';
+  }
 
   function api(action, data) {
     const body = new URLSearchParams(Object.assign({ action, ring: R.id, dato: R.date, csrf: R.csrf }, data || {}));
@@ -43,7 +53,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '')).join(',');
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0)).join(',') + '|' + baseCall(ownCall());
     if (sig !== signature) {
       signature = sig;
       buildTable(s, open);
@@ -89,17 +99,24 @@
       table.append(tb);
       return;
     }
-    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), el('th', {}, 'Sendt'), el('th', {}, 'Mottatt'));
+    const me = baseCall(ownCall());
+    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), el('th', {}, 'Sendt'), el('th', {}, 'Mottatt'), el('th', {}, 'Notat'));
     if (s.leader) head.append(el('th', { class: 'act' }, ''));
     table.append(el('thead', {}, head));
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
-      const who = el('th', {}, el('b', {}, p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
-      const tr = el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)), who,
-        el('td', {}, rstInput(p, 'sent')), el('td', {}, rstInput(p, 'rcvd')));
+      const self = me !== '' && baseCall(p.callsign) === me;
+      const who = el('th', {}, el('b', {}, p.callsign), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
+        (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
+      // Ingen rapport eller notat for seg selv.
+      const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
+        el('td', {}, self ? null : rstInput(p, 'sent')), el('td', {}, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd')),
+        el('td', {}, self ? null : noteInput(p)));
       if (s.leader) {
         tr.append(el('td', { class: 'act' },
-          el('button', { type: 'button', class: 'mini', 'data-act': 'speak', 'data-pid': p.id, title: 'Sett som den som prater nå' }, 'Prater'),
+          p.qrt ? null : el('button', { type: 'button', class: 'mini', 'data-act': 'speak', 'data-pid': p.id, title: 'Sett som den som prater nå' }, 'Prater'),
+          el('button', { type: 'button', class: 'mini ghost', 'data-act': 'qrt', 'data-pid': p.id,
+            title: p.qrt ? 'Ta med ' + p.callsign + ' i ringen igjen' : p.callsign + ' går QRT og blir hoppet over videre' }, p.qrt ? 'Tilbake' : 'QRT'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'up', 'data-pid': p.id, title: 'Flytt opp', ariaLabel: 'Flytt opp' }, '↑'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'down', 'data-pid': p.id, title: 'Flytt ned', ariaLabel: 'Flytt ned' }, '↓'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'remove', 'data-pid': p.id, title: 'Fjern fra listen', ariaLabel: 'Fjern ' + p.callsign }, '✕')));
@@ -117,8 +134,18 @@
     });
   }
 
-  // Lagre rapport når man forlater feltet.
-  table.addEventListener('input', (e) => { if (e.target.dataset.field) e.target.dataset.dirty = '1'; });
+  function noteInput(p) {
+    return el('input', {
+      type: 'text', class: 'note', maxLength: 200, value: notes.get(p.id) || '',
+      ariaLabel: 'Notat om ' + p.callsign, 'data-note': p.id,
+    });
+  }
+
+  // Lagre rapport når man forlater feltet. Notater lagres bare i minnet.
+  table.addEventListener('input', (e) => {
+    if (e.target.dataset.note) notes.set(Number(e.target.dataset.note), e.target.value);
+    if (e.target.dataset.field) e.target.dataset.dirty = '1';
+  });
   table.addEventListener('change', (e) => {
     const inp = e.target;
     if (!inp.dataset.field) return;
