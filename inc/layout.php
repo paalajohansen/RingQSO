@@ -52,8 +52,10 @@ function page_head(string $title, string $active = ''): void
 function page_foot(array $scripts = []): void
 {
     ?>
-  <footer class="foot meta">RingQSO.no · Tider vises i norsk tid · Loggen lastes ned som ADIF</footer>
-  <p class="slogan">Radio er gøy, gøyalt og festelig.</p>
+  <footer class="foot meta">
+    <span>RingQSO.no · Tider vises i norsk tid · Loggen lastes ned som ADIF</span>
+    <span class="slogan">Radio er gøy, gøyalt og festelig.</span>
+  </footer>
 </div>
 <?php foreach ($scripts as $s): ?>
 <script src="<?= h($s) ?>"></script>

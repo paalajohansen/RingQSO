@@ -53,8 +53,8 @@ h2 { font-size: 1.45rem; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nav a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-weight: 500; }
 .nav a[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.foot { padding-top: 12px; border-top: 1px solid var(--line); }
-.slogan { margin: 0; text-align: center; font-family: var(--f-display); font-size: 1.05rem; font-weight: 500; font-style: italic; color: var(--accent); }
+.foot { padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.foot .slogan { margin-left: auto; }
 
 /* Skjema */
 input, button, select, textarea { font: inherit; color: var(--ink); }
