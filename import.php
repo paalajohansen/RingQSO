@@ -42,25 +42,20 @@ function import_sessions(int $ringId): array
 /**
  * Fordeler QSO-ene i loggen på ringens dager. Gir dagene med QSO-er som passer, og hvor mange som ble hoppet over og hvorfor.
  */
-function import_plan(array $ring, array $records, array $user, float $tolKhz, float $hours, bool $allDays): array
+function import_plan(array $ring, array $records, float $tolKhz, float $hours, bool $allDays): array
 {
     $sessions = import_sessions((int)$ring['id']);
     $ringFreq = (float)$ring['freq_mhz'];
     $ringBand = adif_band($ringFreq);
     $today = today_local();
-    $me = base_callsign($user['callsign']);
     $days = [];
-    $skip = ['ugyldig' => 0, 'frekvens' => 0, 'modus' => 0, 'tid' => 0, 'egen' => 0];
+    $skip = ['ugyldig' => 0, 'frekvens' => 0, 'modus' => 0, 'tid' => 0];
 
     foreach ($records as $rec) {
         $call = normalize_callsign($rec['call'] ?? '');
         $at = adif_qso_time($rec);
         if (!valid_callsign($call) || $at === null) {
             $skip['ugyldig']++;
-            continue;
-        }
-        if (base_callsign($call) === $me) {
-            $skip['egen']++;
             continue;
         }
 
@@ -219,7 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$records) {
             $errors[] = 'Fant ingen QSO-er i filen. Er det en ADIF-fil (.adi)?';
         } else {
-            $plan = import_plan($ring, $records, $u, $tol, $hours, $f['alldays']);
+            $plan = import_plan($ring, $records, $tol, $hours, $f['alldays']);
             $plan['token'] = bin2hex(random_bytes(16));
             $_SESSION['adif_import'] = ['token' => $plan['token'], 'ring_id' => (int)$ring['id'], 'days' => $plan['days']];
         }
@@ -259,7 +254,6 @@ if ($plan):
         $plan['skip']['frekvens'] ? $plan['skip']['frekvens'] . ' på en annen frekvens' : '',
         $plan['skip']['modus'] ? $plan['skip']['modus'] . ' med en annen modus' : '',
         $plan['skip']['tid'] ? $plan['skip']['tid'] . ' på en annen dag eller tid' : '',
-        $plan['skip']['egen'] ? $plan['skip']['egen'] . ' med ditt eget kallesignal' : '',
         $plan['skip']['ugyldig'] ? $plan['skip']['ugyldig'] . ' uten gyldig kallesignal, dato eller tid' : '',
     ])) ?>.</p>
   <?php endif; ?>
