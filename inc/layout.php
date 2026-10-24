@@ -27,7 +27,7 @@ function page_head(string $title, string $active = ''): void
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <a href="index.php" class="logo"><h1>RingQSO</h1></a>
+      <a href="index.php" class="logo"><h1>RingQSO.no</h1></a>
       <small>Ringer for radioamatører: kalender, deltakere og logg</small>
     </div>
     <nav class="nav" aria-label="Hovedmeny">
@@ -53,6 +53,7 @@ function page_foot(array $scripts = []): void
 {
     ?>
   <footer class="foot meta">RingQSO.no · Tider vises i norsk tid · Loggen lastes ned som ADIF</footer>
+  <p class="slogan">Radio er gøy, gøyalt og festelig.</p>
 </div>
 <?php foreach ($scripts as $s): ?>
 <script src="<?= h($s) ?>"></script>
