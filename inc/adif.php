@@ -120,3 +120,17 @@ function adif_qso_time(array $rec): ?DateTimeImmutable
     }
     return new DateTimeImmutable("$dm[1]-$dm[2]-$dm[3] $tm[1]:$tm[2]:" . ($tm[3] ?? '00'), new DateTimeZone('UTC'));
 }
+
+/**
+ * Om QSO-en har samme modus som ringen. Både MODE og SUBMODE sjekkes, så SSB med SUBMODE USB
+ * og DIGITALVOICE med SUBMODE DMR passer. En SSB-ring godtar også USB og LSB.
+ */
+function adif_mode_matches(string $ringMode, array $rec): bool
+{
+    $ok = match ($ringMode) {
+        'SSB' => ['SSB', 'USB', 'LSB'],
+        'D-STAR' => ['DSTAR', 'D-STAR'],
+        default => [$ringMode],
+    };
+    return in_array(strtoupper($rec['mode'] ?? ''), $ok, true) || in_array(strtoupper($rec['submode'] ?? ''), $ok, true);
+}
