@@ -35,7 +35,7 @@ page_head('Mine ringer', 'mine');
               <?php if ($next): ?><small><a href="ring.php?id=<?= (int)$r['id'] ?>&amp;dato=<?= h($next) ?>">Neste: <?= h(format_day(new DateTimeImmutable($next))) ?></a></small><?php endif; ?></td>
             <td class="mono"><?= h(hm($r['start_time'])) ?></td>
             <td class="mono"><?= h(implode(', ', $leaders)) ?></td>
-            <td class="act"><a class="btn mini ghost" href="ring_rediger.php?id=<?= (int)$r['id'] ?>">Endre</a></td>
+            <td class="act"><a class="btn mini ghost" href="statistikk.php?id=<?= (int)$r['id'] ?>">Statistikk</a> <a class="btn mini ghost" href="ring_rediger.php?id=<?= (int)$r['id'] ?>">Endre</a></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

@@ -7,6 +7,7 @@ function page_head(string $title, string $active = ''): void
     $nav = [
         'index' => ['index.php', 'I dag'],
         'kalender' => ['kalender.php', 'Kalender'],
+        'statistikk' => ['statistikk.php', 'Statistikk'],
     ];
     if ($u) {
         $nav['mine'] = ['mine.php', 'Mine ringer'];

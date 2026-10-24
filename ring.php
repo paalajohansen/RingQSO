@@ -37,6 +37,7 @@ page_head($ring['name']);
       <div><span class="lbl"><a href="kalender.php?d=<?= h($date) ?>"><?= h(ucfirst(format_day($day))) ?></a></span><span class="big">kl. <?= h(hm($occ['start_time'])) ?></span></div>
       <div><span class="lbl">Fast</span><span class="sub"><?= h(format_weekdays((int)$ring['weekdays'])) ?></span></div>
       <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge([$ring['owner_callsign']], $leaders))) ?></span></div>
+      <div><span class="lbl">Statistikk</span><span class="sub"><a href="statistikk.php?id=<?= (int)$ring['id'] ?>">Se tallene</a></span></div>
     </div>
     <?php if ($ring['notes'] !== '' && $occ['status'] !== 'avsluttet'): ?><p class="ring-notes"><?= nl2br(h($ring['notes'])) ?></p><?php endif; ?>
   </section>
