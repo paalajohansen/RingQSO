@@ -67,3 +67,56 @@ function adif_document(array $ring, array $rows, string $myCall): string
     }
     return $out;
 }
+
+// ---------- Import ----------
+
+/**
+ * Leser QSO-ene i en ADIF-fil (.adi). Feltnavn blir små bokstaver.
+ * Lengdene er i byte, så filen leses som rå byte og hver verdi gjøres om til UTF-8 etterpå.
+ */
+function adif_parse(string $data): array
+{
+    // Hodet slutter med <EOH>. Filer som starter med < har ikke hode.
+    if ($data !== '' && $data[0] !== '<' && ($p = stripos($data, '<eoh>')) !== false) {
+        $data = substr($data, $p + 5);
+    }
+    $records = [];
+    $rec = [];
+    $pos = 0;
+    $len = strlen($data);
+    while ($pos < $len && preg_match('/<([A-Za-z0-9_]+)(?::(\d+)(?::[A-Za-z])?)?>/', $data, $m, PREG_OFFSET_CAPTURE, $pos)) {
+        $name = strtolower($m[1][0]);
+        $pos = $m[0][1] + strlen($m[0][0]);
+        if ($name === 'eor') {
+            if ($rec) {
+                $records[] = $rec;
+            }
+            $rec = [];
+            continue;
+        }
+        if ($name === 'eoh') {
+            $rec = [];
+            continue;
+        }
+        $n = isset($m[2][0]) && $m[2][0] !== '' ? (int)$m[2][0] : 0;
+        $value = substr($data, $pos, $n);
+        $pos += $n;
+        if (!mb_check_encoding($value, 'UTF-8')) {
+            $value = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
+        }
+        $rec[$name] = trim($value);
+    }
+    return $records;
+}
+
+/** Tidspunktet (UTC) for en QSO fra QSO_DATE og TIME_ON, eller null hvis det mangler eller er ugyldig. */
+function adif_qso_time(array $rec): ?DateTimeImmutable
+{
+    $d = $rec['qso_date'] ?? '';
+    $t = str_pad($rec['time_on'] ?? '', 4, '0');
+    if (!preg_match('/^(\d{4})(\d{2})(\d{2})$/', $d, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])
+        || !preg_match('/^([01]\d|2[0-3])([0-5]\d)([0-5]\d)?$/', $t, $tm)) {
+        return null;
+    }
+    return new DateTimeImmutable("$dm[1]-$dm[2]-$dm[3] $tm[1]:$tm[2]:" . ($tm[3] ?? '00'), new DateTimeZone('UTC'));
+}
