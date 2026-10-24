@@ -1,0 +1,263 @@
+<?php
+// Statistikk per ring: innsjekkinger per år og måned, flest ganger med, og største, minste og gjennomsnittlige ring.
+// Bygger bare på deltakerlistene (kallesignaler). Rapportene er private og brukes ikke.
+require __DIR__ . '/inc/bootstrap.php';
+require __DIR__ . '/inc/layout.php';
+
+$today = today_local();
+$thisYear = (int)substr($today, 0, 4);
+
+/** Plassering med delt plass: alle som har like mange ganger som nr. 3, kommer med (inntil 10). */
+function top_callsigns(array $counts, int $places = 3): array
+{
+    uksort($counts, fn($a, $b) => [$counts[$b], $a] <=> [$counts[$a], $b]);
+    $out = [];
+    $rank = 0;
+    $prev = null;
+    foreach ($counts as $cs => $n) {
+        $i = count($out) + 1;
+        if ($n !== $prev) {
+            $rank = $i;
+            $prev = $n;
+        }
+        if ($rank > $places || $i > 10) {
+            break;
+        }
+        $out[] = ['rank' => $rank, 'callsign' => $cs, 'n' => $n];
+    }
+    return $out;
+}
+
+function fmt_avg(float $x): string
+{
+    return number_format($x, 1, ',', '');
+}
+
+function top_list(array $rows, string $empty): void
+{
+    if (!$rows) {
+        echo '<p class="empty pad">' . h($empty) . '</p>';
+        return;
+    }
+    echo '<ol class="top3">';
+    foreach ($rows as $r) {
+        echo '<li class="place-' . $r['rank'] . '"><span class="rank">' . $r['rank'] . '</span><b>' . h($r['callsign']) . '</b><span class="meta">'
+            . $r['n'] . ($r['n'] === 1 ? ' gang' : ' ganger') . '</span></li>';
+    }
+    echo '</ol>';
+}
+
+$ring = isset($_GET['id']) ? find_ring((int)$_GET['id']) : null;
+
+// ---------- Oversikt over alle ringer ----------
+if (!$ring) {
+    if (isset($_GET['id'])) {
+        http_response_code(404);
+    }
+    $rows = q('SELECT r.id, r.name, r.freq_mhz, r.mode, r.weekdays,
+                      COUNT(DISTINCT s.id) AS held, COUNT(p.id) AS checkins,
+                      COUNT(DISTINCT CASE WHEN YEAR(s.date) = ? THEN s.id END) AS held_year,
+                      SUM(YEAR(s.date) = ?) AS checkins_year, MAX(s.date) AS last_date
+               FROM rings r
+               LEFT JOIN ring_sessions s ON s.ring_id = r.id AND s.date <= ?
+               LEFT JOIN participants p ON p.session_id = s.id
+               GROUP BY r.id
+               HAVING checkins > 0 OR r.weekdays <> 0
+               ORDER BY checkins_year DESC, checkins DESC, r.name', [$thisYear, $thisYear, $today])->fetchAll();
+
+    page_head('Statistikk', 'statistikk');
+    ?>
+  <section class="place">
+    <h2>Statistikk</h2>
+    <span class="meta">Innsjekkinger per ring. Velg en ring for å se mer.</span>
+  </section>
+  <?php if (!$rows): ?>
+    <p class="empty">Ingen ringer ennå.</p>
+  <?php else: ?>
+  <section class="panel">
+    <div class="scroll">
+      <table class="plist series">
+        <thead><tr><th>Ring</th><th class="num">Ringer i år</th><th class="num">Innsjekk i år</th><th class="num">Innsjekk totalt</th><th>Sist holdt</th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $r): ?>
+          <tr<?= (int)$r['weekdays'] === 0 ? ' class="stopped"' : '' ?>>
+            <th><a class="name" href="statistikk.php?id=<?= (int)$r['id'] ?>"><?= h($r['name']) ?></a><small><?= h(format_freq($r['freq_mhz'])) ?> · <?= h($r['mode']) ?></small></th>
+            <td class="num mono"><?= (int)$r['held_year'] ?></td>
+            <td class="num mono"><?= (int)$r['checkins_year'] ?></td>
+            <td class="num mono"><?= (int)$r['checkins'] ?></td>
+            <td><?= $r['last_date'] && (int)$r['checkins'] > 0 ? h(format_day(new DateTimeImmutable($r['last_date']))) . ' ' . substr($r['last_date'], 0, 4) : '–' ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <?php endif;
+    page_foot();
+    exit;
+}
+
+// ---------- Én ring ----------
+// En gjennomføring teller når noen har sjekket inn. /P, /M o.l. regnes som samme kallesignal.
+$sessions = [];
+foreach (q('SELECT s.id, s.date, p.callsign FROM ring_sessions s JOIN participants p ON p.session_id = s.id
+            WHERE s.ring_id = ? AND s.date <= ? ORDER BY s.date', [$ring['id'], $today]) as $row) {
+    $sessions[$row['date']][base_callsign($row['callsign'])] = true;
+}
+
+$years = [];
+$allCounts = [];
+foreach ($sessions as $date => $calls) {
+    $y = (int)substr($date, 0, 4);
+    $n = count($calls);
+    $years[$y] ??= ['held' => 0, 'checkins' => 0, 'calls' => [], 'max' => null, 'min' => null, 'months' => array_fill(1, 12, 0)];
+    $Y = &$years[$y];
+    $Y['held']++;
+    $Y['checkins'] += $n;
+    $Y['months'][(int)substr($date, 5, 2)] += $n;
+    if ($Y['max'] === null || $n > $Y['max'][1]) $Y['max'] = [$date, $n];
+    if ($Y['min'] === null || $n < $Y['min'][1]) $Y['min'] = [$date, $n];
+    foreach ($calls as $cs => $_) {
+        $Y['calls'][$cs] = ($Y['calls'][$cs] ?? 0) + 1;
+        $allCounts[$cs] = ($allCounts[$cs] ?? 0) + 1;
+    }
+    unset($Y);
+}
+krsort($years);
+
+$year = (int)($_GET['ar'] ?? $thisYear);
+if ($year !== $thisYear && !isset($years[$year])) {
+    $year = $thisYear;
+}
+$Y = $years[$year] ?? null;
+$last = $years[$year - 1] ?? null;
+
+$totalHeld = count($sessions);
+$totalCheckins = array_sum(array_map('count', $sessions));
+$maxAll = $minAll = null;
+foreach ($sessions as $date => $calls) {
+    $n = count($calls);
+    if ($maxAll === null || $n > $maxAll[1]) $maxAll = [$date, $n];
+    if ($minAll === null || $n < $minAll[1]) $minAll = [$date, $n];
+}
+
+$dayLink = fn(array $m) => '<a href="ring.php?id=' . (int)$ring['id'] . '&amp;dato=' . h($m[0]) . '">'
+    . h(format_day(new DateTimeImmutable($m[0]))) . ' ' . substr($m[0], 0, 4) . '</a>';
+
+page_head('Statistikk · ' . $ring['name'], 'statistikk');
+?>
+  <section class="place">
+    <h2><?= h($ring['name']) ?></h2>
+    <span class="meta">Statistikk · <?= h(format_freq($ring['freq_mhz'])) ?> · <?= h($ring['mode']) ?></span>
+    <a class="btn ghost" href="ring.php?id=<?= (int)$ring['id'] ?>">Til ringen</a>
+  </section>
+
+  <?php if (!$sessions): ?>
+    <p class="empty">Ingen har sjekket inn i denne ringen ennå. Statistikken kommer når ringen har vært holdt.</p>
+  <?php else: ?>
+
+  <?php if (count($years) > 1 || !isset($years[$thisYear])): ?>
+  <nav class="years row" aria-label="Velg år">
+    <?php foreach (array_unique(array_merge([$thisYear], array_keys($years))) as $y): ?>
+      <a class="btn mini<?= $y === $year ? '' : ' ghost' ?>" href="?id=<?= (int)$ring['id'] ?>&amp;ar=<?= $y ?>"<?= $y === $year ? ' aria-current="page"' : '' ?>><?= $y ?></a>
+    <?php endforeach; ?>
+  </nav>
+  <?php endif; ?>
+
+  <section class="tiles">
+    <div class="tile hero">
+      <span class="lbl">Innsjekkinger <?= $year ?></span>
+      <span class="num"><?= $Y['checkins'] ?? 0 ?></span>
+      <span class="sub"><?php if ($last): ?><?= $last['checkins'] ?> i <?= $year - 1 ?><?php else: ?>Ingen i <?= $year - 1 ?><?php endif; ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Ringer holdt <?= $year ?></span>
+      <span class="num"><?= $Y['held'] ?? 0 ?></span>
+      <span class="sub"><?= $last['held'] ?? 0 ?> i <?= $year - 1 ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Ulike kallesignal <?= $year ?></span>
+      <span class="num"><?= $Y ? count($Y['calls']) : 0 ?></span>
+      <span class="sub"><?= $last ? count($last['calls']) : 0 ?> i <?= $year - 1 ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Snitt per ring <?= $year ?></span>
+      <span class="num"><?= $Y ? fmt_avg($Y['checkins'] / $Y['held']) : '–' ?></span>
+      <span class="sub">deltakere</span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Flest deltakere <?= $year ?></span>
+      <span class="num"><?= $Y ? $Y['max'][1] : '–' ?></span>
+      <span class="sub"><?= $Y ? $dayLink($Y['max']) : '&nbsp;' ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Færrest deltakere <?= $year ?></span>
+      <span class="num"><?= $Y ? $Y['min'][1] : '–' ?></span>
+      <span class="sub"><?= $Y ? $dayLink($Y['min']) : '&nbsp;' ?></span>
+    </div>
+  </section>
+
+  <div class="stat-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>Flest ganger med <?= $year ?></h2></div>
+      <?php top_list($Y ? top_callsigns($Y['calls']) : [], 'Ingen innsjekkinger i ' . $year . '.'); ?>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest ganger med totalt</h2></div>
+      <?php top_list(top_callsigns($allCounts), ''); ?>
+    </section>
+  </div>
+
+  <?php if ($Y):
+      $peak = max($Y['months']); ?>
+  <section class="panel">
+    <div class="panel-head"><h2>Innsjekkinger per måned <?= $year ?></h2></div>
+    <div class="bars pad" role="img" aria-label="Innsjekkinger per måned i <?= $year ?>">
+      <?php foreach ($Y['months'] as $m => $n):
+          $future = $year === $thisYear && $m > (int)substr($today, 5, 2); ?>
+        <div class="bar<?= $future ? ' future' : '' ?>" title="<?= h(ucfirst(MONTHS[$m - 1])) ?>: <?= $n ?> innsjekkinger">
+          <?php $pct = $peak ? round($n / $peak * 100, 1) : 0; ?>
+          <span class="plot"><span class="col" style="height: <?= $pct ?>%"></span><span class="v" style="bottom: <?= $pct ?>%"><?= $n ?: '' ?></span></span>
+          <span class="m"><?= h(substr(MONTHS[$m - 1], 0, 3)) ?></span>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
+  <?php endif; ?>
+
+  <section class="panel">
+    <div class="panel-head"><h2>År for år</h2></div>
+    <div class="scroll">
+      <table class="plist series">
+        <thead><tr><th>År</th><th class="num">Ringer</th><th class="num">Innsjekk</th><th class="num">Ulike</th><th class="num">Snitt</th><th class="num">Flest</th><th class="num">Færrest</th></tr></thead>
+        <tbody>
+        <?php foreach ($years as $y => $r): ?>
+          <tr>
+            <th><a class="name" href="?id=<?= (int)$ring['id'] ?>&amp;ar=<?= $y ?>"><?= $y ?></a></th>
+            <td class="num mono"><?= $r['held'] ?></td>
+            <td class="num mono"><?= $r['checkins'] ?></td>
+            <td class="num mono"><?= count($r['calls']) ?></td>
+            <td class="num mono"><?= fmt_avg($r['checkins'] / $r['held']) ?></td>
+            <td class="num mono"><?= $r['max'][1] ?></td>
+            <td class="num mono"><?= $r['min'][1] ?></td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if (count($years) > 1): ?>
+          <tr class="total">
+            <th>Totalt</th>
+            <td class="num mono"><?= $totalHeld ?></td>
+            <td class="num mono"><?= $totalCheckins ?></td>
+            <td class="num mono"><?= count($allCounts) ?></td>
+            <td class="num mono"><?= fmt_avg($totalCheckins / $totalHeld) ?></td>
+            <td class="num mono"><?= $maxAll[1] ?></td>
+            <td class="num mono"><?= $minAll[1] ?></td>
+          </tr>
+        <?php endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="hint">Statistikken bygger bare på hvem som sjekket inn. Rapportene er private og er ikke med. LA1ABC/P og LA1ABC regnes som samme kallesignal.</p>
+  <?php endif; ?>
+<?php
+page_foot();

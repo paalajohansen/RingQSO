@@ -12,6 +12,7 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 - **Rapporter** (sendt/mottatt) kan skrives av alle, også uten innlogging. Rapportene er bare synlige for den som skrev dem (innloggede via brukeren, gjester via en egen cookie i nettleseren).
 - **ADIF-logg**: når ringen er avsluttet kan hver enkelt laste ned sine egne QSO-er og importere dem i loggeprogrammet.
 - **Avsluttede ringer** viser bare kallesignalene til deltakerne.
+- **Statistikk** per ring, åpen for alle: innsjekkinger og antall ringer i år og i fjor, ulike kallesignal, flest, færrest og gjennomsnittlig antall deltakere, de tre kallesignalene som har vært med flest ganger (i år og totalt), innsjekkinger per måned og en tabell år for år. Bygger bare på deltakerlistene, aldri på rapportene. LA1ABC/P regnes som LA1ABC.
 - **Glemt passord**: man skriver kallesignalet sitt og får en lenke på e-post som virker i én time og bare én gang. E-post kreves ved registrering, og eksisterende brukere legger den inn på **Min side**, der man også kan bytte passord.
 - **QRZ.com-oppslag**: på **Min side** kan man legge inn sin egen innlogging til QRZ.com. Når en slik ringleder skriver et kallesignal i ringlista, fylles navn og QTH inn automatisk, og feltene kan fortsatt endres før man legger til. Oppslaget gjøres på serveren, og QRZ-passordet lagres kryptert. Brukere uten QRZ-innlogging får ingen oppslag.
 - **Innlogging** med kallesignal som brukernavn. Innloggede kan lage ringer og lede ringer de har tilgang til.
@@ -58,6 +59,7 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `logg.php`, `inc/adif.php` | ADIF-nedlasting |
 | `ring_rediger.php` | Lage, endre og slette ringer, med ukedager og ringledere |
 | `mine.php` | Ringer man eier eller kan lede |
+| `statistikk.php` | Statistikk for alle ringer og for hver ring |
 | `inc/migrate.php`, `migrations/` | Automatisk oppdatering av databasen |
 | `logginn.php`, `registrer.php`, `loggut.php`, `min_side.php` | Brukere |
 | `glemt.php`, `nytt_passord.php` | Glemt passord med lenke på e-post |
