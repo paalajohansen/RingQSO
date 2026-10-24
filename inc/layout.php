@@ -54,7 +54,7 @@ function page_foot(array $scripts = []): void
     ?>
   <footer class="foot meta">
     <span>RingQSO.no · Tider vises i norsk tid · Loggen lastes ned som ADIF</span>
-    <span class="slogan">Radio er gøy, gøyalt og festelig.</span>
+    <span class="slogan">Radio er gøy, gøyalt og festlig.</span>
   </footer>
 </div>
 <?php foreach ($scripts as $s): ?>
