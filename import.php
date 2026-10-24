@@ -1,5 +1,5 @@
 <?php
-// Importerer en ADIF-logg til en ring man leder. Bare QSO-er på ringens frekvens, på dagene og
+// Importerer en ADIF-logg til en ring man leder. Bare QSO-er på ringens frekvens og modus, på dagene og
 // klokkeslettet ringen holdes, blir med. Hver QSO blir en innsjekking på riktig dag, og dager som
 // mangler blir opprettet som avsluttede ringer. Man ser en forhåndsvisning før noe lagres.
 // RST fra loggen blir private rapporter for den som importerer, som når man skriver dem i ringen.
@@ -50,7 +50,7 @@ function import_plan(array $ring, array $records, array $user, float $tolKhz, fl
     $today = today_local();
     $me = base_callsign($user['callsign']);
     $days = [];
-    $skip = ['ugyldig' => 0, 'frekvens' => 0, 'tid' => 0, 'egen' => 0];
+    $skip = ['ugyldig' => 0, 'frekvens' => 0, 'modus' => 0, 'tid' => 0, 'egen' => 0];
 
     foreach ($records as $rec) {
         $call = normalize_callsign($rec['call'] ?? '');
@@ -71,6 +71,10 @@ function import_plan(array $ring, array $records, array $user, float $tolKhz, fl
             : ($ringBand !== '' && strtolower($rec['band'] ?? '') === $ringBand);
         if (!$onFreq) {
             $skip['frekvens']++;
+            continue;
+        }
+        if (!adif_mode_matches($ring['mode'], $rec)) {
+            $skip['modus']++;
             continue;
         }
 
@@ -253,6 +257,7 @@ if ($plan):
   <p class="hint">Hoppet over:
     <?= implode(', ', array_filter([
         $plan['skip']['frekvens'] ? $plan['skip']['frekvens'] . ' på en annen frekvens' : '',
+        $plan['skip']['modus'] ? $plan['skip']['modus'] . ' med en annen modus' : '',
         $plan['skip']['tid'] ? $plan['skip']['tid'] . ' på en annen dag eller tid' : '',
         $plan['skip']['egen'] ? $plan['skip']['egen'] . ' med ditt eget kallesignal' : '',
         $plan['skip']['ugyldig'] ? $plan['skip']['ugyldig'] . ' uten gyldig kallesignal, dato eller tid' : '',
@@ -304,7 +309,7 @@ if ($plan):
     <form method="post" enctype="multipart/form-data" class="stack pad">
       <?= csrf_field() ?>
       <?php foreach ($errors as $e): ?><p class="err"><?= h($e) ?></p><?php endforeach; ?>
-      <p class="hint">Last opp loggen din som ADIF-fil (.adi). Bare QSO-er på ringens frekvens, på dagene og klokkeslettet ringen holdes, blir med. Hver QSO blir en innsjekking på riktig dag, og dager som mangler blir opprettet. Du ser alt før noe lagres.</p>
+      <p class="hint">Last opp loggen din som ADIF-fil (.adi). Bare QSO-er på ringens frekvens og modus, på dagene og klokkeslettet ringen holdes, blir med. Er ringen SSB, godtas også USB og LSB. Hver QSO blir en innsjekking på riktig dag, og dager som mangler blir opprettet. Du ser alt før noe lagres.</p>
       <label>Ring
         <select name="ring" required>
           <?php if (!$ring): ?><option value="">Velg ring</option><?php endif; ?>
