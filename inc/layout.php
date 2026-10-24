@@ -53,7 +53,7 @@ function page_foot(array $scripts = []): void
 {
     ?>
   <footer class="foot meta">
-    <span>RingQSO.no · Tider vises i norsk tid · Loggen lastes ned som ADIF</span>
+    <span>RingQSO.no driftes av <a href="https://www.qrz.com/db/LB7PJ" rel="noopener">LB7PJ</a> · Tider vises i norsk tid · Loggen lastes ned som ADIF</span>
     <span class="slogan">Radio er gøy, gøyalt og festlig.</span>
   </footer>
 </div>
