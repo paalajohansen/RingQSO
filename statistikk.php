@@ -54,7 +54,7 @@ if (!$ring) {
     if (isset($_GET['id'])) {
         http_response_code(404);
     }
-    $rows = q('SELECT r.id, r.name, r.freq_mhz, r.mode, r.weekdays,
+    $rows = q('SELECT r.id, r.name, r.freq_mhz, r.mode, r.weekdays, r.one_day, r.valid_from,
                       COUNT(DISTINCT s.id) AS held, COUNT(p.id) AS checkins,
                       COUNT(DISTINCT CASE WHEN YEAR(s.date) = ? THEN s.id END) AS held_year,
                       SUM(YEAR(s.date) = ?) AS checkins_year, MAX(s.date) AS last_date
@@ -62,8 +62,8 @@ if (!$ring) {
                LEFT JOIN ring_sessions s ON s.ring_id = r.id AND s.date <= ?
                LEFT JOIN participants p ON p.session_id = s.id
                GROUP BY r.id
-               HAVING checkins > 0 OR r.weekdays <> 0
-               ORDER BY checkins_year DESC, checkins DESC, r.name', [$thisYear, $thisYear, $today])->fetchAll();
+               HAVING checkins > 0 OR r.weekdays <> 0 OR (r.one_day = 1 AND r.valid_from >= ?)
+               ORDER BY checkins_year DESC, checkins DESC, r.name', [$thisYear, $thisYear, $today, $today])->fetchAll();
 
     page_head('Statistikk', 'statistikk');
     ?>
@@ -80,7 +80,7 @@ if (!$ring) {
         <thead><tr><th>Ring</th><th class="num">Ringer i år</th><th class="num">Innsjekk i år</th><th class="num">Innsjekk totalt</th><th>Sist holdt</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $r): ?>
-          <tr<?= (int)$r['weekdays'] === 0 ? ' class="stopped"' : '' ?>>
+          <tr<?= ring_running($r) ? '' : ' class="stopped"' ?>>
             <th><a class="name" href="statistikk.php?id=<?= (int)$r['id'] ?>"><?= h($r['name']) ?></a><small><?= h(format_freq($r['freq_mhz'])) ?> · <?= h($r['mode']) ?></small></th>
             <td class="num mono"><?= (int)$r['held_year'] ?></td>
             <td class="num mono"><?= (int)$r['checkins_year'] ?></td>

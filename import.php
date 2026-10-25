@@ -78,7 +78,7 @@ function import_plan(array $ring, array $records, float $tolKhz, float $hours, b
         $date = null;
         foreach ([$local->format('Y-m-d'), $local->modify('-1 day')->format('Y-m-d')] as $d) {
             $s = $sessions[$d] ?? null;
-            if (!$s && !$allDays && !((int)$ring['weekdays'] & weekday_bit($d))) {
+            if (!$s && !$allDays && !planned_day($ring, $d)) {
                 continue;
             }
             // Dagens ring eller senere fylles bare på hvis den er avsluttet.
@@ -308,7 +308,7 @@ if ($plan):
         <select name="ring" required>
           <?php if (!$ring): ?><option value="">Velg ring</option><?php endif; ?>
           <?php foreach ($rings as $r): ?>
-            <option value="<?= (int)$r['id'] ?>"<?= (int)$r['id'] === $f['ring'] ? ' selected' : '' ?>><?= h($r['name']) ?> · <?= h(format_freq($r['freq_mhz'])) ?> · <?= h(format_weekdays((int)$r['weekdays'])) ?> kl. <?= h(hm($r['start_time'])) ?></option>
+            <option value="<?= (int)$r['id'] ?>"<?= (int)$r['id'] === $f['ring'] ? ' selected' : '' ?>><?= h($r['name']) ?> · <?= h(format_freq($r['freq_mhz'])) ?> · <?= h(format_schedule($r)) ?> kl. <?= h(hm($r['start_time'])) ?></option>
           <?php endforeach; ?>
         </select>
         <span class="hint">Ringene du har laget eller er godkjent ringleder for.</span>

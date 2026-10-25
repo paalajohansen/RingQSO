@@ -20,7 +20,8 @@ $f = [
     'mode' => $ring['mode'] ?? 'SSB',
     'notes' => $ring['notes'] ?? '',
     'time' => $ring ? hm($ring['start_time']) : '20:00',
-    'weekdays' => $ring ? (int)$ring['weekdays'] : weekday_bit($fromDay),
+    'weekdays' => $ring && !$ring['one_day'] ? (int)$ring['weekdays'] : weekday_bit($ring['valid_from'] ?? $fromDay),
+    'one_day' => (bool)($ring['one_day'] ?? false),
     'valid_from' => $ring['valid_from'] ?? $fromDay,
     'leaders' => implode("\n", $ring ? ring_leaders($id) : []),
 ];
@@ -42,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (['name', 'freq', 'mode', 'notes', 'time', 'valid_from', 'leaders'] as $k) {
         $f[$k] = trim((string)($_POST[$k] ?? ''));
     }
+    $f['one_day'] = ($_POST['repeat'] ?? '') === 'en';
     $f['weekdays'] = 0;
     foreach ((array)($_POST['days'] ?? []) as $d) {
         if (ctype_digit((string)$d) && (int)$d >= 0 && (int)$d <= 6) {
@@ -54,8 +56,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!in_array($f['mode'], MODES, true)) $errors[] = 'Velg et gyldig modus.';
     if (mb_strlen($f['notes']) > 500) $errors[] = 'Notatet kan være høyst 500 tegn.';
     if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $f['time'])) $errors[] = 'Velg klokkeslett.';
-    if (!valid_ymd($f['valid_from'])) $errors[] = 'Velg hvilken dag ringen gjelder fra.';
-    if (!$ring && $f['weekdays'] === 0) $errors[] = 'Kryss av minst én ukedag.';
+    if (!valid_ymd($f['valid_from'])) {
+        $errors[] = $f['one_day'] ? 'Velg hvilken dag ringen holdes.' : 'Velg hvilken dag ringen gjelder fra.';
+    } elseif ($f['one_day'] && $f['valid_from'] < today_local() && $f['valid_from'] !== ($ring['valid_from'] ?? null)) {
+        $errors[] = 'En engangsring kan ikke legges til en dag som har vært.';
+    }
+    if ($f['one_day']) {
+        $f['weekdays'] = 0; // en engangsring har ingen faste ukedager
+    } elseif ((!$ring || $ring['one_day']) && $f['weekdays'] === 0) {
+        $errors[] = 'Kryss av minst én ukedag.';
+    }
 
     $leaders = [];
     if ($owner) {
@@ -71,13 +81,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
-        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['time'] . ':00', $f['valid_from']];
+        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from']];
         if ($ring) {
-            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, start_time = ?, valid_from = ? WHERE id = ?', [...$vals, $id]);
+            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, one_day = ?, start_time = ?, valid_from = ? WHERE id = ?', [...$vals, $id]);
             // Nytt klokkeslett gjelder også kommende dager som ikke er startet ennå.
             q("UPDATE ring_sessions SET start_time = ? WHERE ring_id = ? AND date >= ? AND status = 'planlagt'", [$f['time'] . ':00', $id, today_local()]);
+            // Flyttes en engangsring, fjernes kommende dager som ikke er startet og ikke har deltakere.
+            if ($f['one_day']) {
+                q("DELETE s FROM ring_sessions s LEFT JOIN participants p ON p.session_id = s.id
+                   WHERE s.ring_id = ? AND s.date >= ? AND s.date <> ? AND s.status = 'planlagt' AND p.id IS NULL", [$id, today_local(), $f['valid_from']]);
+            }
         } else {
-            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, start_time, valid_from, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
+            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, one_day, start_time, valid_from, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
             $id = (int)$pdo->lastInsertId();
         }
         if ($owner) {
@@ -87,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         $pdo->commit();
-        if ($f['weekdays'] === 0) {
+        if ($f['weekdays'] === 0 && !$f['one_day']) {
             flash('Lagret. Ringen har ingen faste dager nå, så den videreføres ikke. Tidligere ringer ligger fortsatt i kalenderen.');
             redirect('mine.php');
         }
@@ -110,6 +125,13 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
         <label>Modus<select name="mode"><?php foreach (MODES as $m): ?><option<?= $m === $f['mode'] ? ' selected' : '' ?>><?= $m ?></option><?php endforeach; ?></select></label>
       </div>
       <fieldset class="days">
+        <legend>Holdes</legend>
+        <div class="day-boxes">
+          <label class="day"><input type="radio" name="repeat" value="uke"<?= $f['one_day'] ? '' : ' checked' ?>><span>Hver uke</span></label>
+          <label class="day"><input type="radio" name="repeat" value="en"<?= $f['one_day'] ? ' checked' : '' ?>><span>Bare én dag</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="days weekly-only">
         <legend>Dager</legend>
         <div class="day-boxes">
           <?php foreach (['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'] as $i => $label): ?>
@@ -120,7 +142,7 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       </fieldset>
       <div class="grid2">
         <label>Starter kl.<input type="time" name="time" value="<?= h($f['time']) ?>" required></label>
-        <label>Gjelder fra<input type="date" name="valid_from" value="<?= h($f['valid_from']) ?>" required></label>
+        <label><span class="weekly-only">Gjelder fra</span><span class="one-day-only">Dato</span><input type="date" name="valid_from" value="<?= h($f['valid_from']) ?>" required></label>
       </div>
       <label>Notat<textarea name="notes" maxlength="500" rows="3" placeholder="Kort beskrivelse av ringen"><?= h($f['notes']) ?></textarea></label>
       <?php if ($owner): ?>

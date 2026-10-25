@@ -207,7 +207,8 @@ function can_lead(array $ring, ?array $user): bool
 }
 
 // ---------- Ukedager og gjennomføringer ----------
-// En ring gjentas på valgte ukedager (bitmaske, mandag = 1 ... søndag = 64).
+// En ring gjentas på valgte ukedager (bitmaske, mandag = 1 ... søndag = 64),
+// eller er en engangsring (one_day) som bare holdes på datoen i valid_from.
 // Hver dag den holdes er en gjennomføring. Den lagres i ring_sessions først når noe skjer (start, deltakere);
 // fram til da er den bare «planlagt» ut fra ukedagene.
 
@@ -235,6 +236,27 @@ function format_weekdays(int $mask): string
     return implode(', ', $days);
 }
 
+/** Når ringen holdes, til visning: ukedagene, eller datoen for en engangsring. */
+function format_schedule(array $ring): string
+{
+    if (!empty($ring['one_day'])) {
+        return 'Bare ' . format_day(new DateTimeImmutable($ring['valid_from']));
+    }
+    return format_weekdays((int)$ring['weekdays']);
+}
+
+/** Ringen skal holdes igjen: har faste ukedager, eller er en engangsring som ikke er passert. */
+function ring_running(array $ring): bool
+{
+    return !empty($ring['one_day']) ? $ring['valid_from'] >= today_local() : (int)$ring['weekdays'] !== 0;
+}
+
+/** Dagen passer med ringens plan: riktig ukedag, eller datoen for en engangsring. */
+function planned_day(array $ring, string $ymd): bool
+{
+    return !empty($ring['one_day']) ? $ymd === $ring['valid_from'] : (bool)((int)$ring['weekdays'] & weekday_bit($ymd));
+}
+
 function hm(string $time): string
 {
     return substr($time, 0, 5);
@@ -243,7 +265,7 @@ function hm(string $time): string
 /** Ringen holdes etter planen denne dagen (fra i dag og framover). */
 function scheduled_on(array $ring, string $ymd): bool
 {
-    return $ymd >= today_local() && $ymd >= $ring['valid_from'] && ((int)$ring['weekdays'] & weekday_bit($ymd));
+    return $ymd >= today_local() && $ymd >= $ring['valid_from'] && planned_day($ring, $ymd);
 }
 
 /**
@@ -261,7 +283,7 @@ function occurrences_range(string $from, string $to): array
     }
     $start = max($from, today_local());
     if ($start <= $to) {
-        $rings = q('SELECT * FROM rings WHERE weekdays <> 0 AND valid_from <= ?', [$to])->fetchAll();
+        $rings = q('SELECT * FROM rings WHERE (weekdays <> 0 OR one_day = 1) AND valid_from <= ?', [$to])->fetchAll();
         for ($d = new DateTimeImmutable($start); ($ymd = $d->format('Y-m-d')) <= $to; $d = $d->modify('+1 day')) {
             foreach ($rings as $r) {
                 if (scheduled_on($r, $ymd) && empty($taken[$r['id'] . '|' . $ymd])) {
@@ -313,7 +335,7 @@ function ensure_session(array $ring, array $occ): array
 /** Neste dag ringen holdes (i dag, hvis den ikke er avsluttet, eller senere), ellers null. */
 function next_date(array $ring): ?string
 {
-    if ((int)$ring['weekdays'] === 0) {
+    if (!ring_running($ring)) {
         return null;
     }
     $d = new DateTimeImmutable(max(today_local(), $ring['valid_from']));
