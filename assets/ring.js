@@ -80,7 +80,7 @@
     if (!open && $('logHint')) {
       $('logHint').textContent = s.hasReports
         ? 'Loggen inneholder deltakerne du skrev rapport for, klar til import i loggeprogrammet ditt.'
-        : 'Du skrev ingen rapporter i denne ringen fra denne nettleseren, så loggen blir tom.';
+        : 'Du skrev ingen rapporter i denne ringen, så loggen blir tom.';
     }
 
     // Avsluttet ring endrer seg ikke, så vi slutter å spørre.
@@ -98,7 +98,10 @@
       return;
     }
     const me = baseCall(ownCall());
-    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), el('th', {}, 'Sendt'), el('th', {}, 'Mottatt'), el('th', {}, 'Notat'));
+    // Bare innloggede skriver rapporter; gjester får bare notatfeltet.
+    const canReport = Boolean(R.me);
+    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
+      canReport ? el('th', {}, 'Sendt') : null, canReport ? el('th', {}, 'Mottatt') : null, el('th', {}, 'Notat'));
     if (s.leader) head.append(el('th', { class: 'act' }, ''));
     table.append(el('thead', {}, head));
     const tb = el('tbody');
@@ -108,7 +111,8 @@
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport eller notat for seg selv.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
-        el('td', {}, self ? null : rstInput(p, 'sent')), el('td', {}, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd')),
+        canReport ? el('td', {}, self ? null : rstInput(p, 'sent')) : null,
+        canReport ? el('td', {}, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd')) : null,
         el('td', {}, self ? null : noteInput(p)));
       if (s.leader) {
         tr.append(el('td', { class: 'act' },

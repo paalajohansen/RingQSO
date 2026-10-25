@@ -18,9 +18,6 @@ if (!$occ) {
 }
 $user = current_user();
 $leader = can_lead($ring, $user);
-if ($occ['status'] !== 'avsluttet') {
-    report_owner_key(); // gjester får en egen nøkkel for sine private rapporter
-}
 $day = new DateTimeImmutable($date);
 $leaders = ring_leaders((int)$ring['id']);
 
@@ -75,7 +72,11 @@ page_head($ring['name']);
   <section class="panel">
     <div class="panel-head">
       <h2>Deltakere <span class="meta" id="count"></span></h2>
+      <?php if ($user): ?>
       <div class="legend when-open">Rapportene du skriver er bare synlige for deg. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
+      <?php else: ?>
+      <div class="legend when-open"><a href="logginn.php?neste=<?= urlencode('ring.php?' . ($_SERVER['QUERY_STRING'] ?? '')) ?>">Logg inn</a> for å skrive rapporter til loggen. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
+      <?php endif; ?>
     </div>
     <div class="scroll"><table class="plist" id="plist"></table></div>
     <p class="empty pad" id="noParticipants" hidden>Ingen deltakere ennå.</p>

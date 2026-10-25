@@ -170,29 +170,11 @@ function require_login(): array
     return $u;
 }
 
-/** Nøkkel som eier private rapporter: innlogget bruker, ellers en tilfeldig gjeste-cookie. */
-function report_owner_key(bool $create = true): ?string
+/** Nøkkel som eier private rapporter. Bare innloggede brukere kan skrive rapporter. */
+function report_owner_key(): ?string
 {
-    global $CONFIG;
-    if ($u = current_user()) {
-        return 'u:' . $u['id'];
-    }
-    $tok = $_COOKIE['ringqso_gjest'] ?? '';
-    if (!is_string($tok) || !preg_match('/^[a-f0-9]{32}$/', $tok)) {
-        if (!$create) {
-            return null;
-        }
-        $tok = bin2hex(random_bytes(16));
-        setcookie('ringqso_gjest', $tok, [
-            'expires' => time() + 365 * 86400,
-            'path' => '/',
-            'secure' => (bool)($CONFIG['secure_cookies'] ?? false),
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-        $_COOKIE['ringqso_gjest'] = $tok;
-    }
-    return 'g:' . $tok;
+    $u = current_user();
+    return $u ? 'u:' . $u['id'] : null;
 }
 
 // ---------- Ringer ----------

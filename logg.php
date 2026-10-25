@@ -17,7 +17,7 @@ if ($session['status'] !== 'avsluttet') {
     exit('Loggen kan lastes ned når ringen er avsluttet.');
 }
 
-$key = report_owner_key(false);
+$key = report_owner_key();
 $myCall = $user['callsign'];
 
 $rows = $key === null ? [] : q(

@@ -34,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $participant = ($pid && $occ['id']) ? q('SELECT * FROM participants WHERE id = ? AND session_id = ?', [$pid, $occ['id']])->fetch() : null;
 
     if ($action === 'report') {
+        if (!$user) fail('Logg inn for å skrive rapporter.', 403);
         if ($ended) fail('Ringen er avsluttet.');
         if (!$participant) fail('Fant ikke deltakeren.', 404);
         $clean = fn($v) => mb_substr(strtoupper(trim((string)$v)), 0, 8);
@@ -153,7 +154,7 @@ $state = [
 if ($ended) {
     // Etter at ringen er ferdig vises bare kallesignalene.
     $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign']], $rows);
-    $key = report_owner_key(false);
+    $key = report_owner_key();
     $reported = $key === null ? [] : q('SELECT p.callsign FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ? AND CHAR_LENGTH(CONCAT(r.rst_sent, r.rst_rcvd)) > 0', [$sid, $key])->fetchAll(PDO::FETCH_COLUMN);
     // Rapport for seg selv kommer ikke med i loggen.
     $me = $user ? base_callsign($user['callsign']) : null;
@@ -161,7 +162,8 @@ if ($ended) {
 } else {
     $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth'], 'qrt' => (bool)$p['qrt']], $rows);
     $reports = [];
-    foreach (q('SELECT r.participant_id, r.rst_sent, r.rst_rcvd FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ?', [$sid, report_owner_key()]) as $r) {
+    $key = report_owner_key();
+    foreach ($key === null ? [] : q('SELECT r.participant_id, r.rst_sent, r.rst_rcvd FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ?', [$sid, $key]) as $r) {
         $reports[$r['participant_id']] = ['sent' => $r['rst_sent'], 'rcvd' => $r['rst_rcvd']];
     }
     $state['reports'] = (object)$reports;
