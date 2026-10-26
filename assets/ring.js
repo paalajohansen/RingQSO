@@ -8,6 +8,9 @@
   let signature = '';
   let timer = null;
   const notes = new Map();
+  // Tilfeldig nøkkel for denne fanen, bare til seertelleren. Den knyttes ikke til hvem du er.
+  const viewer = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  let viewerTimer = null;
 
   // Selve kallesignalet uten prefiks og suffiks, som base_callsign() i PHP.
   const baseCall = (cs) => String(cs || '').replace(/\s+/g, '').toUpperCase().split('/').sort((a, b) => b.length - a.length)[0];
@@ -21,8 +24,24 @@
       .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || 'Noe gikk galt.'); return j; }));
   }
 
+  function url(action) {
+    return 'api.php?ring=' + R.id + '&dato=' + R.date + '&action=' + action + '&seer=' + viewer;
+  }
+
+  function showViewers(n) {
+    if (typeof n !== 'number') return;
+    const v = $('viewers');
+    v.textContent = n + ' ser på';
+    v.hidden = n < 1;
+  }
+
+  // Avsluttede ringer hentes ikke lenger, så da sier fanen bare fra at den fortsatt er åpen.
+  function pingViewers() {
+    return fetch(url('seere'), { cache: 'no-store' }).then((r) => r.json()).then((j) => showViewers(j.viewers)).catch(() => {});
+  }
+
   function load() {
-    return fetch('api.php?ring=' + R.id + '&dato=' + R.date + '&action=state', { cache: 'no-store' })
+    return fetch(url('state'), { cache: 'no-store' })
       .then((r) => r.json())
       .then(render)
       .catch(() => {});
@@ -47,6 +66,7 @@
     const badge = $('status');
     badge.textContent = s.statusLabel;
     badge.className = 'badge status-' + s.status;
+    showViewers(s.viewers);
     $('count').textContent = s.participants.length ? '(' + s.participants.length + ')' : '';
     $('noParticipants').hidden = s.participants.length > 0;
 
@@ -234,9 +254,21 @@
     }));
   }
 
-  function startPolling() { timer = setInterval(() => { if (!document.hidden) load(); }, 5000); }
-  function stop() { clearInterval(timer); timer = null; }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && state && state.status !== 'avsluttet') load(); });
+  function startPolling() {
+    clearInterval(viewerTimer); viewerTimer = null;
+    timer = setInterval(() => { if (!document.hidden) load(); }, 5000);
+  }
+  function stop() {
+    clearInterval(timer); timer = null;
+    if (!viewerTimer) viewerTimer = setInterval(() => { if (!document.hidden) pingViewers(); }, 20000);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !state) return;
+    if (state.status !== 'avsluttet') load(); else pingViewers();
+  });
+  // Tell ikke med fanen lenger når den lukkes.
+  window.addEventListener('pagehide', () => { fetch(url('forlat'), { keepalive: true, cache: 'no-store' }).catch(() => {}); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { if (state && state.status === 'avsluttet') pingViewers(); else load(); } });
 
   document.body.dataset.status = R.status;
   load();
