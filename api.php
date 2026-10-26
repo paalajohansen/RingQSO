@@ -139,6 +139,26 @@ function set_speaker(int $sessionId, int $pid): void
     q('UPDATE participants SET spoke_at = COALESCE(spoke_at, ?) WHERE id = ?', [now_utc(), $pid]);
 }
 
+// ---------- Seere ----------
+// Hver fane sender en tilfeldig nøkkel når den henter status. Den som ikke har spurt på en stund, telles ikke lenger.
+const VIEWER_TTL = 45;
+$viewer = (string)($_GET['seer'] ?? '');
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && preg_match('/^[0-9a-f]{32}$/', $viewer)) {
+    if ($action === 'forlat') {
+        q('DELETE FROM ring_viewers WHERE ring_id = ? AND date = ? AND viewer = ?', [$ring['id'], $date, $viewer]);
+        out(['ok' => true]);
+    }
+    q('INSERT INTO ring_viewers (ring_id, date, viewer, seen_at) VALUES (?, ?, ?, UTC_TIMESTAMP())
+       ON DUPLICATE KEY UPDATE seen_at = VALUES(seen_at)', [$ring['id'], $date, $viewer]);
+    if (random_int(1, 20) === 1) {
+        q('DELETE FROM ring_viewers WHERE seen_at < UTC_TIMESTAMP() - INTERVAL 10 MINUTE');
+    }
+}
+$viewers = (int)q('SELECT COUNT(*) FROM ring_viewers WHERE ring_id = ? AND date = ? AND seen_at >= UTC_TIMESTAMP() - INTERVAL ' . VIEWER_TTL . ' SECOND', [$ring['id'], $date])->fetchColumn();
+if ($action === 'seere') {
+    out(['viewers' => $viewers]);
+}
+
 // ---------- Status ----------
 $ended = $occ['status'] === 'avsluttet';
 $sid = (int)($occ['id'] ?? 0);
@@ -149,6 +169,7 @@ $state = [
     'statusLabel' => STATUS_LABEL[$occ['status']],
     'leader' => $leader,
     'current' => $occ['current_participant_id'] !== null ? (int)$occ['current_participant_id'] : null,
+    'viewers' => $viewers,
 ];
 
 if ($ended) {

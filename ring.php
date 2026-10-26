@@ -27,6 +27,7 @@ page_head($ring['name']);
     <div class="place">
       <h2><?= h($ring['name']) ?></h2>
       <span class="badge status-<?= h($occ['status']) ?>" id="status"><?= h(STATUS_LABEL[$occ['status']]) ?></span>
+      <span class="badge viewers" id="viewers" hidden title="Antall som har denne ringsiden åpen akkurat nå, deg selv medregnet"></span>
     </div>
     <div class="facts">
       <div><span class="lbl">Frekvens</span><span class="big"><?= h(format_freq($ring['freq_mhz'])) ?></span></div>
