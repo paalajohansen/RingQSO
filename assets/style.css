@@ -54,6 +54,11 @@ h2 { font-size: 1.45rem; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nav a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-weight: 500; }
 .nav a[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.top-right { display: grid; gap: 8px; justify-items: end; }
+.clocks { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: flex-end; align-items: baseline; }
+.clocks .time { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.clocks [hidden] { display: none; }
+@media (max-width: 760px) { .top-right { justify-items: start; } .clocks { justify-content: flex-start; } }
 .foot { padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .foot .slogan { margin-left: auto; }
 
