@@ -8,8 +8,8 @@
   let signature = '';
   let timer = null;
   const notes = new Map();
-  // Tilfeldig nøkkel for denne fanen, bare til seertelleren. Den knyttes ikke til hvem du er.
-  const viewer = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  // Tilfeldig nøkkel for denne fanen (fra topp.js), bare til seertellerne. Den knyttes ikke til hvem du er.
+  const viewer = window.SEER || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   let viewerTimer = null;
 
   // Selve kallesignalet uten prefiks og suffiks, som base_callsign() i PHP.

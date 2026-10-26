@@ -31,6 +31,7 @@ function page_head(string $title, string $active = ''): void
       <small>Ringer for radioamatører: kalender, deltakere og logg</small>
       <a class="brand-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
+    <div class="top-right">
     <nav class="nav" aria-label="Hovedmeny">
       <?php foreach ($nav as $key => [$href, $label]): ?>
         <a href="<?= $href ?>"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
@@ -42,6 +43,13 @@ function page_head(string $title, string $active = ''): void
         <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
       <?php endif; ?>
     </nav>
+    <?php $now = new DateTimeImmutable('now', new DateTimeZone('UTC')); ?>
+    <div class="clocks meta">
+      <span><span class="lbl">Lokal tid</span> <span class="time" id="clockLocal"><?= $now->setTimezone(local_tz())->format('H:i:s') ?></span></span>
+      <span><span class="lbl">UTC</span> <span class="time" id="clockUtc"><?= $now->format('H:i:s') ?></span></span>
+      <span id="active" hidden title="Antall som har en side på RingQSO.no åpen akkurat nå, deg selv medregnet"><span class="lbl">Aktive nå</span> <span class="time" id="activeCount"></span></span>
+    </div>
+    </div>
   </header>
 <?php
     if (!empty($_SESSION['flash'])) {
@@ -58,6 +66,7 @@ function page_foot(array $scripts = []): void
     <span class="slogan">Radio er gøy, gøyalt og festlig.</span>
   </footer>
 </div>
+<script src="assets/topp.js"></script>
 <?php foreach ($scripts as $s): ?>
 <script src="<?= h($s) ?>"></script>
 <?php endforeach; ?>
