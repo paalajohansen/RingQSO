@@ -151,7 +151,7 @@ function current_user(): ?array
     if ($user === false) {
         $user = null;
         if (!empty($_SESSION['uid'])) {
-            $user = q('SELECT id, callsign, name FROM users WHERE id = ?', [$_SESSION['uid']])->fetch() ?: null;
+            $user = q('SELECT id, callsign, name, is_admin FROM users WHERE id = ?', [$_SESSION['uid']])->fetch() ?: null;
         }
     }
     return $user;
@@ -194,13 +194,25 @@ function is_owner(array $ring, ?array $user): bool
     return $user !== null && (int)$ring['owner_id'] === (int)$user['id'];
 }
 
-/** Eier eller godkjent kallesignal kan lede ringen. */
+/** Administratorer (users.is_admin) kan styre alle ringer for å rydde opp, uten å stå som eier. */
+function is_admin(?array $user): bool
+{
+    return !empty($user['is_admin']);
+}
+
+/** Eieren, eller en administrator: kan endre, slette og bestemme ringledere. */
+function can_manage(array $ring, ?array $user): bool
+{
+    return is_owner($ring, $user) || is_admin($user);
+}
+
+/** Eier, administrator eller godkjent kallesignal kan lede ringen. */
 function can_lead(array $ring, ?array $user): bool
 {
     if ($user === null) {
         return false;
     }
-    if (is_owner($ring, $user)) {
+    if (can_manage($ring, $user)) {
         return true;
     }
     return (bool)q('SELECT 1 FROM ring_leaders WHERE ring_id = ? AND callsign = ?', [$ring['id'], $user['callsign']])->fetchColumn();

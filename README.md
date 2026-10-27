@@ -18,6 +18,7 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 - **QRZ.com-oppslag**: på **Min side** kan man legge inn sin egen innlogging til QRZ.com. Når en slik ringleder skriver et kallesignal i ringlista, fylles navn og QTH inn automatisk, og feltene kan fortsatt endres før man legger til. Oppslaget gjøres på serveren, og QRZ-passordet lagres kryptert. Brukere uten QRZ-innlogging får ingen oppslag.
 - **Innlogging** med kallesignal som brukernavn. Innloggede kan lage ringer og lede ringer de har tilgang til.
 - **Ringledere**: den som lager ringen kan legge inn en liste med godkjente kallesignaler. Når de logger inn, kan de lede ringen (starte, legge til deltakere, sette hvem som prater, avslutte).
+- **Administrator**: brukere med `users.is_admin = 1` (LB7PJ, satt av migrering 010) ser alle ringer under **Mine ringer** og kan endre, slette, lede og velge ringledere for alle, uten å bli eier. Eieren står uendret. Har ringen deltakere, må sletting bekreftes med et eget kryss. Flere administratorer legges til med `UPDATE users SET is_admin = 1 WHERE callsign = '...'`.
 
 ## Oppsett
 

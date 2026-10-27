@@ -15,8 +15,8 @@ const IMPORT_EARLY_MIN = 30; // QSO-er inntil en halvtime før start regnes med
 $rings = q('SELECT DISTINCT r.*, o.callsign AS owner_callsign FROM rings r
             JOIN users o ON o.id = r.owner_id
             LEFT JOIN ring_leaders l ON l.ring_id = r.id
-            WHERE r.owner_id = ? OR l.callsign = ?
-            ORDER BY r.name', [$u['id'], $u['callsign']])->fetchAll();
+            WHERE r.owner_id = ? OR l.callsign = ? OR ? = 1
+            ORDER BY r.name', [$u['id'], $u['callsign'], (int)is_admin($u)])->fetchAll();
 $byId = array_column($rings, null, 'id');
 
 $f = [

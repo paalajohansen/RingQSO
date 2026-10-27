@@ -7,14 +7,18 @@ $u = require_login();
 $rings = q('SELECT DISTINCT r.*, o.callsign AS owner_callsign FROM rings r
             JOIN users o ON o.id = r.owner_id
             LEFT JOIN ring_leaders l ON l.ring_id = r.id
-            WHERE r.owner_id = ? OR l.callsign = ?
-            ORDER BY NOT (r.weekdays <> 0 OR (r.one_day = 1 AND r.valid_from >= ?)), r.start_time, r.name', [$u['id'], $u['callsign'], today_local()])->fetchAll();
+            WHERE r.owner_id = ? OR l.callsign = ? OR ? = 1
+            ORDER BY NOT (r.weekdays <> 0 OR (r.one_day = 1 AND r.valid_from >= ?)), r.start_time, r.name', [$u['id'], $u['callsign'], (int)is_admin($u), today_local()])->fetchAll();
 
 page_head('Mine ringer', 'mine');
 ?>
   <section class="place">
     <h2>Mine ringer</h2>
-    <span class="meta">Ringer du har laget, og ringer der <?= h($u['callsign']) ?> er godkjent som ringleder</span>
+    <?php if (is_admin($u)): ?>
+      <span class="meta">Alle ringer på siden. Du er administrator og kan endre og slette alle, uten å bli eier av dem.</span>
+    <?php else: ?>
+      <span class="meta">Ringer du har laget, og ringer der <?= h($u['callsign']) ?> er godkjent som ringleder</span>
+    <?php endif; ?>
     <a class="btn ghost" href="import.php">Importer logg</a>
     <a class="btn" href="ring_rediger.php">Ny ring</a>
   </section>
