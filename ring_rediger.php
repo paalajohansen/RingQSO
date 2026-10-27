@@ -10,7 +10,12 @@ if ($id && (!$ring || !can_lead($ring, $u))) {
     http_response_code(403);
     exit('Du har ikke tilgang til å endre denne ringen.');
 }
-$owner = $ring ? is_owner($ring, $u) : true;
+// Eieren, eller en administrator som rydder opp. En administrator blir ikke eier av ringen.
+$owner = $ring ? can_manage($ring, $u) : true;
+$asAdmin = $ring && !is_owner($ring, $u) && is_admin($u);
+// Hvor mye som forsvinner hvis ringen slettes.
+$held = $ring && $owner ? q('SELECT COUNT(DISTINCT s.id) AS sessions, COUNT(p.id) AS participants FROM ring_sessions s
+                             LEFT JOIN participants p ON p.session_id = s.id WHERE s.ring_id = ?', [$id])->fetch() : null;
 
 // Ny ring fra kalenderen: den valgte dagen er krysset av og ringen gjelder fra den dagen.
 $fromDay = valid_ymd($_GET['dato'] ?? null) && $_GET['dato'] >= today_local() ? $_GET['dato'] : today_local();
@@ -33,7 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['slett'])) {
         if (!$ring || !$owner) {
             http_response_code(403);
-            exit('Bare den som laget ringen kan slette den.');
+            exit('Bare den som laget ringen, eller en administrator, kan slette den.');
+        }
+        if ($held['participants'] > 0 && empty($_POST['bekreft'])) {
+            flash('Ringen ble ikke slettet. Kryss av for at deltakerlistene skal slettes også.');
+            redirect('ring_rediger.php?id=' . $id);
         }
         q('DELETE FROM rings WHERE id = ?', [$id]);
         flash('Ringen er slettet, sammen med deltakerlister og rapporter.');
@@ -145,10 +154,13 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
         <label><span class="weekly-only">Gjelder fra</span><span class="one-day-only">Dato</span><input type="date" name="valid_from" value="<?= h($f['valid_from']) ?>" required></label>
       </div>
       <label>Notat<textarea name="notes" maxlength="500" rows="3" placeholder="Kort beskrivelse av ringen"><?= h($f['notes']) ?></textarea></label>
+      <?php if ($asAdmin): ?>
+        <p class="hint">Ringen eies av <?= h($ring['owner_callsign']) ?>. Du endrer den som administrator, og eieren blir den samme.</p>
+      <?php endif; ?>
       <?php if ($owner): ?>
         <label>Godkjente ringledere
           <textarea name="leaders" rows="3" placeholder="LA1ABC, LB2CD"><?= h($f['leaders']) ?></textarea>
-          <span class="hint">Kallesignaler som kan lede ringen når de logger inn. Skill med komma eller linjeskift. Du er alltid ringleder selv.</span>
+          <span class="hint">Kallesignaler som kan lede ringen når de logger inn. Skill med komma eller linjeskift. <?= $asAdmin ? 'Eieren, ' . h($ring['owner_callsign']) . ', er alltid ringleder.' : 'Du er alltid ringleder selv.' ?></span>
         </label>
       <?php else: ?>
         <p class="hint">Ringen eies av <?= h($ring['owner_callsign']) ?>, som bestemmer hvem som er godkjente ringledere.</p>
@@ -159,8 +171,12 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       </div>
     </form>
     <?php if ($ring && $owner): ?>
-      <form method="post" class="pad danger-zone" onsubmit="return confirm('Slette ringen helt, med alle deltakerlister og rapporter? Vil du bare stoppe den, fjern heller kryssene for dagene.')">
+      <form method="post" class="pad danger-zone stack" onsubmit="return confirm('Slette ringen helt, med alle deltakerlister og rapporter? Vil du bare stoppe den, fjern heller kryssene for dagene.')">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>">
+        <?php if ($held['participants'] > 0): ?>
+          <label class="check"><input type="checkbox" name="bekreft" value="1" required>
+            <span>Slett også <?= (int)$held['sessions'] ?> gjennomføring<?= $held['sessions'] == 1 ? '' : 'er' ?> med <?= (int)$held['participants'] ?> innsjekking<?= $held['participants'] == 1 ? '' : 'er' ?> og rapportene til dem</span></label>
+        <?php endif; ?>
         <button type="submit" name="slett" value="1" class="danger">Slett ringen</button>
       </form>
     <?php endif; ?>
