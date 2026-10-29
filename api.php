@@ -84,6 +84,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($ended) fail('Ringen er avsluttet.');
             if (!$participant) fail('Fant ikke deltakeren.', 404);
             if ($participant['qrt_at'] !== null) fail($participant['callsign'] . ' er QRT.');
+            // Det er lett å glemme «Start ringen», så den startes når noen får ordet.
+            if ($occ['status'] === 'planlagt') {
+                q("UPDATE ring_sessions SET status = 'aktiv', started_at = COALESCE(started_at, ?), ended_at = NULL WHERE id = ?", [now_utc(), $sid]);
+            }
             set_speaker($sid, $pid);
             break;
         case 'next':
