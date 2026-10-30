@@ -29,6 +29,7 @@ function page_head(string $title, string $active = ''): void
     <div class="brand">
       <a href="index.php" class="logo"><h1>RingQSO.no</h1></a>
       <small>Ringer for radioamatører: kalender, deltakere og logg</small>
+      <a class="brand-link" href="manual.php"<?= $active === 'manual' ? ' aria-current="page"' : '' ?>>Brukermanual</a>
       <a class="brand-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
     <div class="top-right">
