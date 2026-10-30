@@ -55,6 +55,7 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | Fil | Innhold |
 | --- | --- |
 | `index.php` | Forside med dagens ringer |
+| `manual.php` | Brukermanual: hvordan siden fungerer, del for lyttere og del for ringledere |
 | `kalender.php` | Månedskalender og ringer for valgt dag |
 | `ring.php`, `assets/ring.js` | Ringside med deltakere, rapporter og ringleder-verktøy |
 | `api.php` | JSON for live-status, rapporter og ringleder-handlinger |

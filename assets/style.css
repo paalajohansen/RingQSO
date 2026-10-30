@@ -50,7 +50,8 @@ h2 { font-size: 1.45rem; }
 .top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
 .logo { text-decoration: none; }
 .brand small { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
-.brand-link { display: inline-block; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.brand-link { display: block; width: fit-content; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.brand-link[aria-current="page"] { color: var(--ink); font-weight: 500; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nav a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-weight: 500; }
 .nav a[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -217,3 +218,27 @@ ol.top3 .meta { margin-left: auto; }
 .bar:hover .col { background: var(--accent); }
 .bar .m { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; border-top: 1px solid var(--line); width: 100%; text-align: center; padding-top: 2px; }
 .bar.future .m { opacity: 0.5; }
+
+/* Brukermanual */
+.toc-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; }
+.toc-cols ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: 0.9rem; }
+.toc-cols .lbl { color: var(--accent); font-weight: 600; }
+.manual { display: grid; gap: 20px; }
+.manual .panel { scroll-margin-top: 16px; grid-template-columns: minmax(0, 1fr); }
+.prose { max-width: 72ch; }
+.prose p, .prose ul, .prose ol, .prose dl { margin: 0 0 10px; }
+.prose > :last-child { margin-bottom: 0; }
+.prose h3 { font-family: var(--f-display); font-size: 1.2rem; font-weight: 600; margin: 18px 0 6px; scroll-margin-top: 16px; }
+.prose ul, .prose ol { padding-left: 22px; }
+.prose li + li { margin-top: 4px; }
+ol.steps li::marker { font-family: var(--f-mono); color: var(--accent); font-weight: 600; }
+dl.terms { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; }
+dl.terms dt { font-weight: 600; }
+dl.terms dd { margin: 0; }
+@media (max-width: 560px) { dl.terms { grid-template-columns: 1fr; gap: 0; } dl.terms dd { margin-bottom: 8px; } }
+table.roles td { text-align: center; font-family: var(--f-mono); font-size: 0.85rem; }
+table.roles thead th:not(:first-child) { text-align: center; }
+.part { display: grid; gap: 2px; padding: 8px 0 0 14px; border-left: 4px solid var(--accent); scroll-margin-top: 16px; }
+.part .lbl { color: var(--accent); font-weight: 600; }
+.part h2 { font-size: 2rem; }
+.part .meta { margin: 0; }
