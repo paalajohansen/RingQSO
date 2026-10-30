@@ -52,6 +52,7 @@ h2 { font-size: 1.45rem; }
 .brand small { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .brand-link { display: block; width: fit-content; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
 .brand-link[aria-current="page"] { color: var(--ink); font-weight: 500; }
+.radio-link { color: var(--muted); font-size: 0.85rem; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nav a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-weight: 500; }
 .nav a[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
