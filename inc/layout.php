@@ -30,7 +30,6 @@ function page_head(string $title, string $active = ''): void
       <a href="index.php" class="logo"><h1>RingQSO.no</h1></a>
       <small>Ringer for radioamatører: kalender, deltakere og logg</small>
       <a class="brand-link" href="manual.php"<?= $active === 'manual' ? ' aria-current="page"' : '' ?>>Brukermanual</a>
-      <a class="brand-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
     <div class="top-right">
     <nav class="nav" aria-label="Hovedmeny">
@@ -50,6 +49,7 @@ function page_head(string $title, string $active = ''): void
       <span><span class="lbl">UTC</span> <span class="time" id="clockUtc"><?= $now->format('H:i:s') ?></span></span>
       <span id="active" hidden title="Antall som har en side på RingQSO.no åpen akkurat nå, deg selv medregnet"><span class="lbl">Aktive nå</span> <span class="time" id="activeCount"></span></span>
     </div>
+    <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
   </header>
 <?php
