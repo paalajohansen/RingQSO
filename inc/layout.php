@@ -27,7 +27,7 @@ function page_head(string $title, string $active = ''): void
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <a href="index.php" class="logo"><h1>RingQSO.no</h1></a>
+      <a href="index.php" class="logo"><h1><img class="logo-icon" src="assets/favicon.svg" alt="">RingQSO.no</h1></a>
       <small>Ringer for radioamatører: kalender, deltakere og logg</small>
       <a class="brand-link" href="manual.php"<?= $active === 'manual' ? ' aria-current="page"' : '' ?>>Brukermanual</a>
     </div>
