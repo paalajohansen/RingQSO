@@ -5,6 +5,8 @@ return [
     'db_user' => 'ringqso',
     'db_pass' => 'endre-meg',
     'timezone' => 'Europe/Oslo',
+    // NTP-server som klokkene i toppen synkes mot. Tom betyr at serverens egen klokke brukes.
+    'ntp_server' => 'no.pool.ntp.org',
     // Sett til true når siden kjører på https, så sesjonscookien bare sendes kryptert.
     'secure_cookies' => true,
     // Avsender for e-post (glemt passord). Bør være en adresse på domenet ditt.
