@@ -94,7 +94,7 @@ page_head('Min side', 'min_side');
     <div class="panel-head"><h2>QRZ.com</h2><?php if ($row['qrz_user']): ?><span class="meta">Koblet til som <?= h($row['qrz_user']) ?></span><?php endif; ?></div>
     <form method="post" class="stack pad" autocomplete="off">
       <?= csrf_field() ?>
-      <p class="hint">Med din egen innlogging til QRZ.com fylles navn og QTH inn automatisk når du legger til et kallesignal i ringlista. Du kan fortsatt endre feltene selv. Passordet lagres kryptert og vises ikke for noen. Fullt navn og adresse krever et XML-abonnement hos QRZ.com.</p>
+      <p class="hint">Med din egen innlogging til QRZ.com fylles navn og QTH inn automatisk når du legger til et kallesignal i ringlista. Du kan fortsatt endre feltene selv. Passordet lagres kryptert og vises ikke for noen. Fullt navn og adresse krever et XML-abonnement hos QRZ.com. Uten QRZ.com hentes navn og QTH fra kallesignallista til Nkom.</p>
       <label>Brukernavn på QRZ.com<input type="text" name="qrz_user" value="<?= h($f['qrz_user']) ?>" maxlength="40" autocapitalize="characters" autocomplete="off" required></label>
       <label>Passord på QRZ.com<input type="password" name="qrz_pass" autocomplete="new-password" required>
         <?php if ($row['qrz_user']): ?><span class="hint">Skriv passordet på nytt for å endre innloggingen.</span><?php endif; ?></label>

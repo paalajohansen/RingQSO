@@ -39,7 +39,7 @@ page_head('Brukermanual', 'manual');
           <li><a href="#endre">Endre, stoppe og slette</a></li>
           <li><a href="#ledere">Godkjente ringledere</a></li>
           <li><a href="#lede">Slik leder du ringen</a></li>
-          <li><a href="#qrz">Navn og QTH fra QRZ.com</a></li>
+          <li><a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a></li>
           <li><a href="#import">Importer logg</a></li>
           <li><a href="#admin">Administrator</a></li>
         </ul>
@@ -132,7 +132,7 @@ page_head('Brukermanual', 'manual');
       <ul>
         <li>endre navn og e-postadresse under <b>Om deg</b>,</li>
         <li>bytte passord under <b>Bytt passord</b> (du må skrive det nåværende passordet først),</li>
-        <li>koble til din egen QRZ.com-innlogging. Det har bare nytte for ringledere, se <a href="#qrz">Navn og QTH fra QRZ.com</a>.</li>
+        <li>koble til din egen QRZ.com-innlogging. Det har bare nytte for ringledere, se <a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a>.</li>
       </ul>
       <p>Logg ut med <b>Logg ut</b> i menyen.</p>
     </div>
@@ -242,10 +242,12 @@ page_head('Brukermanual', 'manual');
   </section>
 
   <section class="panel" id="qrz">
-    <div class="panel-head"><h2>Navn og QTH fra QRZ.com</h2></div>
+    <div class="panel-head"><h2>Navn og QTH fra Nkom og QRZ.com</h2></div>
     <div class="pad prose">
-      <p>Har du abonnement på QRZ.com, kan du legge inn brukernavn og passord der under <b>Min side → QRZ.com</b>. Når du så skriver et kallesignal i Legg til-feltet på ringsiden, fylles navn og QTH inn automatisk. Du kan endre dem før du trykker Legg til, og det du har skrevet selv, blir aldri overskrevet.</p>
-      <p>Oppslaget gjøres av RingQSO.no med din egen innlogging, og passordet lagres kryptert. Trykk <b>Fjern QRZ.com</b> for å koble fra. Uten QRZ-innlogging fyller du inn navn og QTH selv.</p>
+      <p>Når du skriver et kallesignal i Legg til-feltet på ringsiden, fyller RingQSO.no inn navn og QTH automatisk. Du kan endre dem før du trykker Legg til, og det du har skrevet selv, blir aldri overskrevet. Under feltet står det hvor opplysningene er hentet fra.</p>
+      <p><b>Uten QRZ.com</b> hentes navn og QTH fra kallesignallista til Nkom. Den gir fornavnet og poststedet slik de står registrert hos Nkom, og for klubbstasjoner navnet på klubben. Lista oppdateres når Nkom gir ut en ny, og datoen for lista du bruker, står under feltet. Står ikke kallesignalet i lista (for eksempel utenlandske stasjoner), fyller du inn selv.</p>
+      <p><b>Med QRZ.com</b>: Har du abonnement på QRZ.com, kan du legge inn brukernavn og passord der under <b>Min side → QRZ.com</b>. Når du så skriver et kallesignal i Legg til-feltet på ringsiden, hentes navn og QTH fra QRZ.com i stedet, og Nkom-lista brukes ikke. QRZ.com har også utenlandske stasjoner.</p>
+      <p>Oppslaget gjøres av RingQSO.no med din egen innlogging, og passordet lagres kryptert. Trykk <b>Fjern QRZ.com</b> for å koble fra, så brukes Nkom-lista igjen.</p>
     </div>
   </section>
 

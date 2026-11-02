@@ -98,6 +98,14 @@ page_head($ring['name']);
     <?php endif; ?>
   </section>
 
+<?php
+$lookup = false;
+if ($leader) {
+    require_once __DIR__ . '/inc/nkom.php';
+    $hasQrz = (bool)q('SELECT qrz_pass_enc IS NOT NULL FROM users WHERE id = ?', [$user['id']])->fetchColumn();
+    $lookup = $hasQrz ? 'qrz' : (nkom_available() ? 'nkom' : false);
+}
+?>
 <script>
 window.RING = <?= json_encode([
     'id' => (int)$ring['id'],
@@ -105,8 +113,9 @@ window.RING = <?= json_encode([
     'csrf' => csrf_token(),
     'status' => $occ['status'],
     'me' => $user ? $user['callsign'] : null,
-    // Navn og QTH hentes fra QRZ.com bare for ringledere som har lagt inn egen QRZ-innlogging.
-    'qrz' => $leader && (bool)q('SELECT qrz_pass_enc IS NOT NULL FROM users WHERE id = ?', [$user['id']])->fetchColumn(),
+    // Navn og QTH slås opp for ringledere: fra QRZ.com hvis de har lagt inn egen QRZ-innlogging, ellers fra Nkom-lista.
+    'qrz' => $lookup,
+    'nkomDate' => $lookup === 'nkom' ? nkom_date() : '',
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <?php

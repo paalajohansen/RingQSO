@@ -59,6 +59,6 @@ jobs:
             mkdir -p -f \"$DIR\"
             mirror --reverse --verbose \
               --exclude-glob .git/ --exclude-glob .github/ --exclude-glob .gitignore \
-              --exclude-glob README.md --exclude-glob config.php \
+              --exclude-glob README.md --exclude-glob config.php --exclude-glob tools/ \
               ./ \"$DIR\"
           "
