@@ -223,13 +223,14 @@ page_head('Brukermanual', 'manual');
       <p>Åpne ringsiden for riktig dag. Som ringleder får du panelet <b>Ringleder</b> over deltakerlisten.</p>
       <ol class="steps">
         <li><b>Start ringen</b> når dere går i gang. Glemmer du det, starter ringen av seg selv første gang du trykker <b>Prater</b> på en deltaker.</li>
-        <li><b>Legg til</b> deltakere etter hvert som de sjekker inn: skriv kallesignal, og gjerne navn og QTH, og trykk Legg til (eller Enter). Et kallesignal kan bare stå én gang på listen.</li>
+        <li><b>Legg til</b> deltakere etter hvert som de sjekker inn: skriv kallesignal, og gjerne navn og QTH, og trykk Legg til (eller Enter). Et kallesignal kan bare stå én gang på listen. Sjekker noen bare inn og ut med en gang, trykker du <b>Inn/ut</b> i stedet: stasjonen legges til som vanlig, men markeres QRT med det samme, slik at Neste hopper over den.</li>
         <li>Gi ordet med <b>Prater</b> på raden til den som skal snakke, eller trykk <b>Neste</b> for å gå til neste på listen. Etter den siste begynner Neste på toppen igjen.</li>
         <li><b>Avslutt ringen</b> når dere er ferdige. Da vises bare kallesignalene, og deltakerne kan laste ned loggen sin.</li>
       </ol>
       <p>Andre knapper i panelet og på hver rad:</p>
       <dl class="terms">
         <dt>Ingen prater</dt><dd>Fjerner «Prater nå», for eksempel i en pause.</dd>
+        <dt>Inn/ut</dt><dd>Står til høyre for Legg til. Legger til stasjonen og markerer den QRT med en gang, for dem som bare melder seg inn og ut. <b>Tilbake</b> på raden tar den med i ringen likevel.</dd>
         <dt>QRT</dt><dd>Stasjonen har gått av lufta. Den streges over, Neste hopper over den, og den kan ikke få ordet. <b>Tilbake</b> tar den med igjen.</dd>
         <dt>↑ ↓</dt><dd>Flytter deltakeren opp eller ned i rekkefølgen.</dd>
         <dt>✕</dt><dd>Fjerner deltakeren fra listen.</dd>

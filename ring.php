@@ -64,6 +64,7 @@ page_head($ring['name']);
       <input type="text" name="name" placeholder="Navn" aria-label="Navn">
       <input type="text" name="qth" placeholder="QTH" aria-label="QTH">
       <button type="submit">Legg til</button>
+      <button type="submit" class="ghost" data-qrt="1" title="Legg til og marker som QRT med en gang">Inn/ut</button>
     </form>
     <p class="hint pad" id="qrzInfo" hidden></p>
     <p class="err pad" id="leaderErr" hidden></p>

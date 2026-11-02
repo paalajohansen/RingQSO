@@ -200,9 +200,15 @@
 
   const addForm = $('addForm');
   if (addForm) {
+    let addQrt = false; // husker om «Inn/ut» ble trykket (for nettlesere uten e.submitter)
+    addForm.addEventListener('click', (e) => { if (e.target.closest('button[type="submit"]')) addQrt = !!e.target.closest('[data-qrt]'); });
+    addForm.addEventListener('keydown', (e) => { if (e.key === 'Enter') addQrt = false; });
     addForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const fd = new FormData(addForm);
+      // «Inn/ut» legger til på samme måte, men markerer stasjonen som QRT med en gang.
+      if (e.submitter ? e.submitter.dataset.qrt : addQrt) fd.set('qrt', '1');
+      addQrt = false;
       leaderError('');
       api('add', Object.fromEntries(fd)).then((s) => { addForm.reset(); qrzReset(); addForm.callsign.focus(); render(s); })
         .catch((err) => leaderError(err.message));
