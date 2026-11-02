@@ -64,11 +64,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!valid_callsign($cs)) fail('Skriv et gyldig kallesignal.');
             $pos = (int)q('SELECT COALESCE(MAX(position), 0) + 1 FROM participants WHERE session_id = ?', [$sid])->fetchColumn();
             try {
-                q('INSERT INTO participants (session_id, callsign, name, qth, position, added_at) VALUES (?, ?, ?, ?, ?, ?)', [
+                // «Inn/ut» (qrt=1): legges til og markeres QRT med en gang.
+                $now = now_utc();
+                q('INSERT INTO participants (session_id, callsign, name, qth, position, added_at, qrt_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
                     $sid, $cs,
                     mb_substr(trim((string)($_POST['name'] ?? '')), 0, 80),
                     mb_substr(trim((string)($_POST['qth'] ?? '')), 0, 80),
-                    $pos, now_utc(),
+                    $pos, $now,
+                    !empty($_POST['qrt']) ? $now : null,
                 ]);
             } catch (PDOException $e) {
                 if ($e->errorInfo[1] === 1062) fail("$cs står allerede på listen.");
