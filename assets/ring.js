@@ -215,7 +215,7 @@
     });
   }
 
-  // QRZ.com: fyll inn navn og QTH når ringlederen skriver et kallesignal.
+  // Fyll inn navn og QTH når ringlederen skriver et kallesignal: fra QRZ.com (R.qrz === 'qrz') eller Nkom-lista (R.qrz === 'nkom').
   // Felt man har skrevet i selv, overskrives ikke.
   let qrzTimer = null;
   let qrzLast = '';
@@ -244,8 +244,9 @@
           if (hit) inp.dataset.auto = '1'; else delete inp.dataset.auto;
         });
         if (j.error) { info.textContent = j.error; return; }
-        if (!j.found) { info.textContent = cs + ' finnes ikke på QRZ.com.'; return; }
-        info.textContent = 'Navn og QTH er hentet fra QRZ.com. Du kan endre dem før du legger til.';
+        const src = j.source === 'nkom' ? 'kallesignallista fra Nkom' + (R.nkomDate ? ' (' + R.nkomDate + ')' : '') : 'QRZ.com';
+        if (!j.found) { info.textContent = cs + (j.source === 'nkom' ? ' står ikke i ' : ' finnes ikke på ') + src + '.'; return; }
+        info.textContent = 'Navn og QTH er hentet fra ' + src + '. Du kan endre dem før du legger til.';
       })
       .catch(() => {});
   }

@@ -15,7 +15,7 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 - **Statistikk** per ring, åpen for alle: innsjekkinger og antall ringer i år og i fjor, ulike kallesignal, flest, færrest og gjennomsnittlig antall deltakere, de tre kallesignalene som har vært med flest ganger (i år og totalt), innsjekkinger per måned og en tabell år for år. Bygger bare på deltakerlistene, aldri på rapportene. LA1ABC/P regnes som LA1ABC.
 - **Importer logg**: under **Mine ringer** kan en ringleder laste opp sin ADIF-logg til en av ringene man eier eller er godkjent ringleder for. Bare QSO-er innenfor et valgfritt avvik fra ringens frekvens (standard 5 kHz), på ringens faste ukedager og fra en halvtime før start til ringens varighet (standard 2 timer) blir med. Har loggen bare bånd og ingen frekvens, må båndet stemme. Modusen må også stemme, og en SSB-ring godtar SSB, USB og LSB. Hver QSO blir en innsjekking på riktig dag, og dager som mangler blir opprettet som avsluttede ringer, så de kommer med i statistikken. Kallesignaler som allerede står på listen hoppes over, også med /P o.l. Man ser en forhåndsvisning før noe lagres. RST fra loggen lagres som private rapporter for den som importerte.
 - **Glemt passord**: man skriver kallesignalet sitt og får en lenke på e-post som virker i én time og bare én gang. E-post kreves ved registrering, og eksisterende brukere legger den inn på **Min side**, der man også kan bytte passord.
-- **QRZ.com-oppslag**: på **Min side** kan man legge inn sin egen innlogging til QRZ.com. Når en slik ringleder skriver et kallesignal i ringlista, fylles navn og QTH inn automatisk, og feltene kan fortsatt endres før man legger til. Oppslaget gjøres på serveren, og QRZ-passordet lagres kryptert. Brukere uten QRZ-innlogging får ingen oppslag.
+- **QRZ.com-oppslag**: på **Min side** kan man legge inn sin egen innlogging til QRZ.com. Når en slik ringleder skriver et kallesignal i ringlista, fylles navn og QTH inn automatisk, og feltene kan fortsatt endres før man legger til. Oppslaget gjøres på serveren, og QRZ-passordet lagres kryptert. Ringledere uten QRZ-innlogging får navn og QTH fra kallesignallista til Nkom i stedet (se under).
 - **Riktig klokke**: lokal tid og UTC i toppen går etter NTP-tid, ikke maskinens klokke. `tid.php` spør NTP-serveren i `config.php` (`ntp_server`, standard `no.pool.ntp.org`) via SNTP, husker avviket i 15 minutter, og nettleseren retter sin egen klokke etter svaret. Stenger webhotellet for utgående UDP, brukes serverens klokke, som normalt også er NTP-synket.
 - **Innlogging** med kallesignal som brukernavn. Innloggede kan lage ringer og lede ringer de har tilgang til.
 - **Ringledere**: den som lager ringen kan legge inn en liste med godkjente kallesignaler. Når de logger inn, kan de lede ringen (starte, legge til deltakere, sette hvem som prater, avslutte).
@@ -30,6 +30,16 @@ Krever PHP 8.1+ med PDO MySQL, og MySQL 5.7+ eller MariaDB 10.3+.
 3. Kopier `config.example.php` til `config.php` og fyll inn databaseoppsettet, avsenderadressen for e-post (`mail_from`) og adressen til siden (`base_url`). Sett gjerne `secret_key` til en lang tilfeldig tekst; den krypterer QRZ.com-passordene. E-post sendes med PHPs `mail()`, som de fleste webhotell støtter.
 4. Åpne siden. Tabellene lages automatisk første gang.
 5. Bruk https. `.htaccess` stenger tilgang til `inc/`, `migrations/` og `config.php` på Apache.
+
+### Ny kallesignalliste fra Nkom
+
+Oppslaget uten QRZ.com bruker `data/nkom.csv` (kallesignal;navn;qth), laget fra Nkoms Excel-liste over norske kallesignaler. Alle arkene leses, og kolonne A (kallesignal), C (fornavn) og H (poststed) brukes. Når det kommer en ny liste:
+
+```
+php tools/nkom_csv.php "Liste over norske kallesignaler 5.10.2026.xlsx"
+```
+
+Skriptet skriver `data/nkom.csv` og datoen fra filnavnet til `data/nkom_dato.txt`. Commit begge og push til `main`, så lastes de opp. Ingen databaseendring trengs. `data/.htaccess` hindrer at fila lastes ned direkte.
 
 ### Endringer i databasen
 
@@ -68,6 +78,7 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `inc/migrate.php`, `migrations/` | Automatisk oppdatering av databasen |
 | `logginn.php`, `registrer.php`, `loggut.php`, `min_side.php` | Brukere |
 | `glemt.php`, `nytt_passord.php` | Glemt passord med lenke på e-post |
-| `qrz.php`, `inc/qrz.php` | Oppslag av navn og QTH hos QRZ.com |
+| `qrz.php`, `inc/qrz.php` | Oppslag av navn og QTH hos QRZ.com, eller i Nkom-lista for dem uten QRZ.com |
+| `inc/nkom.php`, `data/nkom.csv`, `tools/nkom_csv.php` | Kallesignallista fra Nkom og skriptet som lager den fra Excel-fila |
 | `inc/bootstrap.php`, `inc/layout.php` | Felles kode og sidemal |
 | `assets/style.css` | Stil, hentet fra Radiovær |
