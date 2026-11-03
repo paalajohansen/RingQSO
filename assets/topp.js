@@ -41,7 +41,16 @@
     if (Date.now() - lastSync < 60000) return;
     lastSync = Date.now();
     bestRtt = Infinity; // Ny runde: maskinens klokke kan ha flyttet seg siden sist.
-    sample().then(sample).then(sample).then(restart);
+    sample().then(sample).then(sample).then(() => { showSkew(); restart(); });
+  }
+  // Linja under klokkene: hvor mange millisekunder maskinen går foran (+) eller etter (−) serveren.
+  const msFmt = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
+  function showSkew() {
+    if (!isFinite(bestRtt)) return;
+    const ms = Math.round(-skew);
+    const sign = ms > 0 ? '+' : ms < 0 ? '−' : '±';
+    $('skew').textContent = sign + msFmt.format(Math.abs(ms)) + ' ms (±' + msFmt.format(Math.ceil(bestRtt / 2)) + ')';
+    $('skewLine').hidden = false;
   }
 
   function tick() {

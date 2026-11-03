@@ -49,6 +49,9 @@ function page_head(string $title, string $active = ''): void
       <span><span class="lbl">UTC</span> <span class="time" id="clockUtc"><?= $now->format('H:i:s') ?></span></span>
       <span id="active" hidden title="Antall som har en side på RingQSO.no åpen akkurat nå, deg selv medregnet"><span class="lbl">Aktive nå</span> <span class="time" id="activeCount"></span></span>
     </div>
+    <div class="clocks meta" id="skewLine" hidden title="Hvor mye klokka på maskinen din går foran (+) eller etter (−) serveren. Tallet i parentes er målingens usikkerhet. Klokkene over er rettet for dette.">
+      <span><span class="lbl">Din PC mot serveren</span> <span class="time" id="skew"></span></span>
+    </div>
     <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
   </header>
