@@ -50,7 +50,7 @@ function page_head(string $title, string $active = ''): void
       <span id="active" hidden title="Antall som har en side på RingQSO.no åpen akkurat nå, deg selv medregnet"><span class="lbl">Aktive nå</span> <span class="time" id="activeCount"></span></span>
     </div>
     <div class="clocks meta" id="skewLine" hidden title="Hvor mye klokka på maskinen din går foran (+) eller etter (−) serveren. Tallet i parentes er målingens usikkerhet. Klokkene over er rettet for dette.">
-      <span><span class="lbl">Din klokke </span> <span class="time" id="skew"></span></span>
+      <span><span class="lbl">Din klokke</span> <span class="time" id="skew"></span></span>
     </div>
     <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
