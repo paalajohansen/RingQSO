@@ -11,6 +11,7 @@ function page_head(string $title, string $active = ''): void
     ];
     if ($u) {
         $nav['mine'] = ['mine.php', 'Mine ringer'];
+        $nav['rapporter'] = ['rapporter.php', 'Rapporter'];
     }
     ?><!doctype html>
 <html lang="nb">

@@ -189,12 +189,14 @@ if ($ended) {
     $state['hasReports'] = (bool)array_filter($reported, fn($cs) => base_callsign($cs) !== $me);
 } else {
     $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth'], 'qrt' => (bool)$p['qrt']], $rows);
-    $reports = [];
-    $key = report_owner_key();
-    foreach ($key === null ? [] : q('SELECT r.participant_id, r.rst_sent, r.rst_rcvd FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ?', [$sid, $key]) as $r) {
-        $reports[$r['participant_id']] = ['sent' => $r['rst_sent'], 'rcvd' => $r['rst_rcvd']];
-    }
-    $state['reports'] = (object)$reports;
 }
+
+// Egne rapporter, både mens ringen pågår og etterpå. Bare den innloggede som skrev dem, ser dem.
+$reports = [];
+$key = report_owner_key();
+foreach ($key === null ? [] : q('SELECT r.participant_id, r.rst_sent, r.rst_rcvd FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ?', [$sid, $key]) as $r) {
+    $reports[$r['participant_id']] = ['sent' => $r['rst_sent'], 'rcvd' => $r['rst_rcvd']];
+}
+$state['reports'] = (object)$reports;
 
 out($state);

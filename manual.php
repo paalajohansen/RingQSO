@@ -29,6 +29,7 @@ page_head('Brukermanual', 'manual');
           <li><a href="#min-side">Min side</a></li>
           <li><a href="#rapporter">Rapporter og notater</a></li>
           <li><a href="#adif">Last ned loggen (ADIF)</a></li>
+          <li><a href="#tidligere">Tidligere ringer</a></li>
           <li><a href="#statistikk">Statistikk</a></li>
         </ul>
       </div>
@@ -74,6 +75,7 @@ page_head('Brukermanual', 'manual');
             <tr><th>Skrive egne notater på ringsiden</th><td>Ja</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Skrive rapporter (sendt og mottatt)</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Laste ned egen logg som ADIF</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
+            <tr><th>Se egne rapporter fra tidligere ringer</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Lage egne ringer</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Lede en ring og føre deltakerlisten</th><td>Nei</td><td>Nei</td><td>Ja</td></tr>
             <tr><th>Importere logg til en ring</th><td>Nei</td><td>Nei</td><td>Ja</td></tr>
@@ -150,6 +152,7 @@ page_head('Brukermanual', 'manual');
       <p><b>Rapportene</b> krever innlogging. De lagres når du går ut av feltet, og raden blinker kort når det er gjort. Bare du ser rapportene dine, og de blir med i ADIF-loggen din.</p>
       <p><b>Notatene</b> kan alle bruke, også uten innlogging. De lagres aldri: de finnes bare i nettleserfanen og forsvinner når du lukker eller forlater siden.</p>
       <p>Står du selv på listen (også med /P, /M og lignende), får du ingen felt på din egen rad.</p>
+      <p>Når ringen er avsluttet, kan du ikke endre rapportene lenger, men du ser dem fortsatt i kolonnene Sendt og Mottatt på ringsiden så lenge du er innlogget.</p>
     </div>
   </section>
 
@@ -162,6 +165,14 @@ page_head('Brukermanual', 'manual');
         <li>Hver QSO får ringens frekvens, bånd og modus, stasjonens navn og QTH hvis ringlederen skrev det inn, og kallesignalet ditt som egen stasjon.</li>
         <li>Tidspunktet er når stasjonen fikk ordet første gang (eller ble lagt til, hvis den aldri fikk ordet), i UTC.</li>
       </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="tidligere">
+    <div class="panel-head"><h2>Tidligere ringer</h2></div>
+    <div class="pad prose">
+      <p>Når du er innlogget, finner du <b>Rapporter</b> i menyen. Der står alle avsluttede ringer der du skrev rapporter eller selv sto på listen, med de nyeste først. Du kan velge år, og <b>Vis alle</b> tar med alle avsluttede ringer på siden.</p>
+      <p>Trykk <b>Se rapport</b> for å åpne ringen med deltakerne og rapportene du skrev, eller <b>ADIF</b> for å laste ned loggen igjen. Rapportene er fortsatt bare synlige for deg.</p>
     </div>
   </section>
 

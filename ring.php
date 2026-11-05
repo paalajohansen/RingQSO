@@ -76,6 +76,7 @@ page_head($ring['name']);
       <h2>Deltakere <span class="meta" id="count"></span></h2>
       <?php if ($user): ?>
       <div class="legend when-open">Rapportene du skriver er bare synlige for deg. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
+      <div class="legend when-avsluttet">Rapportene du skrev er bare synlige for deg. <a href="rapporter.php">Alle dine tidligere ringer</a></div>
       <?php else: ?>
       <div class="legend when-open"><a href="logginn.php?neste=<?= urlencode('ring.php?' . ($_SERVER['QUERY_STRING'] ?? '')) ?>">Logg inn</a> for å skrive rapporter til loggen. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
       <?php endif; ?>

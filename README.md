@@ -12,6 +12,7 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 - **Rapporter** (sendt/mottatt) kan skrives av alle, også uten innlogging. Rapportene er bare synlige for den som skrev dem (innloggede via brukeren, gjester via en egen cookie i nettleseren).
 - **ADIF-logg**: når ringen er avsluttet kan hver enkelt laste ned sine egne QSO-er og importere dem i loggeprogrammet.
 - **Avsluttede ringer** viser bare kallesignalene til deltakerne.
+- **Tidligere ringer** (`rapporter.php`, krever innlogging): avsluttede ringer der man skrev rapporter eller sto på listen, med lenke til ringen og ADIF. Valg av år og «Vis alle». På en avsluttet ring ser innloggede sine egne rapporter (sendt/mottatt), men kan ikke endre dem.
 - **Statistikk** per ring, åpen for alle: innsjekkinger og antall ringer i år og i fjor, ulike kallesignal, flest, færrest og gjennomsnittlig antall deltakere, de tre kallesignalene som har vært med flest ganger (i år og totalt), innsjekkinger per måned og en tabell år for år. Bygger bare på deltakerlistene, aldri på rapportene. LA1ABC/P regnes som LA1ABC.
 - **Importer logg**: under **Mine ringer** kan en ringleder laste opp sin ADIF-logg til en av ringene man eier eller er godkjent ringleder for. Bare QSO-er innenfor et valgfritt avvik fra ringens frekvens (standard 5 kHz), på ringens faste ukedager og fra en halvtime før start til ringens varighet (standard 2 timer) blir med. Har loggen bare bånd og ingen frekvens, må båndet stemme. Modusen må også stemme, og en SSB-ring godtar SSB, USB og LSB. Hver QSO blir en innsjekking på riktig dag, og dager som mangler blir opprettet som avsluttede ringer, så de kommer med i statistikken. Kallesignaler som allerede står på listen hoppes over, også med /P o.l. Man ser en forhåndsvisning før noe lagres. RST fra loggen lagres som private rapporter for den som importerte.
 - **Glemt passord**: man skriver kallesignalet sitt og får en lenke på e-post som virker i én time og bare én gang. E-post kreves ved registrering, og eksisterende brukere legger den inn på **Min side**, der man også kan bytte passord.
@@ -71,6 +72,7 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `ring.php`, `assets/ring.js` | Ringside med deltakere, rapporter og ringleder-verktøy |
 | `api.php` | JSON for live-status, rapporter og ringleder-handlinger |
 | `logg.php`, `inc/adif.php` | ADIF-nedlasting |
+| `rapporter.php` | Tidligere ringer med egne rapporter |
 | `ring_rediger.php` | Lage, endre og slette ringer, med ukedager og ringledere |
 | `mine.php` | Ringer man eier eller kan lede |
 | `import.php` | Import av ADIF-logg til en ring man leder |
