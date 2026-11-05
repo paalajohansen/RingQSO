@@ -111,14 +111,28 @@
   function buildTable(s, open) {
     table.textContent = '';
     if (!s.participants.length) return;
+    const me = baseCall(ownCall());
     if (!open) {
+      // Avsluttet ring: innloggede ser rapportene de skrev, men kan ikke endre dem.
+      const showReports = Boolean(R.me);
+      const reports = s.reports || {};
+      if (showReports) {
+        table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
+          el('th', {}, 'Sendt'), el('th', {}, 'Mottatt'))));
+      }
       const tb = el('tbody');
-      s.participants.forEach((p, i) => tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
-        el('th', {}, el('b', {}, p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null))));
+      s.participants.forEach((p, i) => {
+        const self = me !== '' && baseCall(p.callsign) === me;
+        const r = reports[p.id] || {};
+        const cell = (v) => el('td', { class: 'rst-txt' }, v || '–');
+        tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
+          el('th', {}, el('b', {}, p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
+          showReports ? (self ? el('td', {}) : cell(r.sent)) : null,
+          showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null));
+      });
       table.append(tb);
       return;
     }
-    const me = baseCall(ownCall());
     // Bare innloggede skriver rapporter; gjester får bare notatfeltet.
     const canReport = Boolean(R.me);
     const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
