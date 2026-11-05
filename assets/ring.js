@@ -113,7 +113,8 @@
     if (!s.participants.length) return;
     if (!open) {
       const tb = el('tbody');
-      s.participants.forEach((p, i) => tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)), el('th', {}, el('b', {}, p.callsign)))));
+      s.participants.forEach((p, i) => tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
+        el('th', {}, el('b', {}, p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null))));
       table.append(tb);
       return;
     }

@@ -61,7 +61,7 @@ page_head('Brukermanual', 'manual');
       <dl class="terms">
         <dt><span class="badge">Planlagt</span></dt><dd>Ringen er satt opp, men har ikke startet ennå.</dd>
         <dt><span class="badge status-aktiv">Pågår</span></dt><dd>Ringlederen har startet ringen. Listen og «Prater nå» oppdateres automatisk hvert 5. sekund.</dd>
-        <dt><span class="badge">Avsluttet</span></dt><dd>Ringen er ferdig. Nå vises bare kallesignalene til deltakerne, og loggen kan lastes ned.</dd>
+        <dt><span class="badge">Avsluttet</span></dt><dd>Ringen er ferdig. Deltakerlisten står med kallesignal, navn og QTH, og loggen kan lastes ned.</dd>
       </dl>
       <p>Alle tider på siden vises i norsk tid. Øverst til høyre ser du lokal tid og UTC, og hvor mange som har RingQSO.no åpen akkurat nå. Tidene i ADIF-loggen er alltid i UTC. Klokkene går etter serverens tid, ikke etter klokka på din egen maskin, så de stemmer selv om maskinen din går litt feil. Under klokkene viser «Din klokke» hvor mange millisekunder maskinen din går foran (+) eller etter (−) serveren, med målingens usikkerhet i parentes.</p>
 
@@ -106,7 +106,7 @@ page_head('Brukermanual', 'manual');
       <p>Merket ved navnet viser status (Planlagt, Pågår eller Avsluttet) og hvor mange som har akkurat denne ringsiden åpen. Telleren lagrer ingenting om hvem du er.</p>
       <p>Når ringen pågår, vises kallesignalet, navnet og QTH-en til den som har ordet i et eget felt under <b>Prater nå</b>, og raden er markert i deltakerlisten. Siden oppdaterer seg selv, så du kan la den stå åpen ved riggen.</p>
       <p>Deltakere som har gått QRT, er streket over og merket QRT.</p>
-      <p>Når ringen er avsluttet, viser listen bare kallesignalene til dem som var med.</p>
+      <p>Når ringen er avsluttet, blir listen stående med kallesignal, navn og QTH til dem som var med.</p>
     </div>
   </section>
 
