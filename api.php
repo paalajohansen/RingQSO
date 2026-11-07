@@ -119,6 +119,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 q('UPDATE participants SET qrt_at = NULL WHERE id = ?', [$pid]);
             }
             break;
+        case 'edit':
+            // Ringlederen kan rette navn og QTH, også etter at ringen er avsluttet. Det følger med i loggen og rapportene.
+            if (!$participant) fail('Fant ikke deltakeren.', 404);
+            q('UPDATE participants SET name = ?, qth = ? WHERE id = ?', [
+                mb_substr(trim((string)($_POST['name'] ?? '')), 0, 80),
+                mb_substr(trim((string)($_POST['qth'] ?? '')), 0, 80),
+                $pid,
+            ]);
+            break;
         case 'silence':
             q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ?', [$sid]);
             break;
