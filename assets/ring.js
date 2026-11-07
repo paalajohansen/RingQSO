@@ -8,6 +8,7 @@
   let signature = '';
   let timer = null;
   const notes = new Map();
+  let editing = null; // deltakeren ringlederen retter navn og QTH på nå
   // Tilfeldig nøkkel for denne fanen (fra topp.js), bare til seertellerne. Den knyttes ikke til hvem du er.
   const viewer = window.SEER || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   let viewerTimer = null;
@@ -72,7 +73,9 @@
 
     const open = s.status !== 'avsluttet';
     const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0)).join(',') + '|' + baseCall(ownCall());
-    if (sig !== signature) {
+    // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
+    if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
+    if (sig !== signature && editing === null) {
       signature = sig;
       buildTable(s, open);
     }
@@ -116,9 +119,10 @@
       // Avsluttet ring: innloggede ser rapportene de skrev, men kan ikke endre dem.
       const showReports = Boolean(R.me);
       const reports = s.reports || {};
-      if (showReports) {
+      if (showReports || s.leader) {
         table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
-          el('th', {}, 'Sendt'), el('th', {}, 'Mottatt'))));
+          showReports ? el('th', {}, 'Sendt') : null, showReports ? el('th', {}, 'Mottatt') : null,
+          s.leader ? el('th', { class: 'act' }, '') : null)));
       }
       const tb = el('tbody');
       s.participants.forEach((p, i) => {
@@ -126,9 +130,10 @@
         const r = reports[p.id] || {};
         const cell = (v) => el('td', { class: 'rst-txt' }, v || '–');
         tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
-          el('th', {}, el('b', {}, p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
+          editing === p.id ? editCell(p) : el('th', {}, el('b', {}, p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
           showReports ? (self ? el('td', {}) : cell(r.sent)) : null,
-          showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null));
+          showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null,
+          s.leader ? el('td', { class: 'act' }, editButton(p)) : null));
       });
       table.append(tb);
       return;
@@ -142,7 +147,7 @@
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
       const self = me !== '' && baseCall(p.callsign) === me;
-      const who = el('th', {}, el('b', {}, p.callsign), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
+      const who = editing === p.id ? editCell(p) : el('th', {}, el('b', {}, p.callsign), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport eller notat for seg selv.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
@@ -154,6 +159,7 @@
           p.qrt ? null : el('button', { type: 'button', class: 'mini', 'data-act': 'speak', 'data-pid': p.id, title: 'Sett som den som prater nå' }, 'Prater'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'qrt', 'data-pid': p.id,
             title: p.qrt ? 'Ta med ' + p.callsign + ' i ringen igjen' : p.callsign + ' går QRT og blir hoppet over videre' }, p.qrt ? 'Tilbake' : 'QRT'),
+          editButton(p),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'up', 'data-pid': p.id, title: 'Flytt opp', ariaLabel: 'Flytt opp' }, '↑'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'down', 'data-pid': p.id, title: 'Flytt ned', ariaLabel: 'Flytt ned' }, '↓'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'remove', 'data-pid': p.id, title: 'Fjern fra listen', ariaLabel: 'Fjern ' + p.callsign }, '✕')));
@@ -162,6 +168,59 @@
     });
     table.append(tb);
   }
+
+  function editButton(p) {
+    return el('button', { type: 'button', class: 'mini ghost', 'data-act': 'edit', 'data-pid': p.id,
+      title: 'Endre navn og QTH for ' + p.callsign }, 'Navn/QTH');
+  }
+
+  // Skjema i deltakercellen der ringlederen retter navn og QTH.
+  function editCell(p) {
+    const form = el('form', { class: 'edit-who', 'data-pid': p.id },
+      el('b', {}, p.callsign),
+      el('input', { type: 'text', name: 'name', value: p.name || '', placeholder: 'Navn', maxLength: 80, ariaLabel: 'Navn for ' + p.callsign }),
+      el('input', { type: 'text', name: 'qth', value: p.qth || '', placeholder: 'QTH', maxLength: 80, ariaLabel: 'QTH for ' + p.callsign }),
+      el('button', { type: 'submit', class: 'mini' }, 'Lagre'),
+      el('button', { type: 'button', class: 'mini ghost', 'data-edit-cancel': '1' }, 'Avbryt'));
+    return el('th', {}, form);
+  }
+
+  // Bygg tabellen på nytt med en gang (render() venter mens noen redigeres).
+  function rebuild() {
+    signature = '';
+    if (!state) return;
+    if (editing === null) return render(state);
+    const open = state.status !== 'avsluttet';
+    buildTable(state, open);
+    table.querySelectorAll('tr[data-id]').forEach((tr) => {
+      tr.classList.toggle('speaking', open && Number(tr.dataset.id) === state.current);
+    });
+  }
+
+  function startEdit(pid) {
+    editing = pid;
+    rebuild();
+    const inp = table.querySelector('form.edit-who input[name="name"]');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+
+  function stopEdit() {
+    editing = null;
+    rebuild();
+  }
+
+  table.addEventListener('submit', (e) => {
+    const form = e.target.closest('form.edit-who');
+    if (!form) return;
+    e.preventDefault();
+    leaderError('');
+    api('edit', { pid: form.dataset.pid, name: form.querySelector('[name="name"]').value, qth: form.querySelector('[name="qth"]').value })
+      .then((s) => { editing = null; signature = ''; render(s); })
+      .catch((err) => leaderError(err.message));
+  });
+  table.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && e.target.closest('form.edit-who')) stopEdit();
+  });
 
   function rstInput(p, field) {
     return el('input', {
@@ -204,9 +263,11 @@
     p.textContent = msg; p.hidden = !msg;
   }
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-edit-cancel]')) return stopEdit();
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     const act = b.dataset.act;
+    if (act === 'edit') return startEdit(Number(b.dataset.pid));
     if (act === 'end' && !confirm('Avslutte ringen? Etterpå vises bare kallesignalene, og alle kan laste ned loggen sin.')) return;
     if (act === 'remove' && !confirm('Fjerne deltakeren fra listen?')) return;
     leaderError('');

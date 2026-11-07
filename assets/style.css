@@ -162,6 +162,9 @@ table.plist .rst-txt { font-family: var(--f-mono); }
 table.plist .tag-qrt { margin-left: 8px; font-family: var(--f-mono); font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 input.note { width: 14em; min-width: 9em; padding: 6px 8px; }
 input.rst { width: 5.5em; padding: 6px 8px; font-family: var(--f-mono); text-align: center; }
+form.edit-who { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+form.edit-who input[type="text"] { width: 9em; min-width: 7em; flex: 1 1 8em; padding: 6px 8px; }
+form.edit-who b { margin-right: 4px; }
 
 /* Vis/skjul etter ringens status */
 body:not([data-status="planlagt"]) .when-planlagt,
