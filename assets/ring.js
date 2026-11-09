@@ -291,7 +291,8 @@
     });
   }
 
-  // Fyll inn navn og QTH når ringlederen skriver et kallesignal: fra QRZ.com (R.qrz === 'qrz') eller Nkom-lista (R.qrz === 'nkom').
+  // Fyll inn navn og QTH når ringlederen skriver et kallesignal: fra deltakerens egne felt på Min side,
+  // ellers fra QRZ.com (R.qrz === 'qrz') eller Nkom-lista (R.qrz === 'nkom').
   // Felt man har skrevet i selv, overskrives ikke.
   let qrzTimer = null;
   let qrzLast = '';
@@ -321,8 +322,17 @@
         });
         if (j.error) { info.textContent = j.error; return; }
         const src = j.source === 'nkom' ? 'kallesignallista fra Nkom' + (R.nkomDate ? ' (' + R.nkomDate + ')' : '') : 'QRZ.com';
+        if (!j.found && j.source === 'egen') { info.hidden = true; return; }
         if (!j.found) { info.textContent = cs + (j.source === 'nkom' ? ' står ikke i ' : ' finnes ikke på ') + src + '.'; return; }
-        info.textContent = 'Navn og QTH er hentet fra ' + src + '. Du kan endre dem før du legger til.';
+        // own: feltene deltakeren selv har fylt ut på Min side, som går foran QRZ.com og Nkom.
+        const own = j.own || [];
+        const mine = 'Min side til ' + (j.own_callsign || cs);
+        let from;
+        if (own.length === 2) from = 'Navn og QTH er hentet fra ' + mine + '.';
+        else if (own.length && j.source === 'egen') from = (own[0] === 'name' ? 'Navnet' : 'QTH') + ' er hentet fra ' + mine + '.';
+        else if (own.length) from = (own[0] === 'name' ? 'Navnet' : 'QTH') + ' er hentet fra ' + mine + ', ' + (own[0] === 'name' ? 'QTH' : 'navnet') + ' fra ' + src + '.';
+        else from = 'Navn og QTH er hentet fra ' + src + '.';
+        info.textContent = from + ' Du kan endre dem før du legger til.';
       })
       .catch(() => {});
   }

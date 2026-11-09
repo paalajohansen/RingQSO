@@ -133,6 +133,7 @@ page_head('Brukermanual', 'manual');
       <p>Når du er innlogget, står kallesignalet ditt i menyen. Trykk på det for å komme til Min side. Der kan du:</p>
       <ul>
         <li>endre navn og e-postadresse under <b>Om deg</b>,</li>
+        <li>fylle ut navn og QTH under <b>Navn og QTH i ringene</b>. Da får ringlederne dette i stedet for det som står hos QRZ.com eller Nkom når de skriver kallesignalet ditt, også med /P, /M o.l. Nyttig når du er portabel eller på reise. Tøm feltene når du er hjemme igjen, så brukes vanlig oppslag,</li>
         <li>bytte passord under <b>Bytt passord</b> (du må skrive det nåværende passordet først),</li>
         <li>koble til din egen QRZ.com-innlogging. Det har bare nytte for ringledere, se <a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a>.</li>
       </ul>
@@ -260,6 +261,7 @@ page_head('Brukermanual', 'manual');
       <p><b>Uten QRZ.com</b> hentes navn og QTH fra kallesignallista til Nkom. Den gir fornavnet og poststedet slik de står registrert hos Nkom, og for klubbstasjoner navnet på klubben. Lista oppdateres når Nkom gir ut en ny, og datoen for lista du bruker, står under feltet. Står ikke kallesignalet i lista (for eksempel utenlandske stasjoner), fyller du inn selv.</p>
       <p><b>Med QRZ.com</b>: Har du abonnement på QRZ.com, kan du legge inn brukernavn og passord der under <b>Min side → QRZ.com</b>. Når du så skriver et kallesignal i Legg til-feltet på ringsiden, hentes navn og QTH fra QRZ.com i stedet, og Nkom-lista brukes ikke. QRZ.com har også utenlandske stasjoner.</p>
       <p>Oppslaget gjøres av RingQSO.no med din egen innlogging, og passordet lagres kryptert. Trykk <b>Fjern QRZ.com</b> for å koble fra, så brukes Nkom-lista igjen.</p>
+      <p><b>Deltakerens egne opplysninger går foran</b>: Har deltakeren fylt ut navn og/eller QTH under <b>Min side → Navn og QTH i ringene</b>, brukes det i stedet for QRZ.com og Nkom-lista, for eksempel når deltakeren er portabel. Under feltet står det da «hentet fra Min side til …».</p>
     </div>
   </section>
 
