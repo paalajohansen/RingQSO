@@ -16,4 +16,6 @@ return [
     // Hemmelig nøkkel som krypterer brukernes QRZ.com-passord. Sett en lang tilfeldig tekst og ikke endre den senere,
     // ellers må alle legge inn QRZ-passordet på nytt. Tom betyr at en nøkkel avledes av databasepassordet.
     'secret_key' => '',
+    // Ringer som har pågått så mange timer, avsluttes automatisk (folk glemmer «Avslutt ringen»). 0 slår det av.
+    'auto_end_hours' => 5,
 ];

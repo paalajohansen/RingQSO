@@ -34,8 +34,27 @@ function db(): PDO
         $pdo->exec("SET time_zone = '+00:00'");
         require_once __DIR__ . '/migrate.php';
         migrate($pdo);
+        end_forgotten_sessions($pdo);
     }
     return $pdo;
+}
+
+/**
+ * Ringer som har pågått lenger enn auto_end_hours (standard 5 timer), avsluttes automatisk,
+ * akkurat som med «Avslutt ringen». Det er lett å glemme å avslutte, og webhotellet har ikke cron,
+ * så sjekken gjøres når noen bruker siden. Sluttiden settes til start + grensen, ikke tidspunktet sjekken kjørte.
+ */
+function end_forgotten_sessions(PDO $pdo): void
+{
+    global $CONFIG;
+    $hours = (int)($CONFIG['auto_end_hours'] ?? 5);
+    if ($hours <= 0) {
+        return;
+    }
+    $pdo->prepare("UPDATE ring_sessions SET status = 'avsluttet', current_participant_id = NULL,
+                     ended_at = DATE_ADD(started_at, INTERVAL ? HOUR)
+                   WHERE status = 'aktiv' AND started_at IS NOT NULL AND started_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? HOUR)")
+        ->execute([$hours, $hours]);
 }
 
 function q(string $sql, array $params = []): PDOStatement
