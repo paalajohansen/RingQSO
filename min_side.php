@@ -5,7 +5,10 @@ require __DIR__ . '/inc/layout.php';
 require __DIR__ . '/inc/qrz.php';
 
 $u = require_login();
-$row = q('SELECT name, email, password_hash, qrz_user, own_name, own_qth FROM users WHERE id = ?', [$u['id']])->fetch();
+// Eget navn og QTH (migrering 011). Mangler kolonnene, vises Min side som før, uten den boksen.
+$own = has_own_fields();
+$row = q('SELECT name, email, password_hash, qrz_user' . ($own ? ', own_name, own_qth' : ", NULL AS own_name, NULL AS own_qth")
+    . ' FROM users WHERE id = ?', [$u['id']])->fetch();
 
 $errors = [];
 $f = ['name' => $row['name'], 'email' => $row['email'] ?? '', 'qrz_user' => $row['qrz_user'] ?? '',
@@ -22,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Lagret.');
             redirect('min_side.php');
         }
-    } elseif (isset($_POST['eget'])) {
+    } elseif (isset($_POST['eget']) && $own) {
         $f['own_name'] = trim((string)($_POST['own_name'] ?? ''));
         $f['own_qth'] = trim((string)($_POST['own_qth'] ?? ''));
         if (mb_strlen($f['own_name']) > 80) $errors[] = 'Navnet kan være høyst 80 tegn.';
@@ -76,6 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 page_head('Min side', 'min_side');
 ?>
   <section class="place"><h2><?= h($u['callsign']) ?></h2><span class="meta">Min side</span></section>
+  <?php if (!empty($GLOBALS['MIGRATE_ERROR']) && is_admin($u)): ?>
+    <p class="err">Databaseoppdateringen feilet (bare administratorer ser dette): <?= h($GLOBALS['MIGRATE_ERROR']) ?></p>
+  <?php endif; ?>
   <?php foreach ($errors as $e): ?><p class="err"><?= h($e) ?></p><?php endforeach; ?>
   <?php if (!$row['email']): ?>
     <p class="flash">Legg inn e-postadressen din, så kan du få en lenke for å velge nytt passord hvis du glemmer det.</p>
@@ -92,6 +98,7 @@ page_head('Min side', 'min_side');
     </form>
   </section>
 
+  <?php if ($own): ?>
   <section class="panel form-panel">
     <div class="panel-head"><h2>Navn og QTH i ringene</h2><?php if ($row['own_name'] || $row['own_qth']): ?><span class="meta">I bruk</span><?php endif; ?></div>
     <form method="post" class="stack pad">
@@ -102,6 +109,7 @@ page_head('Min side', 'min_side');
       <div class="row"><button type="submit" name="eget" value="1">Lagre</button></div>
     </form>
   </section>
+  <?php endif; ?>
 
   <section class="panel form-panel">
     <div class="panel-head"><h2>Bytt passord</h2></div>

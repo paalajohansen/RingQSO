@@ -29,6 +29,7 @@ if (!valid_callsign($cs)) reply(['error' => 'Ugyldig kallesignal.'], 400);
  */
 function own_fields(string $cs): array
 {
+    if (!has_own_fields()) return [];
     $row = q('SELECT callsign, own_name, own_qth FROM users WHERE callsign IN (?, ?)
               ORDER BY callsign = ? DESC LIMIT 1', [$cs, base_callsign($cs), $cs])->fetch();
     if (!$row) return [];

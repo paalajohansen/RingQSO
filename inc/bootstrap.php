@@ -57,12 +57,59 @@ function end_forgotten_sessions(PDO $pdo): void
         ->execute([$hours, $hours]);
 }
 
+/**
+ * Om users har kolonnene own_name og own_qth (migrering 011). Mangler de, prøves de lagt til her.
+ * Gir false hvis det ikke går, så Min side og oppslaget virker som før i stedet for å feile.
+ */
+function has_own_fields(): bool
+{
+    static $ok = null;
+    if ($ok !== null) {
+        return $ok;
+    }
+    try {
+        $have = array_column(q("SHOW COLUMNS FROM users WHERE Field IN ('own_name', 'own_qth')")->fetchAll(), 'Field');
+        foreach (['own_name', 'own_qth'] as $col) {
+            if (!in_array($col, $have, true)) {
+                db()->exec("ALTER TABLE users ADD COLUMN $col VARCHAR(80) NULL");
+            }
+        }
+        return $ok = true;
+    } catch (PDOException $e) {
+        error_log('RingQSO: kolonnene own_name/own_qth mangler og kunne ikke legges til: ' . $e->getMessage());
+        return $ok = false;
+    }
+}
+
 function q(string $sql, array $params = []): PDOStatement
 {
     $st = db()->prepare($sql);
     $st->execute($params);
     return $st;
 }
+
+// Uventede feil: skriv dem i feilloggen og vis en forståelig side i stedet for en tom feilside.
+// Administratorer ser selve feilmeldingen, så det er lettere å finne ut hva som er galt.
+set_exception_handler(function (Throwable $e): void {
+    error_log('RingQSO: ' . $e->getMessage() . ' i ' . $e->getFile() . ':' . $e->getLine());
+    $detail = '';
+    try {
+        $u = current_user();
+        if ($u && !empty($u['is_admin'])) {
+            $detail = $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')';
+        }
+    } catch (Throwable $ignored) {
+    }
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=utf-8');
+    }
+    echo '<!doctype html><html lang="nb"><head><meta charset="utf-8"><title>Noe gikk galt · RingQSO</title>',
+        '<link rel="stylesheet" href="assets/style.css"></head><body><div class="wrap"><section class="panel"><div class="pad">',
+        '<h2>Noe gikk galt</h2><p>Siden kunne ikke vises. Prøv igjen om litt, eller gå til <a href="index.php">forsiden</a>.</p>',
+        $detail !== '' ? '<p class="err">' . htmlspecialchars($detail, ENT_QUOTES, 'UTF-8') . '</p>' : '',
+        '</div></section></div></body></html>';
+});
 
 session_name('ringqso');
 session_set_cookie_params([
