@@ -135,7 +135,8 @@ page_head('Brukermanual', 'manual');
         <li>endre navn og e-postadresse under <b>Om deg</b>,</li>
         <li>fylle ut navn og QTH under <b>Navn og QTH i ringene</b>. Da får ringlederne dette i stedet for det som står hos QRZ.com eller Nkom når de skriver kallesignalet ditt, også med /P, /M o.l. Nyttig når du er portabel eller på reise. Tøm feltene når du er hjemme igjen, så brukes vanlig oppslag,</li>
         <li>bytte passord under <b>Bytt passord</b> (du må skrive det nåværende passordet først),</li>
-        <li>koble til din egen QRZ.com-innlogging. Det har bare nytte for ringledere, se <a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a>.</li>
+        <li>koble til din egen QRZ.com-innlogging. Det har bare nytte for ringledere, se <a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a>,</li>
+        <li>slette brukeren din med den røde knappen under <b>Slett bruker</b>. Du må bekrefte to ganger. Bare selve brukeren slettes (navn, e-post, passord og QRZ.com-innlogging). Ringer, deltakerlister, rapporter og logger blir liggende. Ringer du har laget, kan fortsatt ledes med kallesignalet ditt og av de godkjente ringlederne hvis du registrerer deg på nytt.</li>
       </ul>
       <p>Logg ut med <b>Logg ut</b> i menyen.</p>
     </div>

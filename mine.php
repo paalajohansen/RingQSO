@@ -5,7 +5,7 @@ require __DIR__ . '/inc/layout.php';
 $u = require_login();
 
 $rings = q('SELECT DISTINCT r.*, o.callsign AS owner_callsign FROM rings r
-            JOIN users o ON o.id = r.owner_id
+            LEFT JOIN users o ON o.id = r.owner_id
             LEFT JOIN ring_leaders l ON l.ring_id = r.id
             WHERE r.owner_id = ? OR l.callsign = ? OR ? = 1
             ORDER BY NOT (r.weekdays <> 0 OR (r.one_day = 1 AND r.valid_from >= ?)), r.start_time, r.name', [$u['id'], $u['callsign'], (int)is_admin($u), today_local()])->fetchAll();
@@ -33,7 +33,7 @@ page_head('Mine ringer', 'mine');
         <tbody>
         <?php foreach ($rings as $r):
             $next = next_date($r);
-            $leaders = array_merge([$r['owner_callsign']], ring_leaders((int)$r['id'])); ?>
+            $leaders = array_merge(array_filter([$r['owner_callsign']]), ring_leaders((int)$r['id'])); ?>
           <tr<?= ring_running($r) ? '' : ' class="stopped"' ?>>
             <th><b class="name"><?= h($r['name']) ?></b><small><?= h(format_freq($r['freq_mhz'])) ?> · <?= h($r['mode']) ?></small></th>
             <td><?= h(format_schedule($r)) ?>

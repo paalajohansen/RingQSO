@@ -243,11 +243,49 @@ function report_owner_key(): ?string
     return $u ? 'u:' . $u['id'] : null;
 }
 
+/**
+ * Sletter en bruker, men ikke ringer, deltakerlister, rapporter eller logger.
+ * Ringene brukeren eide, mister eieren (owner_id = NULL), og kallesignalet blir godkjent ringleder,
+ * så ringen vises og kan ledes som før. Rapportene blir liggende, men knyttes ikke lenger til en bruker-id,
+ * så en ny bruker som skulle få samme id, aldri ser dem. Kaster RuntimeException hvis databasen ikke er klar.
+ */
+function delete_user(int $id, string $callsign): void
+{
+    // Migrering 012 gjør rings.owner_id valgfri. Uten den ville databasen slettet ringene sammen med brukeren.
+    $col = q("SHOW COLUMNS FROM rings LIKE 'owner_id'")->fetch();
+    if (($col['Null'] ?? '') !== 'YES') {
+        try {
+            db()->exec('ALTER TABLE rings MODIFY owner_id INT UNSIGNED NULL');
+        } catch (PDOException $e) {
+            error_log('RingQSO: kunne ikke gjøre rings.owner_id valgfri: ' . $e->getMessage());
+        }
+        $col = q("SHOW COLUMNS FROM rings LIKE 'owner_id'")->fetch();
+        if (($col['Null'] ?? '') !== 'YES') {
+            throw new RuntimeException('Brukeren kan ikke slettes akkurat nå, fordi databasen ikke er oppdatert. Ingenting er slettet. Prøv igjen senere.');
+        }
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        q('INSERT IGNORE INTO ring_leaders (ring_id, callsign) SELECT id, ? FROM rings WHERE owner_id = ?', [$callsign, $id]);
+        q('UPDATE rings SET owner_id = NULL WHERE owner_id = ?', [$id]);
+        if (q('SELECT COUNT(*) FROM rings WHERE owner_id = ?', [$id])->fetchColumn()) {
+            throw new RuntimeException('Ringene kunne ikke flyttes fra brukeren. Ingenting er slettet.');
+        }
+        q('UPDATE reports SET owner_key = ? WHERE owner_key = ?', ['slettet:' . $id, 'u:' . $id]);
+        q('DELETE FROM users WHERE id = ?', [$id]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
 // ---------- Ringer ----------
 
 function find_ring(int $id): ?array
 {
-    return q('SELECT r.*, u.callsign AS owner_callsign FROM rings r JOIN users u ON u.id = r.owner_id WHERE r.id = ?', [$id])->fetch() ?: null;
+    return q('SELECT r.*, u.callsign AS owner_callsign FROM rings r LEFT JOIN users u ON u.id = r.owner_id WHERE r.id = ?', [$id])->fetch() ?: null;
 }
 
 function ring_leaders(int $ringId): array
@@ -257,7 +295,7 @@ function ring_leaders(int $ringId): array
 
 function is_owner(array $ring, ?array $user): bool
 {
-    return $user !== null && (int)$ring['owner_id'] === (int)$user['id'];
+    return $user !== null && $ring['owner_id'] !== null && (int)$ring['owner_id'] === (int)$user['id'];
 }
 
 /** Administratorer (users.is_admin) kan styre alle ringer for å rydde opp, uten å stå som eier. */
