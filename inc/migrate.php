@@ -34,13 +34,37 @@ function migrate(PDO $pdo): void
             if ($version <= $current) {
                 continue;
             }
-            foreach (sql_statements((string)file_get_contents($file)) as $sql) {
-                $pdo->exec($sql);
+            try {
+                foreach (sql_statements((string)file_get_contents($file)) as $sql) {
+                    migrate_exec($pdo, $sql);
+                }
+            } catch (PDOException $e) {
+                // En feilet oppdatering skal ikke ta ned hele siden. Den prøves igjen ved neste besøk,
+                // og sider som trenger de nye kolonnene, må tåle at de mangler.
+                error_log('RingQSO: databaseoppdatering ' . basename($file) . ' feilet: ' . $e->getMessage());
+                $GLOBALS['MIGRATE_ERROR'] = basename($file) . ': ' . $e->getMessage();
+                break;
             }
             $pdo->prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, UTC_TIMESTAMP())')->execute([$version]);
         }
     } finally {
         $pdo->query("SELECT RELEASE_LOCK('ringqso_migrate')");
+    }
+}
+
+/**
+ * Kjører én setning. Finnes kolonnen, indeksen eller tabellen allerede (for eksempel etter en oppdatering
+ * som stoppet halvveis, eller lagt inn for hånd), regnes setningen som gjort.
+ */
+function migrate_exec(PDO $pdo, string $sql): void
+{
+    try {
+        $pdo->exec($sql);
+    } catch (PDOException $e) {
+        $code = (int)($e->errorInfo[1] ?? 0);
+        if (!in_array($code, [1050, 1060, 1061], true)) { // tabell, kolonne eller indeks finnes fra før
+            throw $e;
+        }
     }
 }
 
