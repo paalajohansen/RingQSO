@@ -68,6 +68,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = $e->getMessage();
             }
         }
+    } elseif (isset($_POST['slett_bruker'])) {
+        // Bekreftes to ganger i nettleseren før skjemaet sendes. Ringer, deltakerlister og rapporter beholdes.
+        if (($_POST['bekreft'] ?? '') !== 'SLETT') {
+            $errors[] = 'Brukeren ble ikke slettet.';
+        } else {
+            try {
+                delete_user((int)$u['id'], $u['callsign']);
+                $_SESSION = [];
+                session_regenerate_id(true);
+                flash('Brukeren ' . $u['callsign'] . ' er slettet. Ringer og logger er beholdt.');
+                redirect('index.php');
+            } catch (RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
     } elseif (isset($_POST['qrz_fjern'])) {
         q('UPDATE users SET qrz_user = NULL, qrz_pass_enc = NULL, qrz_session = NULL WHERE id = ?', [$u['id']]);
         unset($_SESSION['qrz_cache']);
@@ -142,5 +157,26 @@ page_head('Min side', 'min_side');
     </form>
     <?php endif; ?>
   </section>
+
+  <section class="panel form-panel">
+    <div class="panel-head"><h2>Slett bruker</h2></div>
+    <form method="post" class="stack pad" id="slett-bruker">
+      <?= csrf_field() ?>
+      <p class="hint">Sletter brukeren <?= h($u['callsign']) ?> med navn, e-post, passord og QRZ.com-innlogging. Ringer, deltakerlister, rapporter og logger blir liggende. Ringer du har laget, kan fortsatt ledes av <?= h($u['callsign']) ?> og de godkjente ringlederne hvis du registrerer deg på nytt. Sletting kan ikke angres.</p>
+      <input type="hidden" name="bekreft" value="">
+      <div class="row"><button type="submit" name="slett_bruker" value="1" class="danger solid">Slett brukeren min</button></div>
+    </form>
+  </section>
+  <script>
+    document.getElementById('slett-bruker').addEventListener('submit', function (e) {
+      var cs = <?= json_encode($u['callsign']) ?>;
+      if (!confirm('Vil du slette brukeren ' + cs + '? Ringer og logger beholdes, men selve brukeren forsvinner.')
+          || !confirm('Er du helt sikker? Brukeren ' + cs + ' slettes for godt, og det kan ikke angres.')) {
+        e.preventDefault();
+        return;
+      }
+      this.elements.bekreft.value = 'SLETT';
+    });
+  </script>
 <?php
 page_foot();

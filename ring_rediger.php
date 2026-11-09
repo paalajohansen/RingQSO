@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach (preg_split('/[\s,;]+/', strtoupper($f['leaders']), -1, PREG_SPLIT_NO_EMPTY) as $cs) {
             if (!valid_callsign($cs)) {
                 $errors[] = "«$cs» ser ikke ut som et kallesignal.";
-            } elseif ($cs !== ($ring['owner_callsign'] ?? $u['callsign'])) {
+            } elseif ($cs !== ($ring ? $ring['owner_callsign'] : $u['callsign'])) {
                 $leaders[$cs] = true;
             }
         }
@@ -155,15 +155,15 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       </div>
       <label>Notat<textarea name="notes" maxlength="500" rows="3" placeholder="Kort beskrivelse av ringen"><?= h($f['notes']) ?></textarea></label>
       <?php if ($asAdmin): ?>
-        <p class="hint">Ringen eies av <?= h($ring['owner_callsign']) ?>. Du endrer den som administrator, og eieren blir den samme.</p>
+        <p class="hint"><?= $ring['owner_callsign'] !== null ? 'Ringen eies av ' . h($ring['owner_callsign']) . '. Du endrer den som administrator, og eieren blir den samme.' : 'Ringen har ingen eier, fordi brukeren som laget den er slettet. Du endrer den som administrator.' ?></p>
       <?php endif; ?>
       <?php if ($owner): ?>
         <label>Godkjente ringledere
           <textarea name="leaders" rows="3" placeholder="LA1ABC, LB2CD"><?= h($f['leaders']) ?></textarea>
-          <span class="hint">Kallesignaler som kan lede ringen når de logger inn. Skill med komma eller linjeskift. <?= $asAdmin ? 'Eieren, ' . h($ring['owner_callsign']) . ', er alltid ringleder.' : 'Du er alltid ringleder selv.' ?></span>
+          <span class="hint">Kallesignaler som kan lede ringen når de logger inn. Skill med komma eller linjeskift. <?= $asAdmin ? ($ring['owner_callsign'] !== null ? 'Eieren, ' . h($ring['owner_callsign']) . ', er alltid ringleder.' : '') : 'Du er alltid ringleder selv.' ?></span>
         </label>
       <?php else: ?>
-        <p class="hint">Ringen eies av <?= h($ring['owner_callsign']) ?>, som bestemmer hvem som er godkjente ringledere.</p>
+        <p class="hint"><?= $ring['owner_callsign'] !== null ? 'Ringen eies av ' . h($ring['owner_callsign']) . ', som bestemmer hvem som er godkjente ringledere.' : 'Ringen har ingen eier lenger. En administrator bestemmer hvem som er godkjente ringledere.' ?></p>
       <?php endif; ?>
       <div class="row">
         <button type="submit"><?= $ring ? 'Lagre' : 'Opprett ring' ?></button>
