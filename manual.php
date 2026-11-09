@@ -237,7 +237,7 @@ page_head('Brukermanual', 'manual');
         <li><b>Start ringen</b> når dere går i gang. Glemmer du det, starter ringen av seg selv første gang du trykker <b>Prater</b> på en deltaker.</li>
         <li><b>Legg til</b> deltakere etter hvert som de sjekker inn: skriv kallesignal, og gjerne navn og QTH, og trykk Legg til (eller Enter). Et kallesignal kan bare stå én gang på listen. Sjekker noen bare inn og ut med en gang, trykker du <b>Inn/ut</b> i stedet: stasjonen legges til som vanlig, men markeres QRT med det samme, slik at Neste hopper over den.</li>
         <li>Gi ordet med <b>Prater</b> på raden til den som skal snakke, eller trykk <b>Neste</b> for å gå til neste på listen. Etter den siste begynner Neste på toppen igjen.</li>
-        <li><b>Avslutt ringen</b> når dere er ferdige. Da vises bare kallesignalene, og deltakerne kan laste ned loggen sin.</li>
+        <li><b>Avslutt ringen</b> når dere er ferdige. Da kan deltakerne laste ned loggen sin. Glemmer du det, avsluttes ringen automatisk 5 timer etter at den ble startet.</li>
       </ol>
       <p>Andre knapper i panelet og på hver rad:</p>
       <dl class="terms">
@@ -247,7 +247,7 @@ page_head('Brukermanual', 'manual');
         <dt>Navn/QTH</dt><dd>Står til høyre for QRT. Lar deg rette navn og QTH på deltakeren, for eksempel hvis det som ble hentet fra QRZ.com eller Nkom-lista ikke stemmer, eller hvis noen vil bruke et annet navn eller sender fra et annet sted underveis. Trykk <b>Lagre</b> (eller Enter), eller <b>Avbryt</b> (eller Esc). Endringen følger med i den avsluttede ringen, i rapportene og i ADIF-loggen. Knappen finnes også etter at ringen er avsluttet.</dd>
         <dt>↑ ↓</dt><dd>Flytter deltakeren opp eller ned i rekkefølgen.</dd>
         <dt>✕</dt><dd>Fjerner deltakeren fra listen.</dd>
-        <dt>Åpne igjen</dt><dd>Åpner en avsluttet ring igjen, hvis du avsluttet for tidlig.</dd>
+        <dt>Åpne igjen</dt><dd>Åpner en avsluttet ring igjen, hvis du avsluttet for tidlig eller den ble avsluttet automatisk. De 5 timene regnes da fra du åpnet den igjen.</dd>
         <dt>Endre</dt><dd>Går til innstillingene for ringen.</dd>
       </dl>
       <p>Som ringleder kan du også skrive dine egne rapporter i listen, akkurat som en vanlig deltaker, og laste ned din egen logg etterpå.</p>
