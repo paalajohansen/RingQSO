@@ -33,6 +33,14 @@ function fmt_avg(float $x): string
     return number_format($x, 1, ',', '');
 }
 
+// Kallesignalet som lenke til QRZ.com-siden i ny fane.
+function qrz_link(string $callsign): string
+{
+    $base = base_callsign($callsign);
+    return '<a class="qrz" href="https://www.qrz.com/db/' . rawurlencode($base) . '" target="_blank" rel="noopener" title="Åpne '
+        . h($base) . ' på QRZ.com"><b>' . h($callsign) . '</b></a>';
+}
+
 function top_list(array $rows, string $empty): void
 {
     if (!$rows) {
@@ -41,7 +49,7 @@ function top_list(array $rows, string $empty): void
     }
     echo '<ol class="top3">';
     foreach ($rows as $r) {
-        echo '<li class="place-' . $r['rank'] . '"><span class="rank">' . $r['rank'] . '</span><b>' . h($r['callsign']) . '</b><span class="meta">'
+        echo '<li class="place-' . $r['rank'] . '"><span class="rank">' . $r['rank'] . '</span>' . qrz_link($r['callsign']) . '<span class="meta">'
             . $r['n'] . ($r['n'] === 1 ? ' gang' : ' ganger') . '</span></li>';
     }
     echo '</ol>';
