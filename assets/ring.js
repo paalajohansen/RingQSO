@@ -15,6 +15,9 @@
 
   // Selve kallesignalet uten prefiks og suffiks, som base_callsign() i PHP.
   const baseCall = (cs) => String(cs || '').replace(/\s+/g, '').toUpperCase().split('/').sort((a, b) => b.length - a.length)[0];
+  // Kallesignalet som lenke til QRZ.com-siden i ny fane (uten prefiks og suffiks, f.eks. /P).
+  const qrzLink = (cs) => el('a', { class: 'qrz', href: 'https://www.qrz.com/db/' + encodeURIComponent(baseCall(cs)),
+    target: '_blank', rel: 'noopener', title: 'Åpne ' + baseCall(cs) + ' på QRZ.com' }, el('b', {}, cs));
   function ownCall() {
     return R.me || '';
   }
@@ -130,7 +133,7 @@
         const r = reports[p.id] || {};
         const cell = (v) => el('td', { class: 'rst-txt' }, v || '–');
         tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
-          editing === p.id ? editCell(p) : el('th', {}, el('b', {}, p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
+          editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
           showReports ? (self ? el('td', {}) : cell(r.sent)) : null,
           showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null,
           s.leader ? el('td', { class: 'act' }, editButton(p)) : null));
@@ -147,7 +150,7 @@
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
       const self = me !== '' && baseCall(p.callsign) === me;
-      const who = editing === p.id ? editCell(p) : el('th', {}, el('b', {}, p.callsign), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
+      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport eller notat for seg selv.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
