@@ -1,5 +1,6 @@
 <?php
-// Statistikk per ring: innsjekkinger per år og måned, flest ganger med, og største, minste og gjennomsnittlige ring.
+// Statistikk for alle ringer samlet (totaltall og mest aktive) og per ring: innsjekkinger per år og måned,
+// flest ganger med, og største, minste og gjennomsnittlige ring.
 // Bygger bare på deltakerlistene (kallesignaler). Rapportene er private og brukes ikke.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
@@ -7,7 +8,7 @@ require __DIR__ . '/inc/layout.php';
 $today = today_local();
 $thisYear = (int)substr($today, 0, 4);
 
-/** Plassering med delt plass: alle som har like mange ganger som nr. 3, kommer med (inntil 10). */
+/** Plassering med delt plass: alle som har like mange ganger som siste plass, kommer med (inntil 10). */
 function top_callsigns(array $counts, int $places = 3): array
 {
     uksort($counts, fn($a, $b) => [$counts[$b], $a] <=> [$counts[$a], $b]);
@@ -41,7 +42,7 @@ function qrz_link(string $callsign): string
         . h($base) . ' på QRZ.com"><b>' . h($callsign) . '</b></a>';
 }
 
-function top_list(array $rows, string $empty): void
+function top_list(array $rows, string $empty, string $one = 'gang', string $many = 'ganger'): void
 {
     if (!$rows) {
         echo '<p class="empty pad">' . h($empty) . '</p>';
@@ -50,7 +51,7 @@ function top_list(array $rows, string $empty): void
     echo '<ol class="top3">';
     foreach ($rows as $r) {
         echo '<li class="place-' . $r['rank'] . '"><span class="rank">' . $r['rank'] . '</span>' . qrz_link($r['callsign']) . '<span class="meta">'
-            . $r['n'] . ($r['n'] === 1 ? ' gang' : ' ganger') . '</span></li>';
+            . $r['n'] . ' ' . ($r['n'] === 1 ? $one : $many) . '</span></li>';
     }
     echo '</ol>';
 }
@@ -73,15 +74,100 @@ if (!$ring) {
                HAVING checkins > 0 OR r.weekdays <> 0 OR (r.one_day = 1 AND r.valid_from >= ?)
                ORDER BY checkins_year DESC, checkins DESC, r.name', [$thisYear, $thisYear, $today, $today])->fetchAll();
 
+    // Totaltall for alle ringer. En innsjekking er én QSO; /P, /M o.l. regnes som samme kallesignal.
+    $sess = [];
+    foreach (q('SELECT s.id, s.ring_id, s.date, p.callsign FROM ring_sessions s JOIN participants p ON p.session_id = s.id
+                WHERE s.date <= ?', [$today]) as $row) {
+        $sess[$row['id']] ??= ['ring' => (int)$row['ring_id'], 'date' => $row['date'], 'calls' => []];
+        $sess[$row['id']]['calls'][base_callsign($row['callsign'])] = true;
+    }
+    $ringNames = array_column($rows, 'name', 'id');
+    $tot = ['checkins' => 0, 'held' => count($sess), 'calls' => [], 'rings' => [], 'max' => null,
+            'year_checkins' => 0, 'year_held' => 0, 'year_calls' => [], 'days' => array_fill(0, 7, 0)];
+    $callRings = [];
+    foreach ($sess as $sid => $S) {
+        $n = count($S['calls']);
+        $inYear = (int)substr($S['date'], 0, 4) === $thisYear;
+        $tot['checkins'] += $n;
+        $tot['rings'][$S['ring']] = true;
+        $tot['days'][(int)(new DateTimeImmutable($S['date']))->format('N') - 1] += $n;
+        if ($tot['max'] === null || $n > $tot['max']['n']) {
+            $tot['max'] = ['n' => $n, 'ring' => $S['ring'], 'date' => $S['date']];
+        }
+        if ($inYear) {
+            $tot['year_checkins'] += $n;
+            $tot['year_held']++;
+        }
+        foreach ($S['calls'] as $cs => $_) {
+            $tot['calls'][$cs] = ($tot['calls'][$cs] ?? 0) + 1;
+            $callRings[$cs][$S['ring']] = true;
+            if ($inYear) {
+                $tot['year_calls'][$cs] = ($tot['year_calls'][$cs] ?? 0) + 1;
+            }
+        }
+    }
+    $busyDay = $tot['checkins'] ? array_search(max($tot['days']), $tot['days'], true) : null;
+
     page_head('Statistikk', 'statistikk');
     ?>
   <section class="place">
     <h2>Statistikk</h2>
-    <span class="meta">Innsjekkinger per ring. Velg en ring for å se mer.</span>
+    <span class="meta">Alle ringer samlet og innsjekkinger per ring. Velg en ring for å se mer.</span>
   </section>
   <?php if (!$rows): ?>
     <p class="empty">Ingen ringer ennå.</p>
   <?php else: ?>
+  <?php if ($sess): ?>
+  <section class="tiles">
+    <div class="tile hero">
+      <span class="lbl">QSO-er totalt</span>
+      <span class="num"><?= $tot['checkins'] ?></span>
+      <span class="sub"><?= $tot['year_checkins'] ?> i <?= $thisYear ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Ringer holdt</span>
+      <span class="num"><?= $tot['held'] ?></span>
+      <span class="sub"><?= $tot['year_held'] ?> i <?= $thisYear ?> · snitt <?= fmt_avg($tot['checkins'] / $tot['held']) ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Ulike ringer</span>
+      <span class="num"><?= count($tot['rings']) ?></span>
+      <span class="sub">med innsjekkinger</span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Ulike kallesignal</span>
+      <span class="num"><?= count($tot['calls']) ?></span>
+      <span class="sub"><?= count($tot['year_calls']) ?> i <?= $thisYear ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Rekord</span>
+      <span class="num"><?= $tot['max']['n'] ?></span>
+      <span class="sub"><a href="ring.php?id=<?= $tot['max']['ring'] ?>&amp;dato=<?= h($tot['max']['date']) ?>"><?= h($ringNames[$tot['max']['ring']] ?? 'Ring') ?></a>, <?= h(format_day(new DateTimeImmutable($tot['max']['date']))) ?> <?= substr($tot['max']['date'], 0, 4) ?></span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Travleste ukedag</span>
+      <span class="num"><?= h(ucfirst(WEEKDAYS[$busyDay])) ?></span>
+      <span class="sub"><?= $tot['days'][$busyDay] ?> QSO-er</span>
+    </div>
+  </section>
+
+  <div class="stat-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>Mest aktive totalt</h2></div>
+      <?php top_list(top_callsigns($tot['calls'], 5), ''); ?>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Mest aktive <?= $thisYear ?></h2></div>
+      <?php top_list(top_callsigns($tot['year_calls'], 5), 'Ingen innsjekkinger i ' . $thisYear . '.'); ?>
+    </section>
+    <?php if (count($tot['rings']) > 1): ?>
+    <section class="panel">
+      <div class="panel-head"><h2>Med i flest ulike ringer</h2></div>
+      <?php top_list(top_callsigns(array_map('count', $callRings), 5), '', 'ring', 'ringer'); ?>
+    </section>
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
   <section class="panel">
     <div class="scroll">
       <table class="plist series">

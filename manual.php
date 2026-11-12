@@ -182,7 +182,7 @@ page_head('Brukermanual', 'manual');
   <section class="panel" id="statistikk">
     <div class="panel-head"><h2>Statistikk</h2></div>
     <div class="pad prose">
-      <p><b>Statistikk</b> i menyen viser alle ringene med antall ringer og innsjekkinger i år og totalt. Trykk på en ring for å se mer: innsjekkinger og antall ringer i år og i fjor, ulike kallesignaler, flest, færrest og gjennomsnittlig antall deltakere, de tre som har vært med flest ganger, innsjekkinger per måned og en tabell år for år. Trykk på et år for å se det året.</p>
+      <p><b>Statistikk</b> i menyen viser først totaltall for alle ringene samlet: QSO-er (innsjekkinger), ringer holdt med snitt per ring, ulike ringer, ulike kallesignaler, rekorden for flest deltakere og travleste ukedag. Under står de fem mest aktive kallesignalene totalt og i år, og de som har vært med i flest ulike ringer. Står flere likt, deler de plassen. Så følger alle ringene med antall ringer og innsjekkinger i år og totalt. Trykk på en ring for å se mer: innsjekkinger og antall ringer i år og i fjor, ulike kallesignaler, flest, færrest og gjennomsnittlig antall deltakere, de tre som har vært med flest ganger, innsjekkinger per måned og en tabell år for år. Trykk på et år for å se det året.</p>
       <p>Statistikken er åpen for alle og bygger bare på deltakerlistene, aldri på rapportene. LA1ABC/P og LA1ABC regnes som samme kallesignal.</p>
     </div>
   </section>
