@@ -46,7 +46,7 @@ page_head($ring['name']);
   </section>
 
   <?php if ($leader): ?>
-  <form class="add message-form when-open" id="messageForm" autocomplete="off">
+  <form class="add message-form when-open" id="messageForm" method="post" autocomplete="off">
     <input type="text" name="message" maxlength="200" value="<?= h((string)($occ['message'] ?? '')) ?>" placeholder="Beskjed til alle som ser ringen, f.eks. «Ringen flyttes til 3,650»" aria-label="Beskjed fra ringleder">
     <button type="submit">Vis beskjed</button>
     <button type="button" class="ghost" id="messageClear">Fjern</button>
