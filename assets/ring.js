@@ -83,6 +83,8 @@
       buildTable(s, open);
     }
 
+    showMessage(s.message || '', open);
+
     // Hvem prater nå
     const cur = s.participants.find((p) => p.id === s.current);
     $('speaking').hidden = !(open && cur);
@@ -112,6 +114,29 @@
     // Avsluttet ring endrer seg ikke, så vi slutter å spørre.
     if (!open) stop(); else if (!timer) startPolling();
     if (prevStatus && prevStatus !== s.status && !open) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Beskjed fra ringlederen til alle som ser ringen. Bare mens ringen ikke er avsluttet.
+  const msgForm = $('messageForm');
+  function showMessage(text, open) {
+    $('ringMessage').hidden = !(open && text);
+    $('ringMessageText').textContent = text;
+    // Ringlederens felt følger med (en annen ringleder kan ha endret), men ikke mens man skriver i det.
+    if (msgForm) {
+      const inp = msgForm.message;
+      if (inp !== document.activeElement && !inp.dataset.dirty) inp.value = text;
+    }
+  }
+  function sendMessage(text) {
+    leaderError('');
+    api('message', { message: text })
+      .then((s) => { delete msgForm.message.dataset.dirty; msgForm.message.value = s.message || ''; render(s); })
+      .catch((err) => leaderError(err.message));
+  }
+  if (msgForm) {
+    msgForm.message.addEventListener('input', () => { msgForm.message.dataset.dirty = '1'; });
+    msgForm.addEventListener('submit', (e) => { e.preventDefault(); sendMessage(msgForm.message.value); });
+    $('messageClear').addEventListener('click', () => sendMessage(''));
   }
 
   function buildTable(s, open) {

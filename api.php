@@ -55,7 +55,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q("UPDATE ring_sessions SET status = 'aktiv', started_at = COALESCE(started_at, ?), ended_at = NULL WHERE id = ?", [now_utc(), $sid]);
             break;
         case 'end':
-            q("UPDATE ring_sessions SET status = 'avsluttet', ended_at = ?, current_participant_id = NULL WHERE id = ?", [now_utc(), $sid]);
+            // Beskjeden fra ringlederen gjelder bare mens ringen går, så den tømmes.
+            q("UPDATE ring_sessions SET status = 'avsluttet', ended_at = ?, current_participant_id = NULL, message = NULL WHERE id = ?", [now_utc(), $sid]);
             break;
         case 'reopen':
             // Starttiden flyttes til nå, ellers blir en ring som ble avsluttet automatisk etter 5 timer, avsluttet igjen med en gang.
@@ -146,6 +147,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pid,
             ]);
             break;
+        case 'message':
+            // Beskjed fra ringlederen til alle som ser ringen, f.eks. at ringen flyttes til en annen frekvens.
+            // Tom tekst fjerner beskjeden.
+            if ($ended) fail('Ringen er avsluttet.');
+            $msg = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($_POST['message'] ?? ''))), 0, 200);
+            q('UPDATE ring_sessions SET message = ? WHERE id = ?', [$msg === '' ? null : $msg, $sid]);
+            break;
         case 'silence':
             q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ?', [$sid]);
             break;
@@ -205,6 +213,8 @@ $state = [
     'leader' => $leader,
     'current' => $occ['current_participant_id'] !== null ? (int)$occ['current_participant_id'] : null,
     'viewers' => $viewers,
+    // Beskjeden vises bare mens ringen ikke er avsluttet.
+    'message' => $ended ? '' : (string)($occ['message'] ?? ''),
 ];
 
 if ($ended) {

@@ -106,6 +106,7 @@ page_head('Brukermanual', 'manual');
     <div class="panel-head"><h2>Ringsiden</h2></div>
     <div class="pad prose">
       <p>Øverst står frekvens, modus, dag og klokkeslett, hvilke dager ringen holdes fast, hvem som er ringledere, og en lenke til statistikken for ringen. Ringlederens notat om ringen står under.</p>
+      <p>Har ringlederen en beskjed til alle, for eksempel at ringen flyttes til en annen frekvens, står den i et oransje felt under <b>Beskjed fra ringleder</b>, rett under ringinformasjonen. Beskjeden oppdateres av seg selv og forsvinner når ringen avsluttes.</p>
       <p>Merket ved navnet viser status (Planlagt, Pågår eller Avsluttet) og hvor mange som har akkurat denne ringsiden åpen. Telleren lagrer ingenting om hvem du er.</p>
       <p>Når ringen pågår, vises kallesignalet, navnet og QTH-en til den som har ordet i et eget felt under <b>Prater nå</b>, og raden er markert i deltakerlisten. Siden oppdaterer seg selv, så du kan la den stå åpen ved riggen.</p>
       <p>Deltakere som har gått QRT, er streket over og merket QRT.</p>
@@ -246,6 +247,7 @@ page_head('Brukermanual', 'manual');
       </ol>
       <p>Andre knapper i panelet og på hver rad:</p>
       <dl class="terms">
+        <dt>Beskjed</dt><dd>Feltet under ringinformasjonen øverst. Skriv en kort beskjed (høyst 200 tegn), for eksempel «Ringen flyttes til 3,655 på grunn av QRM», og trykk <b>Vis beskjed</b> (eller Enter). Alle som har ringsiden åpen, ser den i løpet av noen sekunder. Skriv en ny tekst for å endre den, og trykk <b>Fjern</b> for å ta den bort. Beskjeden fjernes av seg selv når ringen avsluttes. Bare ringledere og administrator kan skrive beskjed.</dd>
         <dt>Ingen prater</dt><dd>Fjerner «Prater nå», for eksempel i en pause.</dd>
         <dt>Inn/ut</dt><dd>Står til høyre for Legg til. Legger til stasjonen og markerer den QRT med en gang, for dem som bare melder seg inn og ut. <b>Tilbake</b> på raden tar den med i ringen likevel.</dd>
         <dt>QRT</dt><dd>Stasjonen har gått av lufta. Den streges over, Neste hopper over den, og den kan ikke få ordet. <b>Tilbake</b> tar den med igjen.</dd>

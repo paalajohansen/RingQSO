@@ -40,6 +40,20 @@ page_head($ring['name']);
     <?php if ($ring['notes'] !== '' && $occ['status'] !== 'avsluttet'): ?><p class="ring-notes"><?= nl2br(h($ring['notes'])) ?></p><?php endif; ?>
   </section>
 
+  <section class="ring-message when-open" id="ringMessage"<?= ($occ['message'] ?? '') === '' ? ' hidden' : '' ?> aria-live="polite">
+    <span class="lbl">Beskjed fra ringleder</span>
+    <p id="ringMessageText"><?= h((string)($occ['message'] ?? '')) ?></p>
+  </section>
+
+  <?php if ($leader): ?>
+  <form class="add message-form when-open" id="messageForm" autocomplete="off">
+    <input type="text" name="message" maxlength="200" value="<?= h((string)($occ['message'] ?? '')) ?>" placeholder="Beskjed til alle som ser ringen, f.eks. «Ringen flyttes til 3,650»" aria-label="Beskjed fra ringleder">
+    <button type="submit">Vis beskjed</button>
+    <button type="button" class="ghost" id="messageClear">Fjern</button>
+    <span class="hint">Vises for alle under ringinformasjonen til du fjerner den eller avslutter ringen.</span>
+  </form>
+  <?php endif; ?>
+
   <section class="now-speaking" id="speaking" hidden aria-live="polite">
     <span class="lbl">Prater nå</span>
     <span class="best" id="speakingCall"></span>

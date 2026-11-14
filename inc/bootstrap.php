@@ -51,7 +51,7 @@ function end_forgotten_sessions(PDO $pdo): void
     if ($hours <= 0) {
         return;
     }
-    $pdo->prepare("UPDATE ring_sessions SET status = 'avsluttet', current_participant_id = NULL,
+    $pdo->prepare("UPDATE ring_sessions SET status = 'avsluttet', current_participant_id = NULL, message = NULL,
                      ended_at = DATE_ADD(started_at, INTERVAL ? HOUR)
                    WHERE status = 'aktiv' AND started_at IS NOT NULL AND started_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? HOUR)")
         ->execute([$hours, $hours]);
@@ -433,7 +433,7 @@ function occurrence(array $ring, string $ymd): ?array
     }
     if (scheduled_on($ring, $ymd)) {
         return ['id' => null, 'ring_id' => $ring['id'], 'date' => $ymd, 'start_time' => $ring['start_time'],
-            'status' => 'planlagt', 'current_participant_id' => null];
+            'status' => 'planlagt', 'current_participant_id' => null, 'message' => null];
     }
     return null;
 }
