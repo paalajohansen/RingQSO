@@ -137,6 +137,10 @@ table.month td.sel a i { color: var(--on-teal); }
 .facts .big { font-family: var(--f-mono); font-size: 1.05rem; }
 .facts .sub { font-family: var(--f-mono); font-size: 0.9rem; }
 .ring-notes { margin: 0; max-width: 72ch; color: var(--muted); }
+.ring-message { display: grid; gap: 4px; padding: 10px 16px; border: 1px solid var(--accent); border-left-width: 4px; background: var(--surface); border-radius: 0 10px 10px 0; }
+.ring-message .lbl { color: var(--accent); font-weight: 600; }
+.ring-message p { margin: 0; font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+form.message-form input[type="text"] { flex: 1 1 280px; }
 .now-speaking { display: grid; gap: 2px; padding: 10px 16px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; }
 .now-speaking .lbl { color: var(--accent); font-weight: 600; }
 .now-speaking .best { font-family: var(--f-display); font-size: 2.2rem; font-weight: 700; line-height: 1; }
