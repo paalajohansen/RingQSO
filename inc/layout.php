@@ -21,7 +21,7 @@ function page_head(string $title, string $active = ''): void
 <title><?= h($title) ?> · RingQSO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="<?= h(asset('assets/style.css')) ?>">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -63,6 +63,16 @@ function page_head(string $title, string $active = ''): void
     }
 }
 
+/**
+ * Adresse til en fil i assets/ med endringstidspunktet som versjon, så nettleseren henter ny fil etter en opplasting
+ * i stedet for å bruke en gammel kopi fra hurtigminnet.
+ */
+function asset(string $path): string
+{
+    $mtime = @filemtime(__DIR__ . '/../' . $path);
+    return $mtime ? $path . '?v=' . $mtime : $path;
+}
+
 function page_foot(array $scripts = []): void
 {
     ?>
@@ -71,9 +81,9 @@ function page_foot(array $scripts = []): void
     <span class="slogan">Radio er gøy, gøyalt og festlig.</span>
   </footer>
 </div>
-<script src="assets/topp.js"></script>
+<script src="<?= h(asset('assets/topp.js')) ?>"></script>
 <?php foreach ($scripts as $s): ?>
-<script src="<?= h($s) ?>"></script>
+<script src="<?= h(asset($s)) ?>"></script>
 <?php endforeach; ?>
 </body>
 </html>
