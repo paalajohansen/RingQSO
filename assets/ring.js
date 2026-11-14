@@ -122,21 +122,23 @@
       // Avsluttet ring: innloggede ser rapportene de skrev, men kan ikke endre dem.
       const showReports = Boolean(R.me);
       const reports = s.reports || {};
-      if (showReports || s.leader) {
+      // Ringlederen kan rette navn og QTH på alle, en innlogget deltaker på seg selv.
+      const actCol = s.leader || s.participants.some((p) => isSelf(p, me));
+      if (showReports || actCol) {
         table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
           showReports ? el('th', {}, 'Sendt') : null, showReports ? el('th', {}, 'Mottatt') : null,
-          s.leader ? el('th', { class: 'act' }, '') : null)));
+          actCol ? el('th', { class: 'act' }, '') : null)));
       }
       const tb = el('tbody');
       s.participants.forEach((p, i) => {
-        const self = me !== '' && baseCall(p.callsign) === me;
+        const self = isSelf(p, me);
         const r = reports[p.id] || {};
         const cell = (v) => el('td', { class: 'rst-txt' }, v || '–');
         tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
           editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
           showReports ? (self ? el('td', {}) : cell(r.sent)) : null,
           showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null,
-          s.leader ? el('td', { class: 'act' }, editButton(p)) : null));
+          actCol ? el('td', { class: 'act' }, (s.leader || self) ? editButton(p) : null) : null));
       });
       table.append(tb);
       return;
@@ -145,11 +147,13 @@
     const canReport = Boolean(R.me);
     const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
       canReport ? el('th', {}, 'Sendt') : null, canReport ? el('th', {}, 'Mottatt') : null, el('th', {}, 'Notat'));
-    if (s.leader) head.append(el('th', { class: 'act' }, ''));
+    // Ringlederen styrer alle rader. En innlogget deltaker får QRT og Navn/QTH på sin egen rad.
+    const actCol = s.leader || s.participants.some((p) => isSelf(p, me));
+    if (actCol) head.append(el('th', { class: 'act' }, ''));
     table.append(el('thead', {}, head));
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
-      const self = me !== '' && baseCall(p.callsign) === me;
+      const self = isSelf(p, me);
       const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport eller notat for seg selv.
@@ -160,16 +164,26 @@
       if (s.leader) {
         tr.append(el('td', { class: 'act' },
           p.qrt ? null : el('button', { type: 'button', class: 'mini', 'data-act': 'speak', 'data-pid': p.id, title: 'Sett som den som prater nå' }, 'Prater'),
-          el('button', { type: 'button', class: 'mini ghost', 'data-act': 'qrt', 'data-pid': p.id,
-            title: p.qrt ? 'Ta med ' + p.callsign + ' i ringen igjen' : p.callsign + ' går QRT og blir hoppet over videre' }, p.qrt ? 'Tilbake' : 'QRT'),
+          qrtButton(p),
           editButton(p),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'up', 'data-pid': p.id, title: 'Flytt opp', ariaLabel: 'Flytt opp' }, '↑'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'down', 'data-pid': p.id, title: 'Flytt ned', ariaLabel: 'Flytt ned' }, '↓'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'remove', 'data-pid': p.id, title: 'Fjern fra listen', ariaLabel: 'Fjern ' + p.callsign }, '✕')));
+      } else if (actCol) {
+        tr.append(self ? el('td', { class: 'act' }, qrtButton(p), editButton(p)) : el('td', { class: 'act' }));
       }
       tb.append(tr);
     });
     table.append(tb);
+  }
+
+  function isSelf(p, me) {
+    return me !== '' && baseCall(p.callsign) === me;
+  }
+
+  function qrtButton(p) {
+    return el('button', { type: 'button', class: 'mini ghost', 'data-act': 'qrt', 'data-pid': p.id,
+      title: p.qrt ? 'Ta med ' + p.callsign + ' i ringen igjen' : p.callsign + ' går QRT og blir hoppet over videre' }, p.qrt ? 'Tilbake' : 'QRT');
   }
 
   function editButton(p) {
