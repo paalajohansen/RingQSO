@@ -44,9 +44,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         out(['ok' => true]);
     }
 
-    // En innlogget deltaker kan selv gå QRT (og tilbake) og rette navn/QTH på sin egen rad, men ikke på andres.
+    // En innlogget deltaker kan selv gå QRT (og tilbake), rette navn/QTH og slå på ropert på sin egen rad, men ikke på andres.
     $self = $user && $participant && base_callsign($participant['callsign']) === base_callsign($user['callsign']);
-    if (!$leader && !($self && in_array($action, ['qrt', 'edit'], true))) fail('Bare ringledere kan gjøre dette.', 403);
+    if (!$leader && !($self && in_array($action, ['qrt', 'edit', 'hand'], true))) fail('Bare ringledere kan gjøre dette.', 403);
     $occ = ensure_session($ring, $occ);
     $sid = (int)$occ['id'];
 
@@ -116,10 +116,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($ended) fail('Ringen er avsluttet.');
             if (!$participant) fail('Fant ikke deltakeren.', 404);
             if ($participant['qrt_at'] === null) {
-                q('UPDATE participants SET qrt_at = ? WHERE id = ?', [now_utc(), $pid]);
+                q('UPDATE participants SET qrt_at = ?, hand_at = NULL WHERE id = ?', [now_utc(), $pid]);
                 q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ? AND current_participant_id = ?', [$sid, $pid]);
             } else {
                 q('UPDATE participants SET qrt_at = NULL WHERE id = ?', [$pid]);
+            }
+            break;
+        case 'hand':
+            // Ropert: deltakeren ber om ordet på sin egen rad og kan angre selv. Ringlederen kan bare slå den av,
+            // for andre kan ikke be om ordet på vegne av en deltaker.
+            if ($ended) fail('Ringen er avsluttet.');
+            if (!$participant) fail('Fant ikke deltakeren.', 404);
+            if ($participant['hand_at'] !== null) {
+                q('UPDATE participants SET hand_at = NULL WHERE id = ?', [$pid]);
+            } elseif (!$self) {
+                break; // allerede av
+            } elseif ($participant['qrt_at'] !== null) {
+                fail('Du er QRT. Trykk Tilbake først.');
+            } else {
+                q('UPDATE participants SET hand_at = ? WHERE id = ?', [now_utc(), $pid]);
             }
             break;
         case 'edit':
@@ -155,7 +170,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 function set_speaker(int $sessionId, int $pid): void
 {
     q('UPDATE ring_sessions SET current_participant_id = ? WHERE id = ?', [$pid, $sessionId]);
-    q('UPDATE participants SET spoke_at = COALESCE(spoke_at, ?) WHERE id = ?', [now_utc(), $pid]);
+    // Den som får ordet, trenger ikke ropert lenger.
+    q('UPDATE participants SET spoke_at = COALESCE(spoke_at, ?), hand_at = NULL WHERE id = ?', [now_utc(), $pid]);
 }
 
 // ---------- Seere ----------
@@ -181,7 +197,7 @@ if ($action === 'seere') {
 // ---------- Status ----------
 $ended = $occ['status'] === 'avsluttet';
 $sid = (int)($occ['id'] ?? 0);
-$rows = $sid ? q('SELECT id, callsign, name, qth, qrt_at IS NOT NULL AS qrt FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
+$rows = $sid ? q('SELECT id, callsign, name, qth, qrt_at IS NOT NULL AS qrt, hand_at IS NOT NULL AS hand FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
 
 $state = [
     'status' => $occ['status'],
@@ -200,7 +216,15 @@ if ($ended) {
     $me = $user ? base_callsign($user['callsign']) : null;
     $state['hasReports'] = (bool)array_filter($reported, fn($cs) => base_callsign($cs) !== $me);
 } else {
-    $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth'], 'qrt' => (bool)$p['qrt']], $rows);
+    // Ropert sendes bare til ringlederen (alle deltakere) og til deltakeren selv (egen rad). Andre får ikke vite det.
+    $meBase = $user ? base_callsign($user['callsign']) : null;
+    $state['participants'] = array_map(function ($p) use ($leader, $meBase) {
+        $row = ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth'], 'qrt' => (bool)$p['qrt']];
+        if ($leader || ($meBase !== null && base_callsign($p['callsign']) === $meBase)) {
+            $row['hand'] = (bool)$p['hand'];
+        }
+        return $row;
+    }, $rows);
 }
 
 // Egne rapporter, både mens ringen pågår og etterpå. Bare den innloggede som skrev dem, ser dem.

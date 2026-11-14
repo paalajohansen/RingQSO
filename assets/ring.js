@@ -75,7 +75,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0)).join(',') + '|' + baseCall(ownCall());
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0)).join(',') + '|' + baseCall(ownCall());
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
@@ -154,7 +154,7 @@
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
       const self = isSelf(p, me);
-      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
+      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport eller notat for seg selv.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
@@ -179,6 +179,21 @@
 
   function isSelf(p, me) {
     return me !== '' && baseCall(p.callsign) === me;
+  }
+
+  // Ropert: deltakeren ber om ordet på sin egen rad. Ringlederen ser den blinke hos dem som har bedt om ordet
+  // og trykker for å slå den av. Andre deltakere får ikke vite om den (serveren sender den ikke).
+  const MEGAPHONE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M3 10v4a1 1 0 0 0 1 1h3l7 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M7 15l1.5 4.5a1 1 0 0 0 1 .5H11"/><path d="M18 8.5a5 5 0 0 1 0 7"/></svg>';
+  function handButton(p, self) {
+    if (p.qrt || (!self && !p.hand)) return null;
+    let title;
+    if (self) title = p.hand ? 'Du har bedt om ordet. Trykk for å angre.' : 'Be om ordet for å komme med en kommentar';
+    else title = p.callsign + ' ber om ordet. Trykk for å slå av.';
+    const b = el('button', { type: 'button', class: 'hand' + (p.hand ? ' on' : '') + (p.hand && !self ? ' blink' : ''),
+      'data-act': 'hand', 'data-pid': p.id, title, ariaLabel: title, ariaPressed: String(Boolean(p.hand)) });
+    b.innerHTML = MEGAPHONE;
+    return b;
   }
 
   function qrtButton(p) {

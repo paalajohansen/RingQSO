@@ -76,6 +76,7 @@ page_head('Brukermanual', 'manual');
             <tr><th>Skrive rapporter (sendt og mottatt)</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Laste ned egen logg som ADIF</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Se egne rapporter fra tidligere ringer</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
+            <tr><th>Be om ordet med ropert på egen rad</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Lage egne ringer</th><td>Nei</td><td>Ja</td><td>Ja</td></tr>
             <tr><th>Lede en ring og føre deltakerlisten</th><td>Nei</td><td>Nei</td><td>Ja</td></tr>
             <tr><th>Importere logg til en ring</th><td>Nei</td><td>Nei</td><td>Ja</td></tr>
@@ -109,6 +110,7 @@ page_head('Brukermanual', 'manual');
       <p>Når ringen pågår, vises kallesignalet, navnet og QTH-en til den som har ordet i et eget felt under <b>Prater nå</b>, og raden er markert i deltakerlisten. Siden oppdaterer seg selv, så du kan la den stå åpen ved riggen.</p>
       <p>Deltakere som har gått QRT, er streket over og merket QRT.</p>
       <p>Er du logget inn og står på listen selv, har raden din knappene <b>QRT</b> og <b>Navn/QTH</b>. Med QRT melder du deg av, så Neste hopper over deg, og <b>Tilbake</b> tar deg med igjen. Med Navn/QTH retter du navnet og QTH-en dine. Du kan bare bruke dem på din egen rad, og Navn/QTH finnes også etter at ringen er avsluttet.</p>
+      <p>Vil du komme med en kommentar mens ringen pågår, trykker du <b>ropert</b>-ikonet (megafonen) ved kallesignalet ditt. Det blir oransje, og ringlederen ser det blinke på raden din. Andre deltakere ser det ikke. Trykk igjen hvis du vil angre. Ropert slås av når ringlederen trykker på den, når du får ordet, eller hvis du går QRT.</p>
       <p>Trykk på et kallesignal i deltakerlisten for å åpne QRZ.com-siden til stasjonen i en ny fane. Prefiks og suffiks som /P og /M tas bort i lenken. Det samme gjelder kallesignalene på statistikksiden.</p>
       <p>Når ringen er avsluttet, blir listen stående med kallesignal, navn og QTH til dem som var med.</p>
     </div>
@@ -248,6 +250,7 @@ page_head('Brukermanual', 'manual');
         <dt>Inn/ut</dt><dd>Står til høyre for Legg til. Legger til stasjonen og markerer den QRT med en gang, for dem som bare melder seg inn og ut. <b>Tilbake</b> på raden tar den med i ringen likevel.</dd>
         <dt>QRT</dt><dd>Stasjonen har gått av lufta. Den streges over, Neste hopper over den, og den kan ikke få ordet. <b>Tilbake</b> tar den med igjen.</dd>
         <dt>Navn/QTH</dt><dd>Står til høyre for QRT. Lar deg rette navn og QTH på deltakeren, for eksempel hvis det som ble hentet fra QRZ.com eller Nkom-lista ikke stemmer, eller hvis noen vil bruke et annet navn eller sender fra et annet sted underveis. Trykk <b>Lagre</b> (eller Enter), eller <b>Avbryt</b> (eller Esc). Endringen følger med i den avsluttede ringen, i rapportene og i ADIF-loggen. Knappen finnes også etter at ringen er avsluttet.</dd>
+        <dt>Ropert</dt><dd>Et oransje, blinkende megafon-ikon ved kallesignalet betyr at deltakeren ber om ordet for å komme med en kommentar. Bare ringledere (og administrator) ser det. Trykk på ikonet for å slå det av, eller gi deltakeren ordet med <b>Prater</b>, så slås det av av seg selv.</dd>
         <dt>↑ ↓</dt><dd>Flytter deltakeren opp eller ned i rekkefølgen.</dd>
         <dt>✕</dt><dd>Fjerner deltakeren fra listen.</dd>
         <dt>Åpne igjen</dt><dd>Åpner en avsluttet ring igjen, hvis du avsluttet for tidlig eller den ble avsluttet automatisk. De 5 timene regnes da fra du åpnet den igjen.</dd>
