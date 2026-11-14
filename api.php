@@ -44,7 +44,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         out(['ok' => true]);
     }
 
-    if (!$leader) fail('Bare ringledere kan gjøre dette.', 403);
+    // En innlogget deltaker kan selv gå QRT (og tilbake) og rette navn/QTH på sin egen rad, men ikke på andres.
+    $self = $user && $participant && base_callsign($participant['callsign']) === base_callsign($user['callsign']);
+    if (!$leader && !($self && in_array($action, ['qrt', 'edit'], true))) fail('Bare ringledere kan gjøre dette.', 403);
     $occ = ensure_session($ring, $occ);
     $sid = (int)$occ['id'];
 
@@ -121,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
         case 'edit':
-            // Ringlederen kan rette navn og QTH, også etter at ringen er avsluttet. Det følger med i loggen og rapportene.
+            // Ringlederen (eller deltakeren selv) kan rette navn og QTH, også etter at ringen er avsluttet. Det følger med i loggen og rapportene.
             if (!$participant) fail('Fant ikke deltakeren.', 404);
             q('UPDATE participants SET name = ?, qth = ? WHERE id = ?', [
                 mb_substr(trim((string)($_POST['name'] ?? '')), 0, 80),
