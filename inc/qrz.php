@@ -130,7 +130,7 @@ function qrz_lookup(int $userId, string $callsign): ?array
 function qrz_fields(SimpleXMLElement $c, string $callsign): array
 {
     $v = fn(string $k) => trim((string)($c->$k ?? ''));
-    $name = $v('nickname') !== '' ? $v('nickname') : $v('fname');
+    $name = $v('fname') !== '' ? $v('fname') : $v('nickname');
     if ($name === '') {
         $name = $v('name');
     }
