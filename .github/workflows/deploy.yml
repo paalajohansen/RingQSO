@@ -43,6 +43,7 @@ jobs:
         run: for f in *.php inc/*.php; do php -l "$f"; done
 
       # Uten --delete: filer som bare finnes på serveren (som config.php) blir liggende.
+      # migrations/ lastes opp først, så nye PHP-filer aldri ligger ute uten databaseendringen de trenger.
       - name: Last opp med FTP
         if: steps.config.outputs.enabled == 'true'
         env:
@@ -57,6 +58,7 @@ jobs:
             set net:max-retries 3
             open --env-password -u \"$LOGIN\" -p $FTP_PORT \"$HOST\"
             mkdir -p -f \"$DIR\"
+            mirror --reverse --verbose ./migrations/ \"$DIR/migrations\"
             mirror --reverse --verbose \
               --exclude-glob .git/ --exclude-glob .github/ --exclude-glob .gitignore \
               --exclude-glob README.md --exclude-glob config.php --exclude-glob tools/ \
