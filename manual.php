@@ -299,6 +299,7 @@ page_head('Brukermanual', 'manual');
     <div class="panel-head"><h2>Administrator</h2></div>
     <div class="pad prose">
       <p>En administrator ser alle ringene på siden under Mine ringer, og kan endre, slette, lede og velge ringledere for alle, uten å bli eier. Eieren står uendret. Som ellers må sletting av en ring med innsjekkinger bekreftes med et eget kryss.</p>
+      <p>Administratoren har også menyvalget <b>Brukere</b> øverst. Der står alle registrerte brukere med kallesignal, navn, e-post, når de registrerte seg og hvor mange ringer de eier. Søkefeltet filtrerer lista. <b>Slett</b> åpner en egen bekreftelse der du må skrive kallesignalet, og deretter bekrefte en gang til. Som når brukeren sletter seg selv på Min side, slettes bare selve brukeren. Ringer, deltakerlister, rapporter og logger blir liggende. Din egen bruker sletter du på Min side.</p>
       <p>Har du spørsmål eller trenger hjelp, ta kontakt med <a href="https://www.qrz.com/db/LB7PJ" rel="noopener">LB7PJ</a>, som drifter RingQSO.no.</p>
     </div>
   </section>
