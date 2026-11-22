@@ -35,18 +35,7 @@ function page_head(string $title, string $active = ''): void
       <small>Ringer for radioamatører: kalender, deltakere og logg</small>
       <a class="brand-link" href="manual.php"<?= $active === 'manual' ? ' aria-current="page"' : '' ?>>Brukermanual</a>
     </div>
-    <div class="top-right">
-    <nav class="nav" aria-label="Hovedmeny">
-      <?php foreach ($nav as $key => [$href, $label]): ?>
-        <a href="<?= $href ?>"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
-      <?php endforeach; ?>
-      <?php if ($u): ?>
-        <a href="min_side.php"<?= $active === 'min_side' ? ' aria-current="page"' : '' ?>><?= h($u['callsign']) ?></a>
-        <form method="post" action="loggut.php" class="inline"><?= csrf_field() ?><button type="submit" class="ghost">Logg ut</button></form>
-      <?php else: ?>
-        <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
-      <?php endif; ?>
-    </nav>
+    <div class="top-info">
     <?php $now = new DateTimeImmutable('now', new DateTimeZone('UTC')); ?>
     <div class="clocks meta">
       <span><span class="lbl">Lokal tid</span> <span class="time" id="clockLocal"><?= $now->setTimezone(local_tz())->format('H:i:s') ?></span></span>
@@ -58,6 +47,17 @@ function page_head(string $title, string $active = ''): void
     </div>
     <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
+    <nav class="nav top-nav" aria-label="Hovedmeny">
+      <?php foreach ($nav as $key => [$href, $label]): ?>
+        <a href="<?= $href ?>"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
+      <?php endforeach; ?>
+      <?php if ($u): ?>
+        <a href="min_side.php"<?= $active === 'min_side' ? ' aria-current="page"' : '' ?>><?= h($u['callsign']) ?></a>
+        <form method="post" action="loggut.php" class="inline"><?= csrf_field() ?><button type="submit" class="ghost">Logg ut</button></form>
+      <?php else: ?>
+        <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
+      <?php endif; ?>
+    </nav>
   </header>
 <?php
     if (!empty($_SESSION['flash'])) {
