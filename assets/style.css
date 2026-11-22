@@ -47,7 +47,8 @@ h2 { font-size: 1.45rem; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Topp */
-.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: start; justify-content: space-between; }
+.top-nav { flex-basis: 100%; }
 .logo { text-decoration: none; }
 .logo-icon { height: 0.7em; width: auto; vertical-align: baseline; margin-right: 0.2em; }
 .brand small { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
@@ -57,11 +58,11 @@ h2 { font-size: 1.45rem; }
 .nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .nav a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-weight: 500; }
 .nav a[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.top-right { display: grid; gap: 8px; justify-items: end; }
+.top-info { display: grid; gap: 6px; justify-items: end; }
 .clocks { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: flex-end; align-items: baseline; }
 .clocks .time { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 .clocks [hidden] { display: none; }
-@media (max-width: 760px) { .top-right { justify-items: start; } .clocks { justify-content: flex-start; } }
+@media (max-width: 760px) { .top-info { justify-items: start; } .clocks { justify-content: flex-start; } }
 .foot { padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 
 /* Skjema */
