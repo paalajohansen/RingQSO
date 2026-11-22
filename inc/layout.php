@@ -13,6 +13,9 @@ function page_head(string $title, string $active = ''): void
         $nav['mine'] = ['mine.php', 'Mine ringer'];
         $nav['rapporter'] = ['rapporter.php', 'Rapporter'];
     }
+    if (is_admin($u)) {
+        $nav['brukere'] = ['brukere.php', 'Brukere'];
+    }
     ?><!doctype html>
 <html lang="nb">
 <head>
