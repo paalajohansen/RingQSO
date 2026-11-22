@@ -14,7 +14,27 @@ if (!is_admin($u)) {
     exit;
 }
 
+// Hovedadministratoren kan verken miste administratorrollen eller slettes herfra.
+const MAIN_ADMIN = 'LB7PJ';
+
 $errors = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['admin'])) {
+    // Slår administratorrollen av eller på for en annen bruker.
+    require_csrf();
+    $target = q('SELECT id, callsign, is_admin FROM users WHERE id = ?', [(int)($_POST['id'] ?? 0)])->fetch();
+    if (!$target) {
+        flash('Brukeren finnes ikke lenger.');
+    } elseif (strtoupper($target['callsign']) === MAIN_ADMIN) {
+        flash(MAIN_ADMIN . ' er alltid administrator.');
+    } elseif ((int)$target['id'] === (int)$u['id']) {
+        flash('Du kan ikke endre din egen administratorrolle.');
+    } else {
+        $on = empty($target['is_admin']);
+        q('UPDATE users SET is_admin = ? WHERE id = ?', [(int)$on, $target['id']]);
+        flash($on ? $target['callsign'] . ' er nå administrator.' : $target['callsign'] . ' er ikke lenger administrator.');
+    }
+    redirect('brukere.php');
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['slett_bruker'])) {
     require_csrf();
     $id = (int)($_POST['id'] ?? 0);
@@ -25,6 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['slett_bruker'])) {
         redirect('brukere.php');
     } elseif ((int)$target['id'] === (int)$u['id']) {
         $errors[] = 'Du kan ikke slette din egen bruker her. Bruk Min side.';
+    } elseif (strtoupper($target['callsign']) === MAIN_ADMIN) {
+        $errors[] = MAIN_ADMIN . ' kan ikke slettes her.';
     } elseif ($typed !== strtoupper($target['callsign']) || ($_POST['bekreft'] ?? '') !== 'SLETT') {
         $errors[] = 'Kallesignalet stemte ikke, så ' . $target['callsign'] . ' ble ikke slettet.';
         $_GET['slett'] = $id;
@@ -49,6 +71,9 @@ if (isset($_GET['slett'])) {
         $errors[] = 'Brukeren finnes ikke.';
     } elseif ((int)$confirm['id'] === (int)$u['id']) {
         $errors[] = 'Du kan ikke slette din egen bruker her. Bruk Min side.';
+        $confirm = null;
+    } elseif (strtoupper($confirm['callsign']) === MAIN_ADMIN) {
+        $errors[] = MAIN_ADMIN . ' kan ikke slettes her.';
         $confirm = null;
     }
 }
@@ -117,7 +142,14 @@ page_head('Brukere', 'brukere');
             <td class="act">
               <?php if ((int)$b['id'] === (int)$u['id']): ?>
                 <span class="meta">Deg</span>
+              <?php elseif (strtoupper($b['callsign']) === MAIN_ADMIN): ?>
+                <span class="meta">Hovedadministrator</span>
               <?php else: ?>
+                <form method="post" class="inline admin-toggle" data-cs="<?= h($b['callsign']) ?>" data-on="<?= $b['is_admin'] ? '1' : '0' ?>">
+                  <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$b['id'] ?>">
+                  <button type="submit" name="admin" value="1" class="mini ghost<?= $b['is_admin'] ? ' on' : '' ?>"
+                    title="<?= $b['is_admin'] ? 'Trykk for å fjerne administratorrollen' : 'Trykk for å gjøre brukeren til administrator' ?>"><?= $b['is_admin'] ? 'Fjern administrator' : 'Gjør til administrator' ?></button>
+                </form>
                 <a class="btn mini ghost danger" href="brukere.php?slett=<?= (int)$b['id'] ?>">Slett</a>
               <?php endif; ?>
             </td>
@@ -128,6 +160,15 @@ page_head('Brukere', 'brukere');
     </div>
   </section>
   <script>
+    document.querySelectorAll('form.admin-toggle').forEach(function (f) {
+      f.addEventListener('submit', function (e) {
+        var cs = f.dataset.cs;
+        var msg = f.dataset.on === '1'
+          ? 'Fjerne administratorrollen fra ' + cs + '?'
+          : 'Gjøre ' + cs + ' til administrator? Da kan ' + cs + ' styre alle ringer og se og slette brukere.';
+        if (!confirm(msg)) e.preventDefault();
+      });
+    });
     document.getElementById('filter').addEventListener('input', function () {
       var s = this.value.trim().toLowerCase();
       document.querySelectorAll('#brukere tbody tr').forEach(function (tr) {
