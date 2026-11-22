@@ -20,6 +20,7 @@ $user = current_user();
 $leader = can_lead($ring, $user);
 $day = new DateTimeImmutable($date);
 $leaders = ring_leaders((int)$ring['id']);
+$checkinOnly = !empty($ring['checkin_only']);
 
 page_head($ring['name']);
 ?>
@@ -33,7 +34,7 @@ page_head($ring['name']);
       <div><span class="lbl">Frekvens</span><span class="big"><?= h(format_freq($ring['freq_mhz'])) ?></span></div>
       <div><span class="lbl">Modus</span><span class="big"><?= h($ring['mode']) ?></span></div>
       <div><span class="lbl"><a href="kalender.php?d=<?= h($date) ?>"><?= h(ucfirst(format_day($day))) ?></a></span><span class="big">kl. <?= h(hm($occ['start_time'])) ?></span></div>
-      <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekdays((int)$ring['weekdays'])) ?></span></div>
+      <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekdays((int)$ring['weekdays'])) ?><?= $checkinOnly ? ' · kun innsjekk' : '' ?></span></div>
       <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge(array_filter([$ring['owner_callsign']]), $leaders))) ?></span></div>
       <div><span class="lbl">Statistikk</span><span class="sub"><a href="statistikk.php?id=<?= (int)$ring['id'] ?>">Se tallene</a></span></div>
     </div>
@@ -73,6 +74,22 @@ page_head($ring['name']);
         <a class="btn ghost" href="ring_rediger.php?id=<?= (int)$ring['id'] ?>">Endre</a>
       </div>
     </div>
+    <?php if ($checkinOnly): ?>
+    <!-- Kun innsjekk: kallesignal og rapport sendt/mottatt på første linje, navn og QTH på linja under. -->
+    <form class="add checkin pad when-open" id="addForm" autocomplete="off">
+      <div class="checkin-row">
+        <label class="call">Kallesignal<input type="text" name="callsign" required autocapitalize="characters"></label>
+        <label>Sendt<input type="text" name="sent" class="rst" inputmode="numeric" maxlength="8" placeholder="59"></label>
+        <label>Mottatt<input type="text" name="rcvd" class="rst" inputmode="numeric" maxlength="8" placeholder="59"></label>
+      </div>
+      <div class="checkin-row">
+        <input type="text" name="name" placeholder="Navn" aria-label="Navn">
+        <input type="text" name="qth" placeholder="QTH" aria-label="QTH">
+        <button type="submit">Legg til</button>
+        <button type="submit" class="ghost" data-qrt="1" title="Legg til og marker som QRT med en gang">Inn/ut</button>
+      </div>
+    </form>
+    <?php else: ?>
     <form class="add pad when-open" id="addForm" autocomplete="off">
       <input type="text" name="callsign" placeholder="Kallesignal" aria-label="Kallesignal" required autocapitalize="characters">
       <input type="text" name="name" placeholder="Navn" aria-label="Navn">
@@ -80,6 +97,7 @@ page_head($ring['name']);
       <button type="submit">Legg til</button>
       <button type="submit" class="ghost" data-qrt="1" title="Legg til og marker som QRT med en gang">Inn/ut</button>
     </form>
+    <?php endif; ?>
     <p class="hint pad" id="qrzInfo" hidden></p>
     <p class="err pad" id="leaderErr" hidden></p>
   </section>

@@ -207,6 +207,7 @@ page_head('Brukermanual', 'manual');
         <dt>Modus</dt><dd>SSB, FM, AM, CW, DMR, D-STAR, C4FM, FT8 eller RTTY.</dd>
         <dt>Holdes</dt><dd><b>Hver uke</b>: kryss av ukedagene og velg datoen ringen gjelder fra. <b>Bare én dag</b>: velg datoen. En engangsring kan ikke legges til en dag som har vært.</dd>
         <dt>Starter kl.</dt><dd>Norsk tid.</dd>
+        <dt>Kun innsjekk</dt><dd>For QST-sendinger og lignende der stasjonene bare sjekker inn og får en rapport, uten at det kjøres som en vanlig ring-QSO. Se <a href="#innsjekk">Kun innsjekk</a>.</dd>
         <dt>Notat</dt><dd>Kort beskrivelse som vises på ringkortet og ringsiden (høyst 500 tegn).</dd>
         <dt>Godkjente ringledere</dt><dd>Kallesignaler som kan lede ringen, se <a href="#ledere">Godkjente ringledere</a>.</dd>
       </dl>
@@ -249,6 +250,7 @@ page_head('Brukermanual', 'manual');
       <dl class="terms">
         <dt>Beskjed</dt><dd>Feltet under ringinformasjonen øverst. Skriv en kort beskjed (høyst 200 tegn), for eksempel «Ringen flyttes til 3,655 på grunn av QRM», og trykk <b>Vis beskjed</b> (eller Enter). Alle som har ringsiden åpen, ser den i løpet av noen sekunder. Skriv en ny tekst for å endre den, og trykk <b>Fjern</b> for å ta den bort. Beskjeden fjernes av seg selv når ringen avsluttes. Bare ringledere og administrator kan skrive beskjed.</dd>
         <dt>Ingen prater</dt><dd>Fjerner «Prater nå», for eksempel i en pause.</dd>
+        <dt id="innsjekk">Kun innsjekk</dt><dd>Er ringen satt til «Kun innsjekk», har panelet <b>Kallesignal</b>, <b>Sendt</b> og <b>Mottatt</b> på første linje, og navn og QTH på linja under. Skriv kallesignalet og rapportene, og trykk Legg til (eller Enter). Rapportene lagres som dine egne, slik at de kommer med i ADIF-loggen. De kan også rettes i deltakerlisten etterpå.</dd>
         <dt>Inn/ut</dt><dd>Står til høyre for Legg til. Legger til stasjonen og markerer den QRT med en gang, for dem som bare melder seg inn og ut. <b>Tilbake</b> på raden tar den med i ringen likevel.</dd>
         <dt>QRT</dt><dd>Stasjonen har gått av lufta. Den streges over, Neste hopper over den, og den kan ikke få ordet. <b>Tilbake</b> tar den med igjen.</dd>
         <dt>Navn/QTH</dt><dd>Står til høyre for QRT. Lar deg rette navn og QTH på deltakeren, for eksempel hvis det som ble hentet fra QRZ.com eller Nkom-lista ikke stemmer, eller hvis noen vil bruke et annet navn eller sender fra et annet sted underveis. Trykk <b>Lagre</b> (eller Enter), eller <b>Avbryt</b> (eller Esc). Endringen følger med i den avsluttede ringen, i rapportene og i ADIF-loggen. Knappen finnes også etter at ringen er avsluttet.</dd>

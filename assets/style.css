@@ -82,6 +82,7 @@ form.inline { display: inline; }
 .stack { display: grid; gap: 14px; }
 .stack label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 500; }
 .stack label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+.stack .option { display: grid; gap: 4px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .err { color: var(--accent); font-size: 0.9rem; margin: 0; }
@@ -150,6 +151,16 @@ form.message-form input[type="text"] { flex: 1 1 280px; }
 form.add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 form.add input[type="text"] { width: auto; flex: 1 1 140px; }
 form.add .hint { flex-basis: 100%; }
+/* Kun innsjekk: kallesignal, sendt og mottatt på første linje, navn og QTH under. */
+form.add.checkin { display: grid; gap: 8px; }
+form.add.checkin .checkin-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+form.add.checkin label { display: grid; gap: 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+form.add.checkin label input { text-transform: none; letter-spacing: normal; color: var(--ink); }
+form.add.checkin .checkin-row:first-child { flex-wrap: nowrap; }
+form.add.checkin label.call { flex: 1 1 0; min-width: 0; }
+form.add.checkin label.call input { width: 100%; font-family: var(--f-mono); font-size: 1.1rem; }
+form.add.checkin input.rst { flex: 0 0 auto; width: 4.8em; font-size: 1.1rem; }
+form.add.checkin label input[type="text"] { padding: 10px 12px; line-height: 1.3; }
 
 .scroll { overflow-x: auto; }
 table.plist { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
