@@ -106,7 +106,7 @@ page_head($ring['name']);
       <input type="hidden" name="id" value="<?= (int)$ring['id'] ?>">
       <input type="hidden" name="dato" value="<?= h($date) ?>">
       <button type="submit">Last ned ADIF</button>
-      <span class="hint" id="logHint">Loggen inneholder deltakerne du skrev rapport for, klar til import i loggeprogrammet ditt.</span>
+      <span class="hint" id="logHint">Loggen inneholder alle deltakerne, med rapportene du skrev. Uten rapport blir feltene blanke.</span>
     </form>
     <?php else: ?>
     <p class="pad"><a href="logginn.php?neste=<?= urlencode('ring.php?' . ($_SERVER['QUERY_STRING'] ?? '')) ?>">Logg inn</a> for å laste ned loggen som ADIF.</p>

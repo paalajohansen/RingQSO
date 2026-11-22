@@ -220,11 +220,9 @@ $state = [
 if ($ended) {
     // Etter at ringen er ferdig vises kallesignal, navn og QTH.
     $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth']], $rows);
-    $key = report_owner_key();
-    $reported = $key === null ? [] : q('SELECT p.callsign FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ? AND CHAR_LENGTH(CONCAT(r.rst_sent, r.rst_rcvd)) > 0', [$sid, $key])->fetchAll(PDO::FETCH_COLUMN);
-    // Rapport for seg selv kommer ikke med i loggen.
+    // Loggen tar med alle deltakerne unntatt en selv, også dem uten rapport.
     $me = $user ? base_callsign($user['callsign']) : null;
-    $state['hasReports'] = (bool)array_filter($reported, fn($cs) => base_callsign($cs) !== $me);
+    $state['hasLog'] = (bool)array_filter($rows, fn($p) => base_callsign($p['callsign']) !== $me);
 } else {
     // Ropert sendes bare til ringlederen (alle deltakere) og til deltakeren selv (egen rad). Andre får ikke vite det.
     $meBase = $user ? base_callsign($user['callsign']) : null;

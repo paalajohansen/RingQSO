@@ -106,9 +106,9 @@
     }
 
     if (!open && $('logHint')) {
-      $('logHint').textContent = s.hasReports
-        ? 'Loggen inneholder deltakerne du skrev rapport for, klar til import i loggeprogrammet ditt.'
-        : 'Du skrev ingen rapporter i denne ringen, så loggen blir tom.';
+      $('logHint').textContent = s.hasLog
+        ? 'Loggen inneholder alle deltakerne, med rapportene du skrev. Uten rapport blir feltene blanke.'
+        : 'Det var ingen andre deltakere i denne ringen, så loggen blir tom.';
     }
 
     // Avsluttet ring endrer seg ikke, så vi slutter å spørre.
