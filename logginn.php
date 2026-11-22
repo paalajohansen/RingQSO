@@ -3,10 +3,10 @@ require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
 require __DIR__ . '/inc/throttle.php';
 
-$next = $_GET['neste'] ?? $_POST['neste'] ?? 'mine.php';
+$next = $_GET['neste'] ?? $_POST['neste'] ?? 'index.php';
 // Bare lokale adresser, så innloggingen ikke kan sende folk videre til andre nettsteder.
 if (!is_string($next) || !preg_match('#^[a-z_]+\.php(\?[A-Za-z0-9=&_%.\-]*)?$#', $next)) {
-    $next = 'mine.php';
+    $next = 'index.php';
 }
 
 $error = '';
