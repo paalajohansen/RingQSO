@@ -75,6 +75,8 @@ button.ghost, .btn.ghost { background: transparent; color: var(--ink); border-co
 button.danger, .btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
 button.danger.solid { background: var(--danger); color: var(--bg); }
 button.mini { padding: 4px 10px; font-size: 0.8rem; }
+button.ghost.on { border-color: var(--accent); color: var(--accent); }
+form.admin-toggle { margin-right: 4px; }
 form.inline { display: inline; }
 .stack { display: grid; gap: 14px; }
 .stack label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 500; }
