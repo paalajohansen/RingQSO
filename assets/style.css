@@ -63,7 +63,6 @@ h2 { font-size: 1.45rem; }
 .clocks [hidden] { display: none; }
 @media (max-width: 760px) { .top-right { justify-items: start; } .clocks { justify-content: flex-start; } }
 .foot { padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
-.foot .slogan { margin-left: auto; }
 
 /* Skjema */
 input, button, select, textarea { font: inherit; color: var(--ink); }
