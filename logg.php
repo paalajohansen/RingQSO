@@ -1,5 +1,6 @@
 <?php
-// Laster ned egne rapporter fra en avsluttet ring som ADIF. Krever innlogging.
+// Laster ned en avsluttet ring som ADIF med alle deltakerne. Egne rapporter tas med der de finnes,
+// ellers blir RST-feltene blanke. Krever innlogging.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/adif.php';
 
@@ -20,12 +21,13 @@ if ($session['status'] !== 'avsluttet') {
 $key = report_owner_key();
 $myCall = $user['callsign'];
 
-$rows = $key === null ? [] : q(
-    'SELECT p.callsign, p.name, p.qth, COALESCE(p.spoke_at, p.added_at) AS qso_at, r.rst_sent, r.rst_rcvd
-     FROM reports r JOIN participants p ON p.id = r.participant_id
-     WHERE p.session_id = ? AND r.owner_key = ? AND CHAR_LENGTH(CONCAT(r.rst_sent, r.rst_rcvd)) > 0
-     ORDER BY qso_at, p.position',
-    [$session['id'], $key]
+$rows = q(
+    "SELECT p.callsign, p.name, p.qth, COALESCE(p.spoke_at, p.added_at) AS qso_at,
+            COALESCE(r.rst_sent, '') AS rst_sent, COALESCE(r.rst_rcvd, '') AS rst_rcvd
+     FROM participants p LEFT JOIN reports r ON r.participant_id = p.id AND r.owner_key = ?
+     WHERE p.session_id = ?
+     ORDER BY qso_at, p.position",
+    [(string)$key, $session['id']]
 )->fetchAll();
 // Ingen QSO med seg selv, heller ikke når man står på listen med /P eller lignende.
 $rows = array_values(array_filter($rows, fn($r) => base_callsign($r['callsign']) !== base_callsign($myCall)));

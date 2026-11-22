@@ -168,7 +168,7 @@ page_head('Brukermanual', 'manual');
     <div class="pad prose">
       <p>Når ringlederen har avsluttet ringen, dukker <b>Last ned loggen</b> opp nederst på ringsiden. Du må være innlogget. Trykk <b>Last ned ADIF</b> for å få en .adi-fil du kan importere i loggeprogrammet ditt.</p>
       <ul>
-        <li>Loggen inneholder bare stasjonene du skrev en rapport for. Skrev du ingen rapporter, blir loggen tom, og siden sier fra om det.</li>
+        <li>Loggen inneholder alle stasjonene på listen, unntatt deg selv. Rapportene du skrev, kommer med som sendt og mottatt rapport (RST_SENT og RST_RCVD). Stasjoner du ikke skrev rapport for, kommer med med blanke rapportfelt.</li>
         <li>Hver QSO får ringens frekvens, bånd og modus, stasjonens navn og QTH hvis ringlederen skrev det inn, og kallesignalet ditt som egen stasjon.</li>
         <li>Tidspunktet er når stasjonen fikk ordet første gang (eller ble lagt til, hvis den aldri fikk ordet), i UTC.</li>
       </ul>

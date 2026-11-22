@@ -65,7 +65,7 @@ page_head('Tidligere ringer', 'rapporter');
             <td><a class="name" href="ring.php?id=<?= (int)$r['ring_id'] ?>&amp;dato=<?= h($r['date']) ?>"><?= h($r['name']) ?></a><small><?= h(format_freq($r['freq_mhz'])) ?> · <?= h($r['mode']) ?></small></td>
             <td class="num"><?= (int)$r['n'] ?></td>
             <td class="num"><?= (int)$r['mine'] ?: '–' ?></td>
-            <td class="act"><a class="btn mini ghost" href="ring.php?id=<?= (int)$r['ring_id'] ?>&amp;dato=<?= h($r['date']) ?>">Se rapport</a><?php if ($r['mine'] > 0): ?> <a class="btn mini ghost" href="logg.php?id=<?= (int)$r['ring_id'] ?>&amp;dato=<?= h($r['date']) ?>">ADIF</a><?php endif; ?></td>
+            <td class="act"><a class="btn mini ghost" href="ring.php?id=<?= (int)$r['ring_id'] ?>&amp;dato=<?= h($r['date']) ?>">Se rapport</a><?php if ($r['n'] > 0): ?> <a class="btn mini ghost" href="logg.php?id=<?= (int)$r['ring_id'] ?>&amp;dato=<?= h($r['date']) ?>">ADIF</a><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
