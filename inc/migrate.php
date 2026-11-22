@@ -34,8 +34,13 @@ function migrate(PDO $pdo): void
             if ($version <= $current) {
                 continue;
             }
+            $statements = sql_statements((string)file_get_contents($file));
+            if (!$statements) {
+                // Tom fil: den lastes trolig opp akkurat nå. Ikke registrer den som kjørt; prøv igjen ved neste besøk.
+                break;
+            }
             try {
-                foreach (sql_statements((string)file_get_contents($file)) as $sql) {
+                foreach ($statements as $sql) {
                     migrate_exec($pdo, $sql);
                 }
             } catch (PDOException $e) {
