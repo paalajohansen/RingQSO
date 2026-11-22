@@ -77,9 +77,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $pos, $now,
                     !empty($_POST['qrt']) ? $now : null,
                 ]);
+                $newPid = (int)db()->lastInsertId();
             } catch (PDOException $e) {
                 if ($e->errorInfo[1] === 1062) fail("$cs står allerede på listen.");
                 throw $e;
+            }
+            // Kun innsjekk: rapporten ringlederen skrev ved kallesignalet, lagres som ringlederens egen (private) rapport.
+            $sent = mb_substr(strtoupper(trim((string)($_POST['sent'] ?? ''))), 0, 8);
+            $rcvd = mb_substr(strtoupper(trim((string)($_POST['rcvd'] ?? ''))), 0, 8);
+            if (($sent !== '' || $rcvd !== '') && $user) {
+                q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)',
+                    [$newPid, report_owner_key(), $sent, $rcvd, $now]);
             }
             break;
         case 'remove':

@@ -27,6 +27,7 @@ $f = [
     'time' => $ring ? hm($ring['start_time']) : '20:00',
     'weekdays' => $ring && !$ring['one_day'] ? (int)$ring['weekdays'] : weekday_bit($ring['valid_from'] ?? $fromDay),
     'one_day' => (bool)($ring['one_day'] ?? false),
+    'checkin_only' => (bool)($ring['checkin_only'] ?? false),
     'valid_from' => $ring['valid_from'] ?? $fromDay,
     'leaders' => implode("\n", $ring ? ring_leaders($id) : []),
 ];
@@ -53,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $f[$k] = trim((string)($_POST[$k] ?? ''));
     }
     $f['one_day'] = ($_POST['repeat'] ?? '') === 'en';
+    $f['checkin_only'] = !empty($_POST['checkin_only']);
     $f['weekdays'] = 0;
     foreach ((array)($_POST['days'] ?? []) as $d) {
         if (ctype_digit((string)$d) && (int)$d >= 0 && (int)$d <= 6) {
@@ -90,9 +92,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
-        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from']];
+        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], (int)$f['checkin_only']];
         if ($ring) {
-            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, one_day = ?, start_time = ?, valid_from = ? WHERE id = ?', [...$vals, $id]);
+            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, one_day = ?, start_time = ?, valid_from = ?, checkin_only = ? WHERE id = ?', [...$vals, $id]);
             // Nytt klokkeslett gjelder også kommende dager som ikke er startet ennå.
             q("UPDATE ring_sessions SET start_time = ? WHERE ring_id = ? AND date >= ? AND status = 'planlagt'", [$f['time'] . ':00', $id, today_local()]);
             // Flyttes en engangsring, fjernes kommende dager som ikke er startet og ikke har deltakere.
@@ -101,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                    WHERE s.ring_id = ? AND s.date >= ? AND s.date <> ? AND s.status = 'planlagt' AND p.id IS NULL", [$id, today_local(), $f['valid_from']]);
             }
         } else {
-            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, one_day, start_time, valid_from, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
+            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, one_day, start_time, valid_from, checkin_only, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
             $id = (int)$pdo->lastInsertId();
         }
         if ($owner) {
@@ -152,6 +154,11 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       <div class="grid2">
         <label>Starter kl.<input type="time" name="time" value="<?= h($f['time']) ?>" required></label>
         <label><span class="weekly-only">Gjelder fra</span><span class="one-day-only">Dato</span><input type="date" name="valid_from" value="<?= h($f['valid_from']) ?>" required></label>
+      </div>
+      <div class="option">
+        <label class="check"><input type="checkbox" name="checkin_only" value="1"<?= $f['checkin_only'] ? ' checked' : '' ?>>
+          <span>Kun innsjekk</span></label>
+        <span class="hint">For QST-sendinger og lignende der stasjonene bare sjekker inn og får en rapport, uten at det kjøres som en vanlig ring-QSO. Ringlederen skriver da rapport sendt og mottatt rett ved kallesignalet når stasjonen legges til.</span>
       </div>
       <label>Notat<textarea name="notes" maxlength="500" rows="3" placeholder="Kort beskrivelse av ringen"><?= h($f['notes']) ?></textarea></label>
       <?php if ($asAdmin): ?>
