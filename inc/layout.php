@@ -80,7 +80,7 @@ function page_foot(array $scripts = []): void
 {
     ?>
   <footer class="foot meta">
-    <span>RingQSO.no driftes av <a href="https://www.qrz.com/db/LB7PJ" rel="noopener">LB7PJ</a> · Tider vises i norsk tid</span>
+    <span>RingQSO.no driftes av <a href="https://www.qrz.com/db/LB7PJ" rel="noopener">LB7PJ</a> · Kontakt: <a href="mailto:ringqso@johansenutvikling.no">ringqso@johansenutvikling.no</a> · Tider vises i norsk tid</span>
   </footer>
 </div>
 <script src="<?= h(asset('assets/topp.js')) ?>"></script>
