@@ -40,14 +40,14 @@ function db(): PDO
 }
 
 /**
- * Ringer som har pågått lenger enn auto_end_hours (standard 2 timer), avsluttes automatisk,
+ * Ringer som har pågått lenger enn auto_end_hours (standard 3 timer), avsluttes automatisk,
  * akkurat som med «Avslutt ringen». Det er lett å glemme å avslutte, og webhotellet har ikke cron,
  * så sjekken gjøres når noen bruker siden. Sluttiden settes til start + grensen, ikke tidspunktet sjekken kjørte.
  */
 function end_forgotten_sessions(PDO $pdo): void
 {
     global $CONFIG;
-    $hours = (int)($CONFIG['auto_end_hours'] ?? 2);
+    $hours = (int)($CONFIG['auto_end_hours'] ?? 3);
     if ($hours <= 0) {
         return;
     }
