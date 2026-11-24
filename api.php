@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q("UPDATE ring_sessions SET status = 'avsluttet', ended_at = ?, current_participant_id = NULL, message = NULL WHERE id = ?", [now_utc(), $sid]);
             break;
         case 'reopen':
-            // Starttiden flyttes til nå, ellers blir en ring som ble avsluttet automatisk etter 5 timer, avsluttet igjen med en gang.
+            // Starttiden flyttes til nå, ellers blir en ring som ble avsluttet automatisk etter 2 timer, avsluttet igjen med en gang.
             q("UPDATE ring_sessions SET status = 'aktiv', started_at = ?, ended_at = NULL WHERE id = ?", [now_utc(), $sid]);
             break;
         case 'add':
