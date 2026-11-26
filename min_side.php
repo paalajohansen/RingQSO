@@ -3,16 +3,19 @@
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
 require __DIR__ . '/inc/qrz.php';
+require __DIR__ . '/inc/avstand.php';
 
 $u = require_login();
 // Eget navn og QTH (migrering 011). Mangler kolonnene, vises Min side som før, uten den boksen.
 $own = has_own_fields();
+// Gridlokator til avstand i km på ringsiden (migrering 018).
+$loc = has_locator_field();
 $row = q('SELECT name, email, password_hash, qrz_user' . ($own ? ', own_name, own_qth' : ", NULL AS own_name, NULL AS own_qth")
-    . ' FROM users WHERE id = ?', [$u['id']])->fetch();
+    . ($loc ? ', locator' : ', NULL AS locator') . ' FROM users WHERE id = ?', [$u['id']])->fetch();
 
 $errors = [];
 $f = ['name' => $row['name'], 'email' => $row['email'] ?? '', 'qrz_user' => $row['qrz_user'] ?? '',
-    'own_name' => $row['own_name'] ?? '', 'own_qth' => $row['own_qth'] ?? ''];
+    'own_name' => $row['own_name'] ?? '', 'own_qth' => $row['own_qth'] ?? '', 'locator' => $row['locator'] ?? ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     if (isset($_POST['profil'])) {
@@ -28,11 +31,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (isset($_POST['eget']) && $own) {
         $f['own_name'] = trim((string)($_POST['own_name'] ?? ''));
         $f['own_qth'] = trim((string)($_POST['own_qth'] ?? ''));
+        $f['locator'] = trim((string)($_POST['locator'] ?? ''));
         if (mb_strlen($f['own_name']) > 80) $errors[] = 'Navnet kan være høyst 80 tegn.';
         if (mb_strlen($f['own_qth']) > 80) $errors[] = 'QTH kan være høyst 80 tegn.';
+        if ($loc && $f['locator'] !== '') {
+            $norm = normalize_locator($f['locator']);
+            if ($norm === '') $errors[] = 'Skriv gridlokatoren med 4, 6 eller 8 tegn, for eksempel JP99 eller JO59jw.';
+            else $f['locator'] = $norm;
+        }
         if (!$errors) {
             q('UPDATE users SET own_name = ?, own_qth = ? WHERE id = ?',
                 [$f['own_name'] === '' ? null : $f['own_name'], $f['own_qth'] === '' ? null : $f['own_qth'], $u['id']]);
+            if ($loc) {
+                q('UPDATE users SET locator = ? WHERE id = ?', [$f['locator'] === '' ? null : $f['locator'], $u['id']]);
+                forget_positions();
+            }
             flash($f['own_name'] === '' && $f['own_qth'] === ''
                 ? 'Lagret. Navn og QTH hentes nå fra QRZ.com eller Nkom-lista som vanlig.'
                 : 'Lagret. Ringlederne får nå dette når de skriver kallesignalet ditt.');
@@ -121,6 +134,10 @@ page_head('Min side', 'min_side');
       <p class="hint">Når en ringleder skriver kallesignalet ditt (også med /P, /M o.l.), fylles navn og QTH vanligvis inn fra QRZ.com eller kallesignallista til Nkom. Fyller du ut feltene her, brukes de i stedet. Nyttig når du er portabel eller på reise. La et felt stå tomt for å bruke vanlig oppslag for det feltet.</p>
       <label>Navn<input type="text" name="own_name" value="<?= h($f['own_name']) ?>" maxlength="80" autocomplete="off"></label>
       <label>QTH<input type="text" name="own_qth" value="<?= h($f['own_qth']) ?>" maxlength="80" autocomplete="off"></label>
+      <?php if ($loc): ?>
+      <label>Gridlokator<input type="text" name="locator" value="<?= h($f['locator']) ?>" maxlength="10" placeholder="f.eks. JO59jw" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <span class="hint">Brukes til å vise avstanden i km mellom deg og de andre deltakerne på ringsiden (bare for innloggede). Står feltet tomt, brukes postnummeret ditt i kallesignallista til Nkom.</span></label>
+      <?php endif; ?>
       <div class="row"><button type="submit" name="eget" value="1">Lagre</button></div>
     </form>
   </section>

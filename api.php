@@ -215,6 +215,20 @@ $ended = $occ['status'] === 'avsluttet';
 $sid = (int)($occ['id'] ?? 0);
 $rows = $sid ? q('SELECT id, callsign, name, qth, qrt_at IS NOT NULL AS qrt, hand_at IS NOT NULL AS hand FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
 
+// Avstand i km fra den innloggede brukeren til hver deltaker (ikke til en selv). Gjester får ingen avstand.
+$km = [];
+if ($user && $rows) {
+    require_once __DIR__ . '/inc/avstand.php';
+    $meBase = base_callsign($user['callsign']);
+    $others = array_values(array_filter(array_column($rows, 'callsign'), fn($cs) => base_callsign($cs) !== $meBase));
+    try {
+        $km = $others ? distances_from($user['callsign'], $others) : [];
+    } catch (Throwable $e) {
+        error_log('RingQSO: avstand: ' . $e->getMessage()); // ringsiden skal virke selv om avstanden feiler
+    }
+}
+$withKm = fn(array $row, array $p) => isset($km[$p['callsign']]) ? $row + ['km' => $km[$p['callsign']]] : $row;
+
 $state = [
     'status' => $occ['status'],
     'statusLabel' => STATUS_LABEL[$occ['status']],
@@ -227,19 +241,19 @@ $state = [
 
 if ($ended) {
     // Etter at ringen er ferdig vises kallesignal, navn og QTH.
-    $state['participants'] = array_map(fn($p) => ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth']], $rows);
+    $state['participants'] = array_map(fn($p) => $withKm(['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth']], $p), $rows);
     // Loggen tar med alle deltakerne unntatt en selv, også dem uten rapport.
     $me = $user ? base_callsign($user['callsign']) : null;
     $state['hasLog'] = (bool)array_filter($rows, fn($p) => base_callsign($p['callsign']) !== $me);
 } else {
     // Ropert sendes bare til ringlederen (alle deltakere) og til deltakeren selv (egen rad). Andre får ikke vite det.
     $meBase = $user ? base_callsign($user['callsign']) : null;
-    $state['participants'] = array_map(function ($p) use ($leader, $meBase) {
+    $state['participants'] = array_map(function ($p) use ($leader, $meBase, $withKm) {
         $row = ['id' => (int)$p['id'], 'callsign' => $p['callsign'], 'name' => $p['name'], 'qth' => $p['qth'], 'qrt' => (bool)$p['qrt']];
         if ($leader || ($meBase !== null && base_callsign($p['callsign']) === $meBase)) {
             $row['hand'] = (bool)$p['hand'];
         }
-        return $row;
+        return $withKm($row, $p);
     }, $rows);
 }
 
