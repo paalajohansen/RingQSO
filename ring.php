@@ -98,6 +98,9 @@ page_head($ring['name']);
       <button type="submit" class="ghost" data-qrt="1" title="Legg til og marker som QRT med en gang">Inn/ut</button>
     </form>
     <?php endif; ?>
+    <?php if ($occ['status'] === 'planlagt' && $date !== today_local()): ?>
+    <p class="hint pad when-planlagt">Ringen er satt opp for <?= h(format_day($day)) ?> og kan bare startes den dagen.</p>
+    <?php endif; ?>
     <p class="hint pad" id="qrzInfo" hidden></p>
     <p class="err pad" id="leaderErr" hidden></p>
   </section>
@@ -144,6 +147,8 @@ if ($leader) {
 window.RING = <?= json_encode([
     'id' => (int)$ring['id'],
     'date' => $date,
+    'dayLabel' => format_day($day),
+    'tz' => local_tz()->getName(),
     'csrf' => csrf_token(),
     'status' => $occ['status'],
     'me' => $user ? $user['callsign'] : null,

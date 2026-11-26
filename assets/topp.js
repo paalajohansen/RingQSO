@@ -20,6 +20,7 @@
   let tz = null;
   let localFmt = null;
   const now = () => new Date(Date.now() + skew);
+  window.siteNow = now; // ringsiden bruker sidens tid for å vite hvilken dag det er
 
   function sample() {
     const t0 = Date.now();
