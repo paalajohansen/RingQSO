@@ -27,6 +27,7 @@ $f = [
     'time' => $ring ? hm($ring['start_time']) : '20:00',
     'weekdays' => $ring && !$ring['one_day'] ? (int)$ring['weekdays'] : weekday_bit($ring['valid_from'] ?? $fromDay),
     'one_day' => (bool)($ring['one_day'] ?? false),
+    'every_weeks' => $ring ? every_weeks($ring) : 1,
     'checkin_only' => (bool)($ring['checkin_only'] ?? false),
     'valid_from' => $ring['valid_from'] ?? $fromDay,
     'leaders' => implode("\n", $ring ? ring_leaders($id) : []),
@@ -55,6 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $f['one_day'] = ($_POST['repeat'] ?? '') === 'en';
     $f['checkin_only'] = !empty($_POST['checkin_only']);
+    $f['every_weeks'] = (int)($_POST['every_weeks'] ?? 1);
+    if ($f['every_weeks'] < 1 || $f['every_weeks'] > 4) $f['every_weeks'] = 1;
     $f['weekdays'] = 0;
     foreach ((array)($_POST['days'] ?? []) as $d) {
         if (ctype_digit((string)$d) && (int)$d >= 0 && (int)$d <= 6) {
@@ -74,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($f['one_day']) {
         $f['weekdays'] = 0; // en engangsring har ingen faste ukedager
+        $f['every_weeks'] = 1;
     } elseif ((!$ring || $ring['one_day']) && $f['weekdays'] === 0) {
         $errors[] = 'Kryss av minst én ukedag.';
     }
@@ -92,18 +96,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
-        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], (int)$f['checkin_only']];
+        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['every_weeks'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], (int)$f['checkin_only']];
         if ($ring) {
-            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, one_day = ?, start_time = ?, valid_from = ?, checkin_only = ? WHERE id = ?', [...$vals, $id]);
+            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, every_weeks = ?, one_day = ?, start_time = ?, valid_from = ?, checkin_only = ? WHERE id = ?', [...$vals, $id]);
             // Nytt klokkeslett gjelder også kommende dager som ikke er startet ennå.
             q("UPDATE ring_sessions SET start_time = ? WHERE ring_id = ? AND date >= ? AND status = 'planlagt'", [$f['time'] . ':00', $id, today_local()]);
-            // Flyttes en engangsring, fjernes kommende dager som ikke er startet og ikke har deltakere.
-            if ($f['one_day']) {
-                q("DELETE s FROM ring_sessions s LEFT JOIN participants p ON p.session_id = s.id
-                   WHERE s.ring_id = ? AND s.date >= ? AND s.date <> ? AND s.status = 'planlagt' AND p.id IS NULL", [$id, today_local(), $f['valid_from']]);
+            // Flyttes en engangsring, eller endres dager eller hvor ofte ringen gjentas, fjernes kommende dager
+            // som ikke lenger passer med planen, ikke er startet og ikke har deltakere.
+            $plan = ['one_day' => $f['one_day'], 'weekdays' => $f['weekdays'], 'every_weeks' => $f['every_weeks'], 'valid_from' => $f['valid_from']];
+            foreach (q("SELECT s.id, s.date FROM ring_sessions s LEFT JOIN participants p ON p.session_id = s.id
+                        WHERE s.ring_id = ? AND s.date >= ? AND s.status = 'planlagt' AND p.id IS NULL", [$id, today_local()]) as $s) {
+                if (!scheduled_on($plan, $s['date'])) {
+                    q('DELETE FROM ring_sessions WHERE id = ?', [$s['id']]);
+                }
             }
         } else {
-            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, one_day, start_time, valid_from, checkin_only, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
+            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, every_weeks, one_day, start_time, valid_from, checkin_only, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
             $id = (int)$pdo->lastInsertId();
         }
         if ($owner) {
@@ -138,7 +146,7 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       <fieldset class="days">
         <legend>Holdes</legend>
         <div class="day-boxes">
-          <label class="day"><input type="radio" name="repeat" value="uke"<?= $f['one_day'] ? '' : ' checked' ?>><span>Hver uke</span></label>
+          <label class="day"><input type="radio" name="repeat" value="uke"<?= $f['one_day'] ? '' : ' checked' ?>><span>Faste dager</span></label>
           <label class="day"><input type="radio" name="repeat" value="en"<?= $f['one_day'] ? ' checked' : '' ?>><span>Bare én dag</span></label>
         </div>
       </fieldset>
@@ -149,7 +157,16 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
             <label class="day"><input type="checkbox" name="days[]" value="<?= $i ?>"<?= $f['weekdays'] & (1 << $i) ? ' checked' : '' ?>><span><?= $label ?></span></label>
           <?php endforeach; ?>
         </div>
-        <span class="hint"><?= $ring ? 'Fjern alle kryss hvis ringen ikke skal videreføres. Tidligere ringer blir liggende i kalenderen.' : 'Ringen holdes hver uke på dagene du krysser av.' ?></span>
+        <span class="hint"><?= $ring ? 'Fjern alle kryss hvis ringen ikke skal videreføres. Tidligere ringer blir liggende i kalenderen.' : 'Ringen holdes på dagene du krysser av.' ?></span>
+      </fieldset>
+      <fieldset class="days weekly-only">
+        <legend>Gjentas</legend>
+        <div class="day-boxes">
+          <?php foreach ([1 => 'Hver uke', 2 => 'Hver 2. uke', 3 => 'Hver 3. uke', 4 => 'Hver 4. uke'] as $n => $label): ?>
+            <label class="day"><input type="radio" name="every_weeks" value="<?= $n ?>"<?= $f['every_weeks'] === $n ? ' checked' : '' ?>><span><?= $label ?></span></label>
+          <?php endforeach; ?>
+        </div>
+        <span class="hint">Ved hver 2., 3. eller 4. uke holdes ringen første gang i uken «Gjelder fra» ligger i, og deretter hver 2., 3. eller 4. uke.</span>
       </fieldset>
       <div class="grid2">
         <label>Starter kl.<input type="time" name="time" value="<?= h($f['time']) ?>" required></label>
