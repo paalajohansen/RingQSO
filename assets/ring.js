@@ -15,6 +15,8 @@
 
   // Selve kallesignalet uten prefiks og suffiks, som base_callsign() i PHP.
   const baseCall = (cs) => String(cs || '').replace(/\s+/g, '').toUpperCase().split('/').sort((a, b) => b.length - a.length)[0];
+  // Avstand i km fra den innloggede brukeren, til høyre for kallesignalet. Kommer bare når begge posisjonene er kjent.
+  const kmTag = (p) => (typeof p.km === 'number' ? el('small', { class: 'km', title: 'Avstand fra deg' }, (p.km < 1 ? '< 1' : String(p.km)) + ' km') : null);
   // Kallesignalet som lenke til QRZ.com-siden i ny fane (uten prefiks og suffiks, f.eks. /P).
   const qrzLink = (cs) => el('a', { class: 'qrz', href: 'https://www.qrz.com/db/' + encodeURIComponent(baseCall(cs)),
     target: '_blank', rel: 'noopener', title: 'Åpne ' + baseCall(cs) + ' på QRZ.com' }, el('b', {}, cs));
@@ -75,7 +77,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0)).join(',') + '|' + baseCall(ownCall());
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '')).join(',') + '|' + baseCall(ownCall());
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
@@ -160,7 +162,7 @@
         const r = reports[p.id] || {};
         const cell = (v) => el('td', { class: 'rst-txt' }, v || '–');
         tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
-          editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
+          editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), kmTag(p), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
           showReports ? (self ? el('td', {}) : cell(r.sent)) : null,
           showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null,
           actCol ? el('td', { class: 'act' }, (s.leader || self) ? editButton(p) : null) : null));
@@ -179,7 +181,7 @@
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
       const self = isSelf(p, me);
-      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
+      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), kmTag(p), handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport eller notat for seg selv.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,

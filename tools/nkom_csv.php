@@ -4,7 +4,8 @@
 // Bruk (på egen maskin, ikke på serveren):
 //   php tools/nkom_csv.php "Liste over norske kallesignaler 5.10.2026.xlsx"
 //
-// Alle arkene i filen leses. Fra hver rad brukes kolonne A (kallesignal), C (fornavn) og H (poststed).
+// Alle arkene i filen leses. Fra hver rad brukes kolonne A (kallesignal), C (fornavn), G (postnummer) og H (poststed).
+// Postnummeret brukes til å regne ut avstanden til deltakerne på ringsiden (bare norske, fire sifre).
 // Mangler fornavn og kolonne B heter «Organisasjon» (klubbkallesignaler), brukes organisasjonsnavnet.
 // Står det en dato i filnavnet, lagres den i data/nkom_dato.txt.
 // Poststedet skrives om fra STORE BOKSTAVER til vanlig skrift (NY-ÅLESUND → Ny-Ålesund).
@@ -93,8 +94,16 @@ foreach ($sheets as $name => $path) {
             $navn = preg_replace('/\s+/', ' ', $cols['B'] ?? '');
         }
         $qth = nice_place($cols['H'] ?? '');
-        if ($navn === '' && $qth === '') continue;
-        $rows[$cs] ??= [$cs, $navn, $qth];
+        // Excel kan ha lagret postnummeret som tall, så 0150 er blitt 150. Bare norske postnumre tas med.
+        $postnr = preg_replace('/\s+/', '', $cols['G'] ?? '');
+        $land = $cols['I'] ?? '';
+        if (preg_match('/^\d{3,4}$/', $postnr) && ($land === '' || strcasecmp($land, 'Norge') === 0)) {
+            $postnr = str_pad($postnr, 4, '0', STR_PAD_LEFT);
+        } else {
+            $postnr = '';
+        }
+        if ($navn === '' && $qth === '' && $postnr === '') continue;
+        $rows[$cs] ??= [$cs, $navn, $qth, $postnr];
         $count++;
     }
     fwrite(STDERR, "Arket «{$name}»: $count kallesignaler.\n");
@@ -107,7 +116,7 @@ if (count($rows) < 100) {
 }
 ksort($rows, SORT_STRING);
 $fh = fopen($out . '.tmp', 'wb');
-fputcsv($fh, ['kallesignal', 'navn', 'qth'], ';', '"', '');
+fputcsv($fh, ['kallesignal', 'navn', 'qth', 'postnr'], ';', '"', '');
 foreach ($rows as $r) fputcsv($fh, $r, ';', '"', '');
 fclose($fh);
 rename($out . '.tmp', $out);

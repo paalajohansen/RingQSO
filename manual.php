@@ -113,6 +113,7 @@ page_head('Brukermanual', 'manual');
       <p>Er du logget inn og står på listen selv, har raden din knappene <b>QRT</b> og <b>Navn/QTH</b>. Med QRT melder du deg av, så Neste hopper over deg, og <b>Tilbake</b> tar deg med igjen. Med Navn/QTH retter du navnet og QTH-en dine. Du kan bare bruke dem på din egen rad, og Navn/QTH finnes også etter at ringen er avsluttet.</p>
       <p>Vil du komme med en kommentar mens ringen pågår, trykker du <b>ropert</b>-ikonet (megafonen) ved kallesignalet ditt. Det blir oransje, og ringlederen ser det blinke på raden din. Andre deltakere ser det ikke. Trykk igjen hvis du vil angre. Ropert slås av når ringlederen trykker på den, når du får ordet, eller hvis du går QRT.</p>
       <p>Trykk på et kallesignal i deltakerlisten for å åpne QRZ.com-siden til stasjonen i en ny fane. Prefiks og suffiks som /P og /M tas bort i lenken. Det samme gjelder kallesignalene på statistikksiden.</p>
+      <p>Er du innlogget, står avstanden i km fra deg til hver deltaker til høyre for kallesignalet. Den regnes ut fra gridlokatoren som deltakerne har lagt inn på Min side, og ellers fra postnummeret i kallesignallista til Nkom (midt i postnummerområdet). Mangler posisjonen til deg eller deltakeren, står det ingen avstand. Uten gridlokator er avstanden omtrentlig.</p>
       <p>Når ringen er avsluttet, blir listen stående med kallesignal, navn og QTH til dem som var med.</p>
     </div>
   </section>
@@ -139,6 +140,7 @@ page_head('Brukermanual', 'manual');
       <ul>
         <li>endre navn og e-postadresse under <b>Om deg</b>,</li>
         <li>fylle ut navn og QTH under <b>Navn og QTH i ringene</b>. Da får ringlederne dette i stedet for det som står hos QRZ.com eller Nkom når de skriver kallesignalet ditt, også med /P, /M o.l. Nyttig når du er portabel eller på reise. Tøm feltene når du er hjemme igjen, så brukes vanlig oppslag,</li>
+        <li>skrive inn <b>gridlokatoren</b> din (for eksempel JO59jw) i samme boks. Den brukes til avstanden i km på ringsiden, både fra deg og til deg for andre. Uten gridlokator brukes postnummeret ditt i Nkom-lista,</li>
         <li>bytte passord under <b>Bytt passord</b> (du må skrive det nåværende passordet først),</li>
         <li>koble til din egen QRZ.com-innlogging. Det har bare nytte for ringledere, se <a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a>,</li>
         <li>slette brukeren din med den røde knappen under <b>Slett bruker</b>. Du må bekrefte to ganger. Bare selve brukeren slettes (navn, e-post, passord og QRZ.com-innlogging). Ringer, deltakerlister, rapporter og logger blir liggende. Ringer du har laget, kan fortsatt ledes med kallesignalet ditt og av de godkjente ringlederne hvis du registrerer deg på nytt.</li>
