@@ -47,11 +47,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // En innlogget deltaker kan selv gå QRT (og tilbake), rette navn/QTH og slå på ropert på sin egen rad, men ikke på andres.
     $self = $user && $participant && base_callsign($participant['callsign']) === base_callsign($user['callsign']);
     if (!$leader && !($self && in_array($action, ['qrt', 'edit', 'hand'], true))) fail('Bare ringledere kan gjøre dette.', 403);
-    // En ring kan bare startes på dagen den er satt opp for (norsk tid etter serverens klokke), ikke en annen dag i planen.
-    $notToday = $occ['date'] !== today_local();
-    $wrongDay = 'Ringen er satt opp for ' . format_day(new DateTimeImmutable($occ['date'])) . ' og kan bare startes den dagen.';
-    if ($action === 'start' && $notToday && $occ['status'] !== 'aktiv') fail($wrongDay);
-    if ($action === 'speak' && $notToday && $occ['status'] === 'planlagt') fail($wrongDay);
+    // En ring kan bare startes på dagen den holdes, eller fra en time før starttid (se can_start_now()).
+    if (($action === 'start' && $occ['status'] !== 'aktiv') || ($action === 'speak' && $occ['status'] === 'planlagt')) {
+        if (!can_start_now($occ)) fail(wrong_day_message($occ));
+    }
     $occ = ensure_session($ring, $occ);
     $sid = (int)$occ['id'];
 

@@ -342,9 +342,11 @@
     if (act === 'edit') return startEdit(Number(b.dataset.pid));
     if (act === 'end' && !confirm('Avslutte ringen? Etterpå vises bare kallesignalene, og alle kan laste ned loggen sin.')) return;
     if (act === 'remove' && !confirm('Fjerne deltakeren fra listen?')) return;
-    // En ring kan bare startes på dagen den er satt opp for. «Prater» starter også en planlagt ring.
-    if ((act === 'start' || (act === 'speak' && state && state.status === 'planlagt')) && R.date !== siteToday()) {
-      return leaderError('Ringen er satt opp for ' + R.dayLabel + ' og kan bare startes den dagen.');
+    // En ring kan bare startes på dagen den holdes, eller fra en time før starttid. «Prater» starter også en planlagt ring.
+    if (act === 'start' || (act === 'speak' && state && state.status === 'planlagt')) {
+      const now = window.siteNow ? window.siteNow().getTime() : Date.now();
+      if (siteToday() > R.date) return leaderError(R.pastDay);
+      if (now < R.earliestStart) return leaderError(R.wrongDay);
     }
     leaderError('');
     api(act, { pid: b.dataset.pid || '', dir: b.dataset.dir || '' }).then(render).catch((err) => leaderError(err.message));

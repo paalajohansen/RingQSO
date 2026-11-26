@@ -467,6 +467,34 @@ function occurrence(array $ring, string $ymd): ?array
     return null;
 }
 
+/**
+ * Tidligste tidspunkt ringen kan startes: ved midnatt den dagen den holdes, eller en time før starttid
+ * hvis det er tidligere (en ring kl. 00:00 kan startes fra kl. 23:00 dagen før).
+ */
+function earliest_start(array $occ): DateTimeImmutable
+{
+    $day = new DateTimeImmutable($occ['date'] . ' 00:00:00', local_tz());
+    $early = new DateTimeImmutable($occ['date'] . ' ' . $occ['start_time'], local_tz());
+    return min($day, $early->modify('-1 hour'));
+}
+
+/** Ringen kan startes nå: fra earliest_start() og ut dagen den holdes (norsk tid etter serverens klokke). */
+function can_start_now(array $occ): bool
+{
+    return today_local() <= $occ['date'] && new DateTimeImmutable('now', local_tz()) >= earliest_start($occ);
+}
+
+/** Feilmeldingen når ringen ikke kan startes nå. */
+function wrong_day_message(array $occ): string
+{
+    $when = format_day(new DateTimeImmutable($occ['date'])) . ' kl. ' . hm($occ['start_time']);
+    if (today_local() > $occ['date']) {
+        return "Ringen var satt opp for $when og kan ikke startes nå.";
+    }
+    $e = earliest_start($occ);
+    return "Ringen er satt opp for $when og kan tidligst startes " . format_day($e) . ' kl. ' . $e->format('H:i') . '.';
+}
+
 /** Henter gjennomføringen, og lagrer den først hvis den bare var planlagt. */
 function ensure_session(array $ring, array $occ): array
 {
