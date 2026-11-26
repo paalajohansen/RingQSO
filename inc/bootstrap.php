@@ -325,6 +325,8 @@ function can_lead(array $ring, ?array $user): bool
 // ---------- Ukedager og gjennomføringer ----------
 // En ring gjentas på valgte ukedager (bitmaske, mandag = 1 ... søndag = 64),
 // eller er en engangsring (one_day) som bare holdes på datoen i valid_from.
+// every_weeks sier hvor ofte de faste ukedagene gjentas: 1 = hver uke, 2–4 = hver 2.–4. uke,
+// regnet fra uken valid_from ligger i (den uken holdes ringen, så hver n-te uke etter).
 // Hver dag den holdes er en gjennomføring. Den lagres i ring_sessions først når noe skjer (start, deltakere);
 // fram til da er den bare «planlagt» ut fra ukedagene.
 
@@ -352,13 +354,39 @@ function format_weekdays(int $mask): string
     return implode(', ', $days);
 }
 
+/** Hvor ofte ringen gjentas, 1–4 uker. */
+function every_weeks(array $ring): int
+{
+    return min(4, max(1, (int)($ring['every_weeks'] ?? 1)));
+}
+
+/** Ukedagene med hvor ofte de gjentas, f.eks. «tir, tor · hver 2. uke». */
+function format_weekly(array $ring): string
+{
+    $days = format_weekdays((int)$ring['weekdays']);
+    $n = every_weeks($ring);
+    return $n > 1 && (int)$ring['weekdays'] !== 0 ? "$days · hver $n. uke" : $days;
+}
+
 /** Når ringen holdes, til visning: ukedagene, eller datoen for en engangsring. */
 function format_schedule(array $ring): string
 {
     if (!empty($ring['one_day'])) {
         return 'Bare ' . format_day(new DateTimeImmutable($ring['valid_from']));
     }
-    return format_weekdays((int)$ring['weekdays']);
+    return format_weekly($ring);
+}
+
+/** Dagen ligger i en uke ringen holdes, regnet i hele uker (mandag–søndag) fra uken til valid_from. */
+function in_ring_week(array $ring, string $ymd): bool
+{
+    $n = every_weeks($ring);
+    if ($n === 1) {
+        return true;
+    }
+    $monday = fn(string $d) => (new DateTimeImmutable($d))->modify('-' . ((int)(new DateTimeImmutable($d))->format('N') - 1) . ' days');
+    $weeks = intdiv((int)$monday($ring['valid_from'])->diff($monday($ymd))->format('%r%a'), 7);
+    return (($weeks % $n) + $n) % $n === 0;
 }
 
 /** Ringen skal holdes igjen: har faste ukedager, eller er en engangsring som ikke er passert. */
@@ -367,10 +395,11 @@ function ring_running(array $ring): bool
     return !empty($ring['one_day']) ? $ring['valid_from'] >= today_local() : (int)$ring['weekdays'] !== 0;
 }
 
-/** Dagen passer med ringens plan: riktig ukedag, eller datoen for en engangsring. */
+/** Dagen passer med ringens plan: riktig ukedag i en uke ringen holdes, eller datoen for en engangsring. */
 function planned_day(array $ring, string $ymd): bool
 {
-    return !empty($ring['one_day']) ? $ymd === $ring['valid_from'] : (bool)((int)$ring['weekdays'] & weekday_bit($ymd));
+    return !empty($ring['one_day']) ? $ymd === $ring['valid_from']
+        : (bool)((int)$ring['weekdays'] & weekday_bit($ymd)) && in_ring_week($ring, $ymd);
 }
 
 function hm(string $time): string
@@ -455,7 +484,7 @@ function next_date(array $ring): ?string
         return null;
     }
     $d = new DateTimeImmutable(max(today_local(), $ring['valid_from']));
-    for ($i = 0; $i < 8; $i++, $d = $d->modify('+1 day')) {
+    for ($i = 0; $i < 7 * every_weeks($ring) + 1; $i++, $d = $d->modify('+1 day')) {
         $ymd = $d->format('Y-m-d');
         if (scheduled_on($ring, $ymd) && (find_session((int)$ring['id'], $ymd)['status'] ?? '') !== 'avsluttet') {
             return $ymd;

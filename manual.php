@@ -58,7 +58,7 @@ page_head('Brukermanual', 'manual');
       <p>Deltakerlistene blir også til statistikk for hver ring: hvor mange som sjekker inn, hvem som er med oftest, og hvordan det har gått år for år.</p>
 
       <h3 id="ringer">Ringer, dager og status</h3>
-      <p>En ring holdes enten <b>hver uke</b> på faste ukedager, eller <b>bare én dag</b>. Hver dag ringen holdes, er en egen gjennomføring med sin egen deltakerliste. En gjennomføring har alltid én av tre statuser:</p>
+      <p>En ring holdes enten på faste ukedager <b>hver uke</b> (eller hver 2., 3. eller 4. uke), eller <b>bare én dag</b>. Hver dag ringen holdes, er en egen gjennomføring med sin egen deltakerliste. En gjennomføring har alltid én av tre statuser:</p>
       <dl class="terms">
         <dt><span class="badge">Planlagt</span></dt><dd>Ringen er satt opp, men har ikke startet ennå.</dd>
         <dt><span class="badge status-aktiv">Pågår</span></dt><dd>Ringlederen har startet ringen. Listen og «Prater nå» oppdateres automatisk hvert 5. sekund.</dd>
@@ -205,7 +205,7 @@ page_head('Brukermanual', 'manual');
         <dt>Navn</dt><dd>For eksempel «Søndagsringen på 80 m».</dd>
         <dt>Frekvens</dt><dd>I MHz, for eksempel 3,650 eller 145,500. Komma og punktum virker begge.</dd>
         <dt>Modus</dt><dd>SSB, FM, AM, CW, DMR, D-STAR, C4FM, FT8 eller RTTY.</dd>
-        <dt>Holdes</dt><dd><b>Hver uke</b>: kryss av ukedagene og velg datoen ringen gjelder fra. <b>Bare én dag</b>: velg datoen. En engangsring kan ikke legges til en dag som har vært.</dd>
+        <dt>Holdes</dt><dd><b>Faste dager</b>: kryss av ukedagene, velg under <b>Gjentas</b> om ringen holdes hver uke eller hver 2., 3. eller 4. uke, og velg datoen ringen gjelder fra. Holdes den sjeldnere enn hver uke, er uken «Gjelder fra» ligger i den første, og så hver 2., 3. eller 4. uke etter det. <b>Bare én dag</b>: velg datoen. En engangsring kan ikke legges til en dag som har vært.</dd>
         <dt>Starter kl.</dt><dd>Norsk tid.</dd>
         <dt>Kun innsjekk</dt><dd>For QST-sendinger og lignende der stasjonene bare sjekker inn og får en rapport, uten at det kjøres som en vanlig ring-QSO. Se <a href="#innsjekk">Kun innsjekk</a>.</dd>
         <dt>Notat</dt><dd>Kort beskrivelse som vises på ringkortet og ringsiden (høyst 500 tegn).</dd>
