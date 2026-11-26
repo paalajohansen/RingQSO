@@ -243,7 +243,7 @@ page_head('Brukermanual', 'manual');
     <div class="pad prose">
       <p>Åpne ringsiden for riktig dag. Som ringleder får du panelet <b>Ringleder</b> over deltakerlisten.</p>
       <ol class="steps">
-        <li><b>Start ringen</b> når dere går i gang. Glemmer du det, starter ringen av seg selv første gang du trykker <b>Prater</b> på en deltaker.</li>
+        <li><b>Start ringen</b> når dere går i gang. Glemmer du det, starter ringen av seg selv første gang du trykker <b>Prater</b> på en deltaker. En ring kan startes på dagen den holdes, og fra en time før starttid (en ring kl. 00:00 kan altså startes fra kl. 23:00 dagen før). Prøver du på et annet tidspunkt, får du en feilmelding.</li>
         <li><b>Legg til</b> deltakere etter hvert som de sjekker inn: skriv kallesignal, og gjerne navn og QTH, og trykk Legg til (eller Enter). Et kallesignal kan bare stå én gang på listen. Sjekker noen bare inn og ut med en gang, trykker du <b>Inn/ut</b> i stedet: stasjonen legges til som vanlig, men markeres QRT med det samme, slik at Neste hopper over den.</li>
         <li>Gi ordet med <b>Prater</b> på raden til den som skal snakke, eller trykk <b>Neste</b> for å gå til neste på listen. Etter den siste begynner Neste på toppen igjen.</li>
         <li><b>Avslutt ringen</b> når dere er ferdige. Da kan deltakerne laste ned loggen sin. Glemmer du det, avsluttes ringen automatisk 3 timer etter at den ble startet.</li>

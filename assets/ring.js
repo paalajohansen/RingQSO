@@ -24,6 +24,19 @@
     return R.me || '';
   }
 
+  // Dagens dato (ÅÅÅÅ-MM-DD) i norsk tid etter sidens klokke, ikke maskinens.
+  function siteToday() {
+    const d = window.siteNow ? window.siteNow() : new Date();
+    try {
+      const p = {};
+      new Intl.DateTimeFormat('en-GB', { timeZone: R.tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(d).forEach((x) => { p[x.type] = x.value; });
+      return p.year + '-' + p.month + '-' + p.day;
+    } catch (e) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+  }
+
   function api(action, data) {
     const body = new URLSearchParams(Object.assign({ action, ring: R.id, dato: R.date, csrf: R.csrf }, data || {}));
     return fetch('api.php', { method: 'POST', body, headers: { 'X-CSRF': R.csrf } })
@@ -329,6 +342,12 @@
     if (act === 'edit') return startEdit(Number(b.dataset.pid));
     if (act === 'end' && !confirm('Avslutte ringen? Etterpå vises bare kallesignalene, og alle kan laste ned loggen sin.')) return;
     if (act === 'remove' && !confirm('Fjerne deltakeren fra listen?')) return;
+    // En ring kan bare startes på dagen den holdes, eller fra en time før starttid. «Prater» starter også en planlagt ring.
+    if (act === 'start' || (act === 'speak' && state && state.status === 'planlagt')) {
+      const now = window.siteNow ? window.siteNow().getTime() : Date.now();
+      if (siteToday() > R.date) return leaderError(R.pastDay);
+      if (now < R.earliestStart) return leaderError(R.wrongDay);
+    }
     leaderError('');
     api(act, { pid: b.dataset.pid || '', dir: b.dataset.dir || '' }).then(render).catch((err) => leaderError(err.message));
   });
