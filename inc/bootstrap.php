@@ -327,6 +327,7 @@ function can_lead(array $ring, ?array $user): bool
 // eller er en engangsring (one_day) som bare holdes på datoen i valid_from.
 // every_weeks sier hvor ofte de faste ukedagene gjentas: 1 = hver uke, 2–4 = hver 2.–4. uke,
 // regnet fra uken valid_from ligger i (den uken holdes ringen, så hver n-te uke etter).
+// En ring med faste dager kan ha pause fra pause_from til og med pause_until (tom = til pausen skrus av).
 // Hver dag den holdes er en gjennomføring. Den lagres i ring_sessions først når noe skjer (start, deltakere);
 // fram til da er den bare «planlagt» ut fra ukedagene.
 
@@ -389,10 +390,33 @@ function in_ring_week(array $ring, string $ymd): bool
     return (($weeks % $n) + $n) % $n === 0;
 }
 
-/** Ringen skal holdes igjen: har faste ukedager, eller er en engangsring som ikke er passert. */
+/** Ringen har pause denne dagen. */
+function paused_on(array $ring, string $ymd): bool
+{
+    $from = $ring['pause_from'] ?? null;
+    $until = $ring['pause_until'] ?? null;
+    return empty($ring['one_day']) && $from !== null && $ymd >= $from && ($until === null || $ymd <= $until);
+}
+
+/** Pausen til visning, f.eks. «Pause til og med fredag 9. januar», eller null hvis ringen ikke har pause nå eller senere. */
+function format_pause(array $ring): ?string
+{
+    $from = $ring['pause_from'] ?? null;
+    $until = $ring['pause_until'] ?? null;
+    if (!empty($ring['one_day']) || $from === null || ($until !== null && $until < today_local())) {
+        return null;
+    }
+    $text = $from > today_local() ? 'Pause fra ' . format_day(new DateTimeImmutable($from)) : 'Pause';
+    return $text . ($until !== null ? ' til og med ' . format_day(new DateTimeImmutable($until)) : ' til videre');
+}
+
+/** Ringen skal holdes igjen: har faste ukedager uten pause på ubestemt tid, eller er en engangsring som ikke er passert. */
 function ring_running(array $ring): bool
 {
-    return !empty($ring['one_day']) ? $ring['valid_from'] >= today_local() : (int)$ring['weekdays'] !== 0;
+    if (!empty($ring['one_day'])) {
+        return $ring['valid_from'] >= today_local();
+    }
+    return (int)$ring['weekdays'] !== 0 && !(paused_on($ring, today_local()) && ($ring['pause_until'] ?? null) === null);
 }
 
 /** Dagen passer med ringens plan: riktig ukedag i en uke ringen holdes, eller datoen for en engangsring. */
@@ -410,7 +434,7 @@ function hm(string $time): string
 /** Ringen holdes etter planen denne dagen (fra i dag og framover). */
 function scheduled_on(array $ring, string $ymd): bool
 {
-    return $ymd >= today_local() && $ymd >= $ring['valid_from'] && planned_day($ring, $ymd);
+    return $ymd >= today_local() && $ymd >= $ring['valid_from'] && planned_day($ring, $ymd) && !paused_on($ring, $ymd);
 }
 
 /**
@@ -514,6 +538,14 @@ function next_date(array $ring): ?string
     $d = new DateTimeImmutable(max(today_local(), $ring['valid_from']));
     for ($i = 0; $i < 7 * every_weeks($ring) + 1; $i++, $d = $d->modify('+1 day')) {
         $ymd = $d->format('Y-m-d');
+        if (paused_on($ring, $ymd)) {
+            if ($ring['pause_until'] === null) {
+                return null; // pause til videre
+            }
+            $d = new DateTimeImmutable($ring['pause_until']); // hopp over pausen, den teller ikke som dager
+            $i = -1;
+            continue;
+        }
         if (scheduled_on($ring, $ymd) && (find_session((int)$ring['id'], $ymd)['status'] ?? '') !== 'avsluttet') {
             return $ymd;
         }

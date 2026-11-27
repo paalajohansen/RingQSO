@@ -12,7 +12,7 @@ $occ = ($ring && $date) ? occurrence($ring, $date) : null;
 if (!$occ) {
     http_response_code(404);
     page_head('Fant ikke ringen');
-    echo '<p class="empty">' . ($ring ? h($ring['name']) . ' holdes ikke denne dagen.' : 'Fant ikke ringen.') . ' <a href="kalender.php">Til kalenderen</a></p>';
+    echo '<p class="empty">' . ($ring ? h($ring['name']) . ' holdes ikke denne dagen.' . (($pause = format_pause($ring)) ? ' ' . h($pause) . '.' : '') : 'Fant ikke ringen.') . ' <a href="kalender.php">Til kalenderen</a></p>';
     page_foot();
     exit;
 }
@@ -34,7 +34,7 @@ page_head($ring['name']);
       <div><span class="lbl">Frekvens</span><span class="big"><?= h(format_freq($ring['freq_mhz'])) ?></span></div>
       <div><span class="lbl">Modus</span><span class="big"><?= h($ring['mode']) ?></span></div>
       <div><span class="lbl"><a href="kalender.php?d=<?= h($date) ?>"><?= h(ucfirst(format_day($day))) ?></a></span><span class="big">kl. <?= h(hm($occ['start_time'])) ?></span></div>
-      <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekly($ring)) ?><?= $checkinOnly ? ' · kun innsjekk' : '' ?></span></div>
+      <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekly($ring)) ?><?= ($pause = format_pause($ring)) ? ' · ' . h(lcfirst($pause)) : '' ?><?= $checkinOnly ? ' · kun innsjekk' : '' ?></span></div>
       <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge(array_filter([$ring['owner_callsign']]), $leaders))) ?></span></div>
       <div><span class="lbl">Statistikk</span><span class="sub"><a href="statistikk.php?id=<?= (int)$ring['id'] ?>">Se tallene</a></span></div>
     </div>

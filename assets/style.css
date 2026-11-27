@@ -210,6 +210,9 @@ fieldset.days legend { font-size: 0.85rem; font-weight: 500; padding: 0; margin-
 /* Ny ring: «Hver uke» viser ukedager og «Gjelder fra», «Bare én dag» viser bare datoen. */
 form:has(input[name="repeat"][value="en"]:checked) .weekly-only,
 form:not(:has(input[name="repeat"][value="en"]:checked)) .one-day-only { display: none; }
+/* Pause: datoene vises bare når det er krysset av for pause. */
+.option.pause:not(:has(input[name="paused"]:checked)) .pause-dates { display: none; }
+.pause-dates { margin-top: 8px; }
 label.day { position: relative; display: inline-flex; font-weight: 500; cursor: pointer; }
 label.day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 label.day span { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 5.5em; text-align: center; }

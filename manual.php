@@ -224,6 +224,7 @@ page_head('Brukermanual', 'manual');
       <ul>
         <li>Endrer du klokkeslettet, gjelder det også kommende dager som ikke er startet.</li>
         <li>Flytter du en engangsring til en annen dag, fjernes den gamle dagen hvis den ikke er startet og ikke har deltakere.</li>
+        <li><b>Pause</b>: kryss av for <b>Pause</b> under Endre ring hvis ringen skal ta en pause en periode, for eksempel i sommerferien. Velg dagen pausen starter (tom betyr i dag) og eventuelt siste dag i pausen. Ringen planlegges ikke i pausen og vises ikke i kalenderen de dagene, men ringer som allerede er holdt blir liggende. Har pausen en sluttdato, fortsetter ringen av seg selv dagen etter. Uten sluttdato varer pausen til du fjerner krysset, og ringen vises blekere under Mine ringer så lenge.</li>
         <li><b>Stoppe ringen</b>: fjern alle kryssene for ukedagene og lagre. Ringen holdes ikke lenger, men tidligere ringer blir liggende i kalenderen og statistikken. Stoppede ringer vises blekere under Mine ringer.</li>
         <li><b>Slette ringen</b>: bare eieren (eller en administrator) kan slette. Da forsvinner alle deltakerlister og rapporter for godt. Har ringen hatt innsjekkinger, må du krysse av for at de skal slettes også. Vil du bare stoppe ringen, fjern heller kryssene.</li>
       </ul>
