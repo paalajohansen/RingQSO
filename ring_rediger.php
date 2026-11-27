@@ -30,6 +30,10 @@ $f = [
     'every_weeks' => $ring ? every_weeks($ring) : 1,
     'checkin_only' => (bool)($ring['checkin_only'] ?? false),
     'valid_from' => $ring['valid_from'] ?? $fromDay,
+    // En pause som er over, vises ikke lenger.
+    'paused' => format_pause($ring ?? []) !== null,
+    'pause_from' => format_pause($ring ?? []) !== null ? $ring['pause_from'] : '',
+    'pause_until' => format_pause($ring ?? []) !== null ? (string)$ring['pause_until'] : '',
     'leaders' => implode("\n", $ring ? ring_leaders($id) : []),
 ];
 
@@ -51,11 +55,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('mine.php');
     }
 
-    foreach (['name', 'freq', 'mode', 'notes', 'time', 'valid_from', 'leaders'] as $k) {
+    foreach (['name', 'freq', 'mode', 'notes', 'time', 'valid_from', 'leaders', 'pause_from', 'pause_until'] as $k) {
         $f[$k] = trim((string)($_POST[$k] ?? ''));
     }
     $f['one_day'] = ($_POST['repeat'] ?? '') === 'en';
     $f['checkin_only'] = !empty($_POST['checkin_only']);
+    $f['paused'] = !empty($_POST['paused']);
     $f['every_weeks'] = (int)($_POST['every_weeks'] ?? 1);
     if ($f['every_weeks'] < 1 || $f['every_weeks'] > 4) $f['every_weeks'] = 1;
     $f['weekdays'] = 0;
@@ -78,9 +83,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($f['one_day']) {
         $f['weekdays'] = 0; // en engangsring har ingen faste ukedager
         $f['every_weeks'] = 1;
+        $f['paused'] = false; // en engangsring kan ikke ha pause
     } elseif ((!$ring || $ring['one_day']) && $f['weekdays'] === 0) {
         $errors[] = 'Kryss av minst én ukedag.';
     }
+
+    if ($f['paused']) {
+        if ($f['pause_from'] === '') {
+            $f['pause_from'] = today_local();
+        }
+        if (!valid_ymd($f['pause_from'])) {
+            $errors[] = 'Velg hvilken dag pausen starter.';
+        } elseif ($f['pause_until'] !== '' && (!valid_ymd($f['pause_until']) || $f['pause_until'] < $f['pause_from'])) {
+            $errors[] = 'Pausen må vare til en dag som er samme dag eller etter at den starter.';
+        } elseif ($f['pause_until'] !== '' && $f['pause_until'] < today_local()) {
+            $errors[] = 'Pausen er allerede over. Velg en senere dag, eller fjern krysset for pause.';
+        }
+    } else {
+        $f['pause_from'] = $f['pause_until'] = '';
+    }
+    $pauseFrom = $f['paused'] ? $f['pause_from'] : null;
+    $pauseUntil = $f['paused'] && $f['pause_until'] !== '' ? $f['pause_until'] : null;
 
     $leaders = [];
     if ($owner) {
@@ -96,14 +119,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
-        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['every_weeks'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], (int)$f['checkin_only']];
+        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['every_weeks'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], $pauseFrom, $pauseUntil, (int)$f['checkin_only']];
         if ($ring) {
-            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, every_weeks = ?, one_day = ?, start_time = ?, valid_from = ?, checkin_only = ? WHERE id = ?', [...$vals, $id]);
+            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, every_weeks = ?, one_day = ?, start_time = ?, valid_from = ?, pause_from = ?, pause_until = ?, checkin_only = ? WHERE id = ?', [...$vals, $id]);
             // Nytt klokkeslett gjelder også kommende dager som ikke er startet ennå.
             q("UPDATE ring_sessions SET start_time = ? WHERE ring_id = ? AND date >= ? AND status = 'planlagt'", [$f['time'] . ':00', $id, today_local()]);
-            // Flyttes en engangsring, eller endres dager eller hvor ofte ringen gjentas, fjernes kommende dager
+            // Flyttes en engangsring, endres dager eller hvor ofte ringen gjentas, eller får ringen pause, fjernes kommende dager
             // som ikke lenger passer med planen, ikke er startet og ikke har deltakere.
-            $plan = ['one_day' => $f['one_day'], 'weekdays' => $f['weekdays'], 'every_weeks' => $f['every_weeks'], 'valid_from' => $f['valid_from']];
+            $plan = ['one_day' => $f['one_day'], 'weekdays' => $f['weekdays'], 'every_weeks' => $f['every_weeks'], 'valid_from' => $f['valid_from'],
+                     'pause_from' => $pauseFrom, 'pause_until' => $pauseUntil];
             foreach (q("SELECT s.id, s.date FROM ring_sessions s LEFT JOIN participants p ON p.session_id = s.id
                         WHERE s.ring_id = ? AND s.date >= ? AND s.status = 'planlagt' AND p.id IS NULL", [$id, today_local()]) as $s) {
                 if (!scheduled_on($plan, $s['date'])) {
@@ -111,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } else {
-            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, every_weeks, one_day, start_time, valid_from, checkin_only, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
+            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, every_weeks, one_day, start_time, valid_from, pause_from, pause_until, checkin_only, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
             $id = (int)$pdo->lastInsertId();
         }
         if ($owner) {
@@ -123,6 +147,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->commit();
         if ($f['weekdays'] === 0 && !$f['one_day']) {
             flash('Lagret. Ringen har ingen faste dager nå, så den videreføres ikke. Tidligere ringer ligger fortsatt i kalenderen.');
+            redirect('mine.php');
+        }
+        if ($pauseFrom !== null) {
+            flash(($ring ? 'Lagret. ' : 'Ringen er opprettet. ') . format_pause(['one_day' => false, 'pause_from' => $pauseFrom, 'pause_until' => $pauseUntil]) . '.'
+                . ($pauseUntil !== null ? ' Etter det planlegges ringen igjen av seg selv.' : ' Fjern krysset for pause når ringen skal holdes igjen.'));
             redirect('mine.php');
         }
         flash($ring ? 'Endringene er lagret.' : 'Ringen er opprettet.');
@@ -171,6 +200,15 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       <div class="grid2">
         <label>Starter kl.<input type="time" name="time" value="<?= h($f['time']) ?>" required></label>
         <label><span class="weekly-only">Gjelder fra</span><span class="one-day-only">Dato</span><input type="date" name="valid_from" value="<?= h($f['valid_from']) ?>" required></label>
+      </div>
+      <div class="option weekly-only pause">
+        <label class="check"><input type="checkbox" name="paused" value="1"<?= $f['paused'] ? ' checked' : '' ?>>
+          <span>Pause</span></label>
+        <span class="hint">Ringen planlegges ikke i pausen, for eksempel i sommerferien. Ringer som allerede er holdt, blir liggende. Velg en sluttdato så fortsetter ringen av seg selv etterpå, eller la den stå tom for pause til du fjerner krysset.</span>
+        <div class="grid2 pause-dates">
+          <label>Pause fra og med<input type="date" name="pause_from" value="<?= h($f['pause_from']) ?>" placeholder="I dag"></label>
+          <label>Til og med (valgfritt)<input type="date" name="pause_until" value="<?= h($f['pause_until']) ?>"></label>
+        </div>
       </div>
       <div class="option">
         <label class="check"><input type="checkbox" name="checkin_only" value="1"<?= $f['checkin_only'] ? ' checked' : '' ?>>

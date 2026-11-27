@@ -37,6 +37,7 @@ page_head('Mine ringer', 'mine');
           <tr<?= ring_running($r) ? '' : ' class="stopped"' ?>>
             <th><b class="name"><?= h($r['name']) ?></b><small><?= h(format_freq($r['freq_mhz'])) ?> · <?= h($r['mode']) ?></small></th>
             <td><?= h(format_schedule($r)) ?>
+              <?php if ($pause = format_pause($r)): ?><small><?= h($pause) ?></small><?php endif; ?>
               <?php if ($next): ?><small><a href="ring.php?id=<?= (int)$r['id'] ?>&amp;dato=<?= h($next) ?>">Neste: <?= h(format_day(new DateTimeImmutable($next))) ?></a></small><?php endif; ?></td>
             <td class="mono"><?= h(hm($r['start_time'])) ?></td>
             <td class="mono"><?= h(implode(', ', $leaders)) ?></td>
