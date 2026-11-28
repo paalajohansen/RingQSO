@@ -357,15 +357,25 @@
     let addQrt = false; // husker om «Inn/ut» ble trykket (for nettlesere uten e.submitter)
     addForm.addEventListener('click', (e) => { if (e.target.closest('button[type="submit"]')) addQrt = !!e.target.closest('[data-qrt]'); });
     addForm.addEventListener('keydown', (e) => { if (e.key === 'Enter') addQrt = false; });
+    let adding = false;
     addForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const fd = new FormData(addForm);
+      if (adding) return;
       // «Inn/ut» legger til på samme måte, men markerer stasjonen som QRT med en gang.
-      if (e.submitter ? e.submitter.dataset.qrt : addQrt) fd.set('qrt', '1');
+      const qrt = e.submitter ? e.submitter.dataset.qrt : addQrt;
       addQrt = false;
       leaderError('');
-      api('add', Object.fromEntries(fd)).then((s) => { addForm.reset(); qrzReset(); addForm.callsign.focus(); render(s); })
-        .catch((err) => leaderError(err.message));
+      adding = true;
+      // Enter, Legg til og Inn/ut venter på oppslaget av navn og QTH (høyst 5 s) før deltakeren legges til.
+      qrzWait()
+        .then(() => {
+          const fd = new FormData(addForm);
+          if (qrt) fd.set('qrt', '1');
+          return api('add', Object.fromEntries(fd));
+        })
+        .then((s) => { addForm.reset(); qrzReset(); addForm.callsign.focus(); render(s); })
+        .catch((err) => leaderError(err.message))
+        .finally(() => { adding = false; });
     });
   }
 
@@ -374,6 +384,7 @@
   // Oppslaget gjøres ikke mens man skriver, så det aldri gjøres på et ufullstendig kallesignal.
   // Felt man har skrevet i selv, overskrives ikke.
   let qrzLast = '';
+  let qrzPending = null; // { cs, p }: oppslaget som pågår
   const csNorm = () => addForm.callsign.value.replace(/\s+/g, '').toUpperCase();
   function qrzReset() {
     qrzLast = '';
@@ -383,10 +394,11 @@
   }
   function qrzLookup() {
     const cs = csNorm();
-    if (cs === qrzLast || !/^[A-Z0-9\/]{3,16}$/.test(cs) || !/[0-9]/.test(cs) || !/[A-Z]/.test(cs)) return;
+    if (qrzPending && qrzPending.cs === cs) return qrzPending.p;
+    if (cs === qrzLast || !/^[A-Z0-9\/]{3,16}$/.test(cs) || !/[0-9]/.test(cs) || !/[A-Z]/.test(cs)) return Promise.resolve();
     qrzLast = cs;
     const info = $('qrzInfo');
-    fetch('qrz.php?kall=' + encodeURIComponent(cs), { headers: { 'X-CSRF': R.csrf }, cache: 'no-store' })
+    const p = fetch('qrz.php?kall=' + encodeURIComponent(cs), { headers: { 'X-CSRF': R.csrf }, cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
         if (csNorm() !== cs) return; // man har endret kallesignalet igjen
@@ -413,7 +425,15 @@
         else from = 'Navn og QTH er hentet fra ' + src + '.';
         info.textContent = from + ' Du kan endre dem før du legger til.';
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => { if (qrzPending && qrzPending.p === p) qrzPending = null; });
+    qrzPending = { cs, p };
+    return p;
+  }
+  // Brukes når deltakeren legges til: gjør oppslaget hvis det ikke er gjort, og vent på det.
+  function qrzWait() {
+    if (!R.qrz) return Promise.resolve();
+    return Promise.race([qrzLookup(), new Promise((res) => setTimeout(res, 5000))]);
   }
   if (addForm && R.qrz) {
     // Endres kallesignalet etter et oppslag, fjernes det som ble hentet, så det ikke blir stående
