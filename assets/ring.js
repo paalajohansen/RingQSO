@@ -369,11 +369,12 @@
     });
   }
 
-  // Fyll inn navn og QTH når ringlederen skriver et kallesignal: fra deltakerens egne felt på Min side,
-  // ellers fra QRZ.com (R.qrz === 'qrz') eller Nkom-lista (R.qrz === 'nkom').
+  // Fyll inn navn og QTH når ringlederen har skrevet et kallesignal og forlater feltet: fra deltakerens
+  // egne felt på Min side, ellers fra QRZ.com (R.qrz === 'qrz') eller Nkom-lista (R.qrz === 'nkom').
+  // Oppslaget gjøres ikke mens man skriver, så det aldri gjøres på et ufullstendig kallesignal.
   // Felt man har skrevet i selv, overskrives ikke.
-  let qrzTimer = null;
   let qrzLast = '';
+  const csNorm = () => addForm.callsign.value.replace(/\s+/g, '').toUpperCase();
   function qrzReset() {
     qrzLast = '';
     const info = $('qrzInfo');
@@ -381,14 +382,14 @@
     if (addForm) ['name', 'qth'].forEach((k) => { delete addForm[k].dataset.auto; delete addForm[k].dataset.manual; });
   }
   function qrzLookup() {
-    const cs = addForm.callsign.value.replace(/\s+/g, '').toUpperCase();
+    const cs = csNorm();
     if (cs === qrzLast || !/^[A-Z0-9\/]{3,16}$/.test(cs) || !/[0-9]/.test(cs) || !/[A-Z]/.test(cs)) return;
     qrzLast = cs;
     const info = $('qrzInfo');
     fetch('qrz.php?kall=' + encodeURIComponent(cs), { headers: { 'X-CSRF': R.csrf }, cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
-        if (addForm.callsign.value.replace(/\s+/g, '').toUpperCase() !== cs) return; // man har skrevet videre
+        if (csNorm() !== cs) return; // man har endret kallesignalet igjen
         info.hidden = false;
         const hit = !j.error && j.found;
         // Fjern det som ble hentet for et tidligere kallesignal, men aldri det man har skrevet selv.
@@ -415,11 +416,20 @@
       .catch(() => {});
   }
   if (addForm && R.qrz) {
+    // Endres kallesignalet etter et oppslag, fjernes det som ble hentet, så det ikke blir stående
+    // feil til feltet forlates. Det man har skrevet selv i navn/QTH, blir stående.
     addForm.callsign.addEventListener('input', () => {
-      clearTimeout(qrzTimer);
-      qrzTimer = setTimeout(qrzLookup, 700);
+      if (!qrzLast || csNorm() === qrzLast) return;
+      qrzLast = '';
+      const info = $('qrzInfo');
+      if (info) info.hidden = true;
+      ['name', 'qth'].forEach((k) => {
+        const inp = addForm[k];
+        if (inp.dataset.auto && !inp.dataset.manual) { inp.value = ''; delete inp.dataset.auto; }
+      });
     });
-    addForm.callsign.addEventListener('change', () => { clearTimeout(qrzTimer); qrzLookup(); });
+    addForm.callsign.addEventListener('change', qrzLookup);
+    addForm.callsign.addEventListener('blur', qrzLookup);
     ['name', 'qth'].forEach((k) => addForm[k].addEventListener('input', () => {
       if (addForm[k].value) addForm[k].dataset.manual = '1'; else delete addForm[k].dataset.manual;
     }));
