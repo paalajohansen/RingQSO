@@ -64,7 +64,7 @@ page_head('Brukermanual', 'manual');
         <dt><span class="badge status-aktiv">Pågår</span></dt><dd>Ringlederen har startet ringen. Listen og «Prater nå» oppdateres automatisk hvert 5. sekund.</dd>
         <dt><span class="badge">Avsluttet</span></dt><dd>Ringen er ferdig. Deltakerlisten står med kallesignal, navn og QTH, og loggen kan lastes ned.</dd>
       </dl>
-      <p>Alle tider på siden vises i norsk tid. Øverst til høyre ser du lokal tid og UTC, og hvor mange som har RingQSO.no åpen akkurat nå. Tidene i ADIF-loggen er alltid i UTC. Klokkene går etter serverens tid, ikke etter klokka på din egen maskin, så de stemmer selv om maskinen din går litt feil. Under klokkene viser «Din klokke» hvor mange millisekunder maskinen din går foran (+) eller etter (−) serveren, med målingens usikkerhet i parentes.</p>
+      <p>Alle tider på siden vises i norsk tid. Øverst til høyre ser du lokal tid og UTC, datoen under, og hvor mange som har RingQSO.no åpen akkurat nå. Tidene i ADIF-loggen er alltid i UTC. Klokkene går etter serverens tid, ikke etter klokka på din egen maskin, så de stemmer selv om maskinen din går litt feil. Under klokkene viser «Din klokke» hvor mange millisekunder maskinen din går foran (+) eller etter (−) serveren, med målingens usikkerhet i parentes.</p>
 
       <h3 id="hvem">Hvem kan gjøre hva</h3>
       <div class="scroll">
