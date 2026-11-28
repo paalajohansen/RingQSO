@@ -1,4 +1,4 @@
-// Toppen på alle sider: tikkende klokker (lokal tid og UTC, etter riktig tid fra serveren) og hvor mange som er inne på siden akkurat nå.
+// Toppen på alle sider: tikkende klokker (lokal tid, UTC og dato, etter riktig tid fra serveren) og hvor mange som er inne på siden akkurat nå.
 // Fanen har en tilfeldig nøkkel som ikke knyttes til hvem du er. Den beholdes mens man går mellom sidene i samme fane.
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -19,6 +19,8 @@
   let bestRtt = Infinity;
   let tz = null;
   let localFmt = null;
+  const dateOpts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+  let dateFmt = new Intl.DateTimeFormat('nb-NO', dateOpts);
   const now = () => new Date(Date.now() + skew);
   window.siteNow = now; // ringsiden bruker sidens tid for å vite hvilken dag det er
 
@@ -31,6 +33,7 @@
       if (j.tz && j.tz !== tz) {
         try {
           localFmt = new Intl.DateTimeFormat('nb-NO', { timeZone: j.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+          dateFmt = new Intl.DateTimeFormat('nb-NO', Object.assign({ timeZone: j.tz }, dateOpts));
           tz = j.tz;
         } catch (e) { /* ukjent tidssone: bruk maskinens */ }
       }
@@ -59,6 +62,9 @@
     $('clockLocal').textContent = localFmt ? localFmt.format(d)
       : two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds());
     $('clockUtc').textContent = two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) + ':' + two(d.getUTCSeconds());
+    // Datoen i norsk tid etter samme klokke, f.eks. «lørdag 28. november 2026». Skiftes ved midnatt.
+    const date = dateFmt.format(d).replace(',', '');
+    if ($('clockDate').textContent !== date) $('clockDate').textContent = date;
   }
   // Tikk rett etter hvert sekundskifte i riktig tid. Timeren startes på nytt etter hver synk, så den treffer skiftet.
   let timer = null;
