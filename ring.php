@@ -60,10 +60,11 @@ page_head($ring['name']);
   <?php if ($leader): ?>
   <form class="add freq-form" id="freqForm" method="post" autocomplete="off">
     <label class="lbl" for="freqInput">Frekvens denne dagen</label>
-    <input type="text" name="freq" id="freqInput" class="freq" data-freq inputmode="decimal" maxlength="12" value="<?= h(freq_input($freq)) ?>" placeholder="<?= h(freq_input($ring['freq_mhz'])) ?>" aria-label="Frekvens i MHz denne dagen">
+    <input type="text" name="freq" id="freqInput" class="freq" data-freq data-mode="<?= h($ring['mode']) ?>" data-warn="freqWarn" inputmode="decimal" maxlength="12" value="<?= h(freq_input($freq)) ?>" placeholder="<?= h(freq_input($ring['freq_mhz'])) ?>" aria-label="Frekvens i MHz denne dagen">
     <span class="unit">MHz</span>
     <button type="submit">Bytt frekvens</button>
     <button type="button" class="ghost" id="freqReset"<?= $moved ? '' : ' hidden' ?>>Tilbake til <?= h(format_freq($ring['freq_mhz'])) ?></button>
+    <p class="freq-warn" id="freqWarn" hidden role="status"></p>
     <span class="hint">Hvis frekvensen er opptatt. Gjelder bare <?= h(format_day($day)) ?> og vises for alle som ser ringen, i kalenderen og i loggen. Den faste frekvensen endres under Endre.</span>
   </form>
   <?php endif; ?>

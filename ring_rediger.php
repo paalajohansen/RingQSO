@@ -171,9 +171,10 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       <?php foreach ($errors as $e): ?><p class="err"><?= h($e) ?></p><?php endforeach; ?>
       <label>Navn<input type="text" name="name" value="<?= h($f['name']) ?>" maxlength="100" required placeholder="F.eks. Søndagsringen på 80 m"></label>
       <div class="grid2">
-        <label>Frekvens (MHz)<input type="text" name="freq" value="<?= h(str_replace('.', ',', $f['freq'])) ?>" inputmode="decimal" required placeholder="3,650" data-freq></label>
+        <label>Frekvens (MHz)<input type="text" name="freq" value="<?= h(str_replace('.', ',', $f['freq'])) ?>" inputmode="decimal" required placeholder="3,650" data-freq data-mode-from="mode" data-warn="freqWarn"></label>
         <label>Modus<select name="mode"><?php foreach (MODES as $m): ?><option<?= $m === $f['mode'] ? ' selected' : '' ?>><?= $m ?></option><?php endforeach; ?></select></label>
       </div>
+      <p class="freq-warn" id="freqWarn" hidden role="status"></p>
       <fieldset class="days">
         <legend>Holdes</legend>
         <div class="day-boxes">

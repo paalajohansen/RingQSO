@@ -221,7 +221,7 @@ page_head('Brukermanual', 'manual');
       <p>Logg inn og gå til <b>Mine ringer</b> → <b>Ny ring</b>. Du kan også velge en dag i kalenderen og trykke <b>Ny ring denne dagen</b>, så er dagen fylt inn for deg.</p>
       <dl class="terms">
         <dt>Navn</dt><dd>For eksempel «Søndagsringen på 80 m».</dd>
-        <dt>Frekvens</dt><dd>I MHz, for eksempel 3,650 eller 145,500. Komma og punktum virker begge, og punktum rettes til komma. Skriver du frekvensen i kHz (3725) eller Hz (3725000), rettes den til MHz (3,725) når det passer med et amatørbånd. Det samme gjelder <a href="#frekvens">Frekvens denne dagen</a>.</dd>
+        <dt>Frekvens</dt><dd>I MHz, for eksempel 3,650 eller 145,500. Komma og punktum virker begge, og punktum rettes til komma. Skriver du frekvensen i kHz (3725) eller Hz (3725000), rettes den til MHz (3,725) når det passer med et amatørbånd. Det samme gjelder <a href="#frekvens">Frekvens denne dagen</a>. Ligger frekvensen så nær en båndgrense at signalet kan gå utenfor båndet (for SSB regnes inntil 6 kHz til hver side, FM 8 kHz, CW 0,5 kHz), eller utenfor amatørbåndene, får du en advarsel under feltet. Ringen kan likevel lagres.</dd>
         <dt>Modus</dt><dd>SSB, FM, AM, CW, DMR, D-STAR, C4FM, FT8 eller RTTY.</dd>
         <dt>Holdes</dt><dd><b>Faste dager</b>: kryss av ukedagene, velg under <b>Gjentas</b> om ringen holdes hver uke eller hver 2., 3. eller 4. uke, og velg datoen ringen gjelder fra. Holdes den sjeldnere enn hver uke, er uken «Gjelder fra» ligger i den første, og så hver 2., 3. eller 4. uke etter det. <b>Bare én dag</b>: velg datoen. En engangsring kan ikke legges til en dag som har vært.</dd>
         <dt>Starter kl.</dt><dd>Norsk tid.</dd>

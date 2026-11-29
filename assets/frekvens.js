@@ -26,18 +26,60 @@
     return f > 0 && f <= 300000 ? f : null;
   }
 
+  // Amatørbåndene i Norge (IARU region 1) i MHz, for advarsel når ringen ligger for nær en båndgrense.
+  const HAM = [
+    ['160 m', 1.81, 2.0], ['80 m', 3.5, 3.8], ['60 m', 5.3515, 5.3665], ['40 m', 7.0, 7.2], ['30 m', 10.1, 10.15],
+    ['20 m', 14.0, 14.35], ['17 m', 18.068, 18.168], ['15 m', 21.0, 21.45], ['12 m', 24.89, 24.99], ['10 m', 28.0, 29.7],
+    ['6 m', 50.0, 52.0], ['4 m', 69.9, 70.5], ['2 m', 144.0, 146.0], ['70 cm', 430.0, 440.0], ['23 cm', 1240.0, 1300.0],
+  ];
+  // Hvor langt (kHz) signalet kan nå fra frekvensen man står på. SSB regnes med inntil 6 kHz båndbredde, og
+  // siden man ikke vet om det er øvre eller nedre sidebånd, kan det gå 6 kHz til begge sider.
+  const REACH = { SSB: 6, AM: 6, FM: 8, DMR: 6.25, 'D-STAR': 6.25, C4FM: 6.25, FT8: 3, RTTY: 1, CW: 0.5 };
+  const fmtKhz = (k) => (Math.round(k * 10) / 10).toString().replace('.', ',');
+
+  function bandWarning(f, mode) {
+    const band = HAM.find(([, lo, hi]) => f >= lo - 1e-9 && f <= hi + 1e-9);
+    if (!band) return 'Frekvensen ligger utenfor amatørbåndene. Sjekk at den er riktig.';
+    const reach = REACH[mode] ?? 3;
+    const [name, lo, hi] = band;
+    const toLo = (f - lo) * 1000;
+    const toHi = (hi - f) * 1000;
+    const near = toLo < toHi ? ['nedre', toLo, lo] : ['øvre', toHi, hi];
+    if (near[1] >= reach) return '';
+    return `Frekvensen ligger bare ${fmtKhz(near[1])} kHz fra ${near[0]} grense for ${name} (${format(near[2])} MHz). `
+      + `${mode} kan bruke inntil ${fmtKhz(reach)} kHz til hver side, så noen stasjoner kan komme utenfor båndet. `
+      + `Velg gjerne en frekvens minst ${fmtKhz(reach)} kHz innenfor.`;
+  }
+
   const format = (f) => f.toFixed(4).replace(/\.?0+$/, '').replace('.', ',');
 
   document.querySelectorAll('input[data-freq]').forEach((inp) => {
+    const warnEl = inp.dataset.warn ? document.getElementById(inp.dataset.warn) : null;
+    const modeSel = inp.dataset.modeFrom && inp.form ? inp.form.elements[inp.dataset.modeFrom] : null;
+    const mode = () => (modeSel ? modeSel.value : inp.dataset.mode) || 'SSB';
+    // Bare en advarsel: ringen kan likevel lagres.
+    function warn() {
+      if (!warnEl) return;
+      const f = parse(inp.value);
+      const msg = f === null ? '' : bandWarning(f, mode());
+      warnEl.textContent = msg;
+      warnEl.hidden = !msg;
+    }
     inp.addEventListener('change', () => {
       const f = parse(inp.value);
-      if (f === null) return; // serveren gir feilmeldingen
-      const v = format(f);
-      if (v !== inp.value) {
-        inp.value = v;
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      if (f !== null) { // ellers gir serveren feilmeldingen
+        const v = format(f);
+        if (v !== inp.value) {
+          inp.value = v;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       }
+      warn();
     });
+    inp.addEventListener('input', warn);
+    if (modeSel) modeSel.addEventListener('change', warn);
+    warn();
   });
   window.parseFreq = parse;
+  window.bandWarning = bandWarning;
 })();
