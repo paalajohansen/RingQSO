@@ -26,9 +26,14 @@ $rings = occurrences_on($day);
 
 $today = today_local();
 
+// Kalenderabonnement: samme adresse som https, og som webcal:// for Apple/Outlook.
+$icsUrl = site_url('kalender.ics.php');
+$webcal = preg_replace('#^https?://#', 'webcal://', $icsUrl);
+
 page_head('Kalender', 'kalender');
 ?>
   <section class="cal-layout">
+    <div class="cal-side">
     <div class="panel cal">
       <div class="panel-head">
         <a class="btn ghost" href="?m=<?= $prev ?>&amp;d=<?= h($day) ?>" aria-label="Forrige måned">‹</a>
@@ -53,6 +58,21 @@ page_head('Kalender', 'kalender');
         endfor; ?>
         </tbody>
       </table>
+    </div>
+
+    <div class="panel subscribe">
+      <div class="panel-head"><h2>Abonner i kalender</h2></div>
+      <div class="pad">
+        <p>Få alle kommende ringer inn i din egen kalender. Navn, frekvens, modus og lenke til ringen følger med, og endringer kommer av seg selv.</p>
+        <div class="sub-btns">
+          <a class="btn" href="<?= h($webcal) ?>">Abonner i kalender</a>
+          <a class="btn ghost" href="https://calendar.google.com/calendar/render?cid=<?= h(rawurlencode($webcal)) ?>" target="_blank" rel="noopener">Google Kalender</a>
+          <a class="btn ghost" href="https://outlook.live.com/calendar/0/addfromweb?url=<?= h(rawurlencode($icsUrl)) ?>&amp;name=<?= h(rawurlencode('RingQSO')) ?>" target="_blank" rel="noopener">Outlook.com</a>
+        </div>
+        <label class="hint" for="icsUrl">Eller kopier adressen og legg den til som kalender fra Internett/URL:</label>
+        <input type="text" id="icsUrl" readonly value="<?= h($icsUrl) ?>" onclick="this.select()">
+      </div>
+    </div>
     </div>
 
     <div class="day">

@@ -98,6 +98,7 @@ page_head('Brukermanual', 'manual');
     <div class="pad prose">
       <p><b>I dag</b> (forsiden) viser ringene som holdes i dag, og under dem ringene de neste sju dagene. Et oransje kort betyr at ringen pågår nå.</p>
       <p><b>Kalender</b> viser en måned om gangen. Dager med ringer er farget, og det lille tallet i hjørnet sier hvor mange ringer som holdes den dagen. Dagen i dag har oransje ramme. Trykk på en dag for å se ringene, og bla med pilene til andre måneder.</p>
+      <p><b>Abonner i kalender</b> under månedskalenderen legger alle kommende ringer inn i din egen kalender (telefon, Google, Outlook o.l.). Hver oppføring har navnet på ringen, frekvens, modus og lenke til ringen her. Kalenderen din henter endringer av seg selv, så nye, flyttede og pausede ringer oppdateres uten at du gjør noe. <b>Google Kalender</b> og <b>Outlook.com</b> åpner nettkalenderen direkte, ellers kan du kopiere adressen og legge den til som kalender fra Internett. Det kan ta noen timer før endringer vises, avhengig av kalenderprogrammet.</p>
       <p>Trykk på et ringkort for å åpne ringsiden. Du trenger ikke være innlogget for noe av dette.</p>
     </div>
   </section>

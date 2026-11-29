@@ -70,6 +70,7 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `index.php` | Forside med dagens ringer |
 | `manual.php` | Brukermanual: hvordan siden fungerer, del for lyttere og del for ringledere |
 | `kalender.php` | Månedskalender og ringer for valgt dag |
+| `kalender.ics.php` | Kalenderabonnement (iCalendar) med alle ringer fra 14 dager tilbake til 120 dager fram |
 | `ring.php`, `assets/ring.js` | Ringside med deltakere, rapporter og ringleder-verktøy |
 | `api.php` | JSON for live-status, rapporter og ringleder-handlinger |
 | `logg.php`, `inc/adif.php` | ADIF-nedlasting |
