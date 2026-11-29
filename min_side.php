@@ -4,6 +4,7 @@ require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
 require __DIR__ . '/inc/qrz.php';
 require __DIR__ . '/inc/avstand.php';
+require __DIR__ . '/inc/api_keys.php';
 
 $u = require_login();
 // Eget navn og QTH (migrering 011). Mangler kolonnene, vises Min side som før, uten den boksen.
@@ -96,6 +97,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = $e->getMessage();
             }
         }
+    } elseif (isset($_POST['api_ny']) && api_keys_ready()) {
+        $keyName = trim((string)($_POST['api_navn'] ?? ''));
+        if ($keyName === '') $errors[] = 'Gi nøkkelen et navn, for eksempel tjenesten den skal brukes i.';
+        elseif (mb_strlen($keyName) > 60) $errors[] = 'Navnet kan være høyst 60 tegn.';
+        elseif (count(api_keys_for((int)$u['id'])) >= API_KEYS_MAX) $errors[] = 'Du kan ha høyst ' . API_KEYS_MAX . ' API-nøkler. Slett en du ikke bruker.';
+        if (!$errors) {
+            // Nøkkelen vises bare én gang, rett etter at den er laget.
+            $_SESSION['ny_api_nokkel'] = api_key_create((int)$u['id'], $keyName);
+            redirect('min_side.php#api');
+        }
+    } elseif (isset($_POST['api_slett']) && api_keys_ready()) {
+        api_key_delete((int)$u['id'], (int)$_POST['api_slett']);
+        flash('API-nøkkelen er slettet. Tjenester som brukte den, kommer ikke inn lenger.');
+        redirect('min_side.php#api');
     } elseif (isset($_POST['qrz_fjern'])) {
         q('UPDATE users SET qrz_user = NULL, qrz_pass_enc = NULL, qrz_session = NULL WHERE id = ?', [$u['id']]);
         unset($_SESSION['qrz_cache']);
@@ -103,6 +118,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('min_side.php');
     }
 }
+
+$apiReady = api_keys_ready();
+$apiKeys = $apiReady ? api_keys_for((int)$u['id']) : [];
+$newKey = $_SESSION['ny_api_nokkel'] ?? null;
+unset($_SESSION['ny_api_nokkel']);
+$utcLocal = fn(?string $t) => $t === null ? 'aldri' : (new DateTimeImmutable($t . ' UTC'))->setTimezone(local_tz())->format('d.m.Y H:i');
 
 page_head('Min side', 'min_side');
 ?>
@@ -174,6 +195,53 @@ page_head('Min side', 'min_side');
     </form>
     <?php endif; ?>
   </section>
+
+  <?php if ($apiReady): ?>
+  <section class="panel form-panel" id="api">
+    <div class="panel-head"><h2>API-nøkler</h2><?php if ($apiKeys): ?><span class="meta"><?= count($apiKeys) ?> i bruk</span><?php endif; ?></div>
+    <div class="stack pad">
+      <p class="hint">Med en API-nøkkel kan andre programmer og tjenester lese ringene og styre dem for deg, for eksempel starte og avslutte ringer og sjekke inn deltakere. Nøkkelen kan gjøre det samme som du kan på siden, så behandle den som et passord. Se <a href="manual.php#api">API i brukermanualen</a>.</p>
+      <?php if ($newKey): ?>
+        <div class="flash">
+          <p><b>Ny nøkkel:</b> kopier den nå. Den vises ikke igjen.</p>
+          <p><code class="api-key" id="nyNokkel"><?= h($newKey) ?></code> <button type="button" class="mini ghost" id="kopierNokkel">Kopier</button></p>
+        </div>
+        <script>
+          document.getElementById('kopierNokkel').addEventListener('click', function () {
+            var b = this;
+            navigator.clipboard.writeText(document.getElementById('nyNokkel').textContent).then(function () { b.textContent = 'Kopiert'; });
+          });
+        </script>
+      <?php endif; ?>
+      <?php if ($apiKeys): ?>
+        <table class="api-keys">
+          <thead><tr><th>Navn</th><th>Nøkkel</th><th>Laget</th><th>Sist brukt</th><th></th></tr></thead>
+          <tbody>
+          <?php foreach ($apiKeys as $k): ?>
+            <tr>
+              <td><?= h($k['name']) ?></td>
+              <td><code><?= h($k['prefix']) ?>…</code></td>
+              <td><?= h($utcLocal($k['created_at'])) ?></td>
+              <td><?= h($utcLocal($k['last_used_at'])) ?></td>
+              <td>
+                <form method="post" onsubmit="return confirm('Slette nøkkelen «' + <?= h(json_encode($k['name'])) ?> + '»? Tjenester som bruker den, kommer ikke inn lenger.');">
+                  <?= csrf_field() ?>
+                  <button type="submit" name="api_slett" value="<?= (int)$k['id'] ?>" class="mini ghost">Slett</button>
+                </form>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      <?php endif; ?>
+      <form method="post" class="stack" autocomplete="off">
+        <?= csrf_field() ?>
+        <label>Navn på ny nøkkel<input type="text" name="api_navn" maxlength="60" placeholder="f.eks. RingSDR" required></label>
+        <div class="row"><button type="submit" name="api_ny" value="1">Lag nøkkel</button></div>
+      </form>
+    </div>
+  </section>
+  <?php endif; ?>
 
   <section class="panel form-panel">
     <div class="panel-head"><h2>Slett bruker</h2></div>

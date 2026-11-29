@@ -1,7 +1,11 @@
 <?php
-// Brukermanual: hvordan siden fungerer, én del for lyttere og én for ringledere.
+// Brukermanual: hvordan siden fungerer, én del for lyttere, én for ringledere og én om API-et for eksterne tjenester.
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/api_keys.php';
+
+// Adressen til API-et for eksterne tjenester, til eksemplene i del 3.
+$apiBase = site_url('api/v1.php');
 
 page_head('Brukermanual', 'manual');
 ?>
@@ -43,6 +47,15 @@ page_head('Brukermanual', 'manual');
           <li><a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a></li>
           <li><a href="#import">Importer logg</a></li>
           <li><a href="#admin">Administrator</a></li>
+        </ul>
+      </div>
+      <div>
+        <a class="lbl" href="#api">Del 3: API for eksterne tjenester</a>
+        <ul>
+          <li><a href="#api-nokkel">API-nøkkel og rettigheter</a></li>
+          <li><a href="#api-lese">Lese ringer og deltakere</a></li>
+          <li><a href="#api-styre">Styre en ring</a></li>
+          <li><a href="#api-eksempel">Eksempler</a></li>
         </ul>
       </div>
     </div>
@@ -144,6 +157,7 @@ page_head('Brukermanual', 'manual');
         <li>skrive inn <b>gridlokatoren</b> din (for eksempel JO59jw) i samme boks. Den brukes til avstanden i km på ringsiden, både fra deg og til deg for andre. Uten gridlokator brukes postnummeret ditt i Nkom-lista,</li>
         <li>bytte passord under <b>Bytt passord</b> (du må skrive det nåværende passordet først),</li>
         <li>koble til din egen QRZ.com-innlogging. Det har bare nytte for ringledere, se <a href="#qrz">Navn og QTH fra Nkom og QRZ.com</a>,</li>
+        <li>lage <b>API-nøkler</b>, så andre programmer kan lese og styre ringene for deg, se <a href="#api">API for eksterne tjenester</a>,</li>
         <li>slette brukeren din med den røde knappen under <b>Slett bruker</b>. Du må bekrefte to ganger. Bare selve brukeren slettes (navn, e-post, passord og QRZ.com-innlogging). Ringer, deltakerlister, rapporter og logger blir liggende. Ringer du har laget, kan fortsatt ledes med kallesignalet ditt og av de godkjente ringlederne hvis du registrerer deg på nytt.</li>
       </ul>
       <p>Logg ut med <b>Logg ut</b> i menyen.</p>
@@ -308,6 +322,126 @@ page_head('Brukermanual', 'manual');
       <p>Administratoren har også menyvalget <b>Brukere</b> øverst. Der står alle registrerte brukere med kallesignal, navn, e-post, når de registrerte seg og hvor mange ringer de eier. Søkefeltet filtrerer lista. <b>Slett</b> åpner en egen bekreftelse der du må skrive kallesignalet, og deretter bekrefte en gang til. Som når brukeren sletter seg selv på Min side, slettes bare selve brukeren. Ringer, deltakerlister, rapporter og logger blir liggende. Din egen bruker sletter du på Min side.</p>
       <p>Knappen <b>Gjør til administrator</b> gir en annen bruker administratorrollen, etter en bekreftelse. Trykker du på nytt (da heter knappen <b>Fjern administrator</b>), mister brukeren rollen igjen. Din egen rolle kan du ikke endre selv.</p>
       <p>Har du spørsmål eller trenger hjelp, ta kontakt med <a href="https://www.qrz.com/db/LB7PJ" rel="noopener">LB7PJ</a>, som drifter RingQSO.no.</p>
+    </div>
+  </section>
+
+
+  <section class="part" id="api">
+    <span class="lbl">Del 3</span>
+    <h2>API for eksterne tjenester</h2>
+    <p class="meta">For deg som lager programmer, SDR-oppsett eller andre tjenester som skal lese eller styre ringer</p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Om API-et</h2></div>
+    <div class="pad prose">
+      <p>RingQSO.no har et JSON-API på <code><?= h($apiBase) ?></code>. Stien etter <code>v1.php</code> sier hva du vil ha, for eksempel <code><?= h($apiBase) ?>/rings</code>. Om et program ikke kan sende stier etter filnavnet, virker <code>v1.php?path=rings</code> likt.</p>
+      <ul>
+        <li>Alle svar er JSON i UTF-8. Feil har en HTTP-statuskode og <code>{"error": "...", "message": "..."}</code>, der <code>message</code> er den samme norske teksten som siden viser.</li>
+        <li>Datoer er <code>YYYY-MM-DD</code> i norsk tid. Klokkeslett for når ringen holdes (<code>start_time</code>) er norsk tid, og <code>start</code> har tidssonen med (for eksempel <code>2026-11-29T19:00:00+01:00</code>). Tidspunkter for hva som har skjedd (<code>started_at</code>, <code>added_at</code> osv.) er UTC med <code>Z</code> på slutten.</li>
+        <li>Status er <code>planned</code> (planlagt), <code>active</code> (pågår) eller <code>ended</code> (avsluttet).</li>
+        <li>Svar på GET har en <code>ETag</code>. Spør du ofte, send den tilbake i <code>If-None-Match</code>, så får du <code>304</code> uten innhold når ingenting er endret. Spør ikke oftere enn hvert 5. sekund, som ringsiden.</li>
+        <li>API-et kan brukes fra nettsider på andre domener (CORS er åpent), fordi innloggingen skjer med nøkkel og ikke med cookie.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="api-nokkel">
+    <div class="panel-head"><h2>API-nøkkel og rettigheter</h2></div>
+    <div class="pad prose">
+      <p>Alt som kan leses på siden uten innlogging, kan leses uten nøkkel. For å styre en ring trenger du en <b>API-nøkkel</b>. Lag den på <a href="min_side.php#api">Min side</a> under <b>API-nøkler</b>: gi den et navn (for eksempel tjenesten den skal brukes i) og trykk <b>Lag nøkkel</b>. Nøkkelen vises bare én gang, så kopier den med en gang. Mister du den, sletter du den og lager en ny. Du kan ha opptil <?= (int)API_KEYS_MAX ?> nøkler, og lista viser når hver av dem sist ble brukt.</p>
+      <p>Send nøkkelen i en header i hver forespørsel:</p>
+      <pre class="api">Authorization: Bearer rq_...</pre>
+      <p>Noen webhotell stopper <code>Authorization</code>-headeren. Da virker <code>X-API-Key: rq_...</code> likt. Nøkkelen skal aldri stå i adressen.</p>
+      <p>Nøkkelen kan gjøre akkurat det du selv kan på siden, verken mer eller mindre:</p>
+      <ul>
+        <li>Som eier eller godkjent ringleder kan du styre ringene du kan lede. En administrator kan styre alle.</li>
+        <li>Som deltaker kan du gå QRT og tilbake, rette navn og QTH og be om ordet (ropert) på din egen rad, også med /P o.l.</li>
+        <li>Rapportene dine er fortsatt private: bare nøkler som tilhører deg, ser dem.</li>
+        <li>En ring kan bare startes den dagen den holdes, eller fra en time før starttid, som på siden.</li>
+      </ul>
+      <p>Behandle nøkkelen som et passord. Slett den på Min side når du ikke trenger den, så kommer ingen inn med den lenger. Sletter du brukeren din, slettes nøklene også. En ugyldig eller slettet nøkkel gir alltid <code>401</code>, også på åpne adresser.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="api-lese">
+    <div class="panel-head"><h2>Lese ringer og deltakere</h2></div>
+    <div class="pad prose">
+      <table class="api-ref">
+        <thead><tr><th>Adresse</th><th>Gir</th></tr></thead>
+        <tbody>
+          <tr><td>GET /</td><td>Navn og versjon på API-et, serverens klokke (UTC) og om nøkkelen ble godtatt.</td></tr>
+          <tr><td>GET /me</td><td>Krever nøkkel. Kallesignalet og navnet ditt, om du er administrator, og id-ene til ringene du kan lede (<code>can_lead_rings</code>).</td></tr>
+          <tr><td>GET /rings</td><td>Ringene som holdes igjen, med frekvens, modus, starttid, ukedager (1 = mandag … 7 = søndag), hver n-te uke, pause, ringledere og neste dato. <code>?all=1</code> tar med ringer som ikke holdes lenger. <code>?mine=1</code> (krever nøkkel) gir bare ringene du kan lede.</td></tr>
+          <tr><td>GET /rings/{id}</td><td>Én ring.</td></tr>
+          <tr><td>GET /rings/{id}/sessions</td><td>Dagene ringen holdes, som standard de neste 8 ukene. <code>?from=</code> og <code>?to=</code> velger periode (høyst <?= (int)API_MAX_DAYS ?> dager).</td></tr>
+          <tr><td>GET /sessions</td><td>Alle ringer i perioden, som kalenderen. Standard er i dag og 13 dager fram. <code>?from=</code>, <code>?to=</code> og <code>?status=planned|active|ended</code>.</td></tr>
+          <tr><td>GET /today</td><td>Dagens ringer (norsk dato), sortert på klokkeslett, med navn, starttid, frekvens, modus og status. Det enkleste stedet å begynne.</td></tr>
+          <tr><td>GET /active</td><td>Ringene som pågår nå, hver med hele deltakerlisten (som under).</td></tr>
+          <tr><td>GET /lookup/{kallesignal}</td><td>Krever nøkkel. Navn og QTH for kallesignalet, slik du får dem når du skriver det på ringsiden: det deltakeren selv har fylt ut på Min side, ellers fra din QRZ.com-innlogging eller kallesignallista til Nkom. <code>source</code> sier hvor det kom fra (<code>egen</code>, <code>qrz</code> eller <code>nkom</code>).</td></tr>
+          <tr><td>GET /rings/{id}/{dato}</td><td>Ringen den dagen med status, beskjed fra ringleder, hvem som prater nå (<code>current</code>), antall seere og deltakerlisten i rekkefølge. Datoen kan være <code>YYYY-MM-DD</code>, <code>today</code> eller <code>next</code> (neste gang ringen holdes, ellers siste gang den ble holdt).</td></tr>
+        </tbody>
+      </table>
+      <p>Hver deltaker har <code>id</code>, <code>callsign</code>, <code>name</code>, <code>qth</code>, <code>position</code>, <code>qrt</code> og når den ble lagt til, sist fikk ordet og gikk QRT. Ropert (<code>hand</code>) er bare med for ringledere og for deltakeren selv, og <code>is_you</code> markerer din egen rad. Med nøkkel får svaret også <code>you</code> med om du kan lede ringen, om den kan startes nå, og dine egne rapporter (sendt/mottatt) per deltaker-id.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="api-styre">
+    <div class="panel-head"><h2>Styre en ring</h2></div>
+    <div class="pad prose">
+      <p>Alle handlinger er <code>POST /rings/{id}/{dato}/{handling}</code> med nøkkel. Feltene sendes som JSON (<code>Content-Type: application/json</code>) eller som vanlig skjema. Svaret er <code>{"ok": true, "action": "...", "session": {...}}</code>, der <code>session</code> er ringen slik den er etterpå, akkurat som GET på samme adresse.</p>
+      <p>Handlinger på én deltaker trenger enten <code>participant</code> (deltakerens id) eller <code>callsign</code>. Kallesignalet finnes også uten /P o.l., hvis bare én deltaker passer. Passer flere, får du <code>409</code> og må bruke id.</p>
+      <table class="api-ref">
+        <thead><tr><th>Handling</th><th>Hva den gjør · felter</th></tr></thead>
+        <tbody>
+          <tr><td>start</td><td>Starter ringen (Start ringen).</td></tr>
+          <tr><td>end</td><td>Avslutter ringen og fjerner beskjeden (Avslutt ringen).</td></tr>
+          <tr><td>reopen</td><td>Åpner en avsluttet ring igjen.</td></tr>
+          <tr><td>add</td><td>Sjekker inn en deltaker nederst på listen. <code>callsign</code>, valgfritt <code>name</code>, <code>qth</code>, og <code>sent</code>/<code>rcvd</code> (lagres som din private rapport). <code>checkout: true</code> legger til og setter QRT med en gang (Inn/ut). Svaret har <code>participant_id</code>. Står kallesignalet allerede på listen, får du <code>409</code>. Med <code>lookup: true</code> fylles navn og QTH du ikke sender, inn på samme måte som på ringsiden.</td></tr>
+          <tr><td>remove</td><td>Fjerner deltakeren fra listen.</td></tr>
+          <tr><td>speak</td><td>Gir deltakeren ordet (Prater). Starter ringen hvis den ikke er startet.</td></tr>
+          <tr><td>next</td><td>Gir ordet til neste deltaker som ikke er QRT (Neste).</td></tr>
+          <tr><td>silence</td><td>Ingen prater.</td></tr>
+          <tr><td>qrt</td><td>Deltakeren går QRT. <code>on: true</code> setter QRT, <code>on: false</code> setter tilbake. Uten <code>on</code> veksler den, som knappen.</td></tr>
+          <tr><td>hand</td><td>Ropert. Deltakeren selv kan slå den på (<code>on: true</code>) og av. En ringleder kan bare slå den av (<code>on: false</code>).</td></tr>
+          <tr><td>edit</td><td>Retter <code>name</code> og/eller <code>qth</code>. Felt du ikke sender, blir som før. Virker også etter at ringen er avsluttet.</td></tr>
+          <tr><td>move</td><td>Flytter deltakeren ett hakk. <code>dir: "up"</code> eller <code>"down"</code>.</td></tr>
+          <tr><td>message</td><td>Beskjed fra ringleder til alle som ser ringen. <code>message</code> (høyst 200 tegn). Tom tekst fjerner beskjeden.</td></tr>
+          <tr><td>report</td><td>Lagrer din private rapport til deltakeren. <code>sent</code> og <code>rcvd</code>. Alle med nøkkel kan gjøre dette mens ringen pågår.</td></tr>
+        </tbody>
+      </table>
+      <p>Statuskoder: <code>400</code> ugyldig forespørsel eller noe som ikke går akkurat nå (for eksempel feil dag eller deltakeren er QRT), <code>401</code> mangler eller feil nøkkel, <code>403</code> nøkkelen har ikke lov, <code>404</code> fant ikke ringen, dagen eller deltakeren, <code>409</code> kallesignalet står allerede på listen eller passer flere.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="api-eksempel">
+    <div class="panel-head"><h2>Eksempler</h2></div>
+    <div class="pad prose">
+      <p>Dagens ringer med tid, frekvens og modus:</p>
+      <pre class="api">curl <?= h($apiBase) ?>/today</pre>
+      <p>Hvilke ringer pågår nå:</p>
+      <pre class="api">curl <?= h($apiBase) ?>/active</pre>
+      <p>Start dagens ring nummer 12, sjekk inn LA1ABC og gi LA1ABC ordet:</p>
+      <pre class="api">KEY=rq_...
+curl -X POST -H "Authorization: Bearer $KEY" <?= h($apiBase) ?>/rings/12/today/start
+curl -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+     -d '{"callsign": "LA1ABC", "name": "Ola", "qth": "Hamar"}' \
+     <?= h($apiBase) ?>/rings/12/today/add
+curl -X POST -H "Authorization: Bearer $KEY" -d callsign=LA1ABC <?= h($apiBase) ?>/rings/12/today/speak</pre>
+      <p>Svar fra <code>GET /rings/12/today</code> (forkortet):</p>
+      <pre class="api">{
+  "ring": {"id": 12, "name": "Søndagsringen", "freq_mhz": 3.65, "mode": "SSB", "start_time": "19:00", ...},
+  "date": "2026-11-29",
+  "start": "2026-11-29T19:00:00+01:00",
+  "status": "active",
+  "started_at": "2026-11-29T17:58:03Z",
+  "message": "",
+  "current": {"id": 345, "callsign": "LA1ABC", "name": "Ola", "qth": "Hamar"},
+  "participants": [
+    {"id": 345, "callsign": "LA1ABC", "name": "Ola", "qth": "Hamar", "position": 1, "qrt": false,
+     "added_at": "2026-11-29T18:01:12Z", "spoke_at": "2026-11-29T18:02:40Z", "qrt_at": null}
+  ]
+}</pre>
     </div>
   </section>
 

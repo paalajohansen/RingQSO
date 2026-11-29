@@ -92,6 +92,15 @@ function q(string $sql, array $params = []): PDOStatement
 // Administratorer ser selve feilmeldingen, så det er lettere å finne ut hva som er galt.
 set_exception_handler(function (Throwable $e): void {
     error_log('RingQSO: ' . $e->getMessage() . ' i ' . $e->getFile() . ':' . $e->getLine());
+    if (defined('RINGQSO_API')) {
+        // API-et for eksterne tjenester svarer alltid med JSON.
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode(['error' => 'Noe gikk galt på serveren. Prøv igjen om litt.'], JSON_UNESCAPED_UNICODE);
+        return;
+    }
     $detail = '';
     try {
         $u = current_user();
@@ -111,15 +120,19 @@ set_exception_handler(function (Throwable $e): void {
         '</div></section></div></body></html>';
 });
 
-session_name('ringqso');
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'secure' => (bool)($CONFIG['secure_cookies'] ?? false),
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
+// API-et for eksterne tjenester (api/v1.php) logger inn med API-nøkkel, aldri med sesjonscookien.
+// Da kan ikke en annen nettside få nettleseren til å gjøre noe i API-et på vegne av den som er innlogget.
+if (!defined('RINGQSO_API')) {
+    session_name('ringqso');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => (bool)($CONFIG['secure_cookies'] ?? false),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
 
 // ---------- Hjelpere ----------
 
@@ -213,6 +226,9 @@ function require_csrf(): void
 
 function current_user(): ?array
 {
+    if (defined('RINGQSO_API')) {
+        return $GLOBALS['API_USER'] ?? null;
+    }
     static $user = false;
     if ($user === false) {
         $user = null;

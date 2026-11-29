@@ -19,6 +19,7 @@ Nettside for radioamatør-ringer: kalender over ringer, deltakerliste med hvem s
 - **Slett bruker**: nederst på **Min side** er en rød knapp som sletter brukeren etter to bekreftelser. Bare brukeren slettes. Ringer, deltakerlister og rapporter blir liggende: ringene brukeren eide, får ingen eier (`owner_id = NULL`, migrering 012), og kallesignalet legges til som godkjent ringleder, så ringen vises og ledes som før.
 - **QRZ.com-oppslag**: på **Min side** kan man legge inn sin egen innlogging til QRZ.com. Når en slik ringleder skriver et kallesignal i ringlista, fylles navn og QTH inn automatisk, og feltene kan fortsatt endres før man legger til. Oppslaget gjøres på serveren, og QRZ-passordet lagres kryptert. Ringledere uten QRZ-innlogging får navn og QTH fra kallesignallista til Nkom i stedet (se under).
 - **Riktig klokke**: lokal tid og UTC i toppen går etter NTP-tid, ikke maskinens klokke. `tid.php` spør NTP-serveren i `config.php` (`ntp_server`, standard `no.pool.ntp.org`) via SNTP, husker avviket i 15 minutter, og nettleseren retter sin egen klokke etter svaret. Stenger webhotellet for utgående UDP, brukes serverens klokke, som normalt også er NTP-synket. Under klokkene står hvor mange millisekunder brukerens maskin går foran (+) eller etter (−) serveren.
+- **API for eksterne tjenester** (`api/v1.php`, migrering 020): JSON-API som lar andre programmer (f.eks. RingSDR) lese ringer, kalender, aktive ringer og deltakerlister, og styre ringer (start, avslutt, sjekk inn, prater, neste, QRT, beskjed osv.). Lesing er åpen som siden. Styring krever en API-nøkkel som brukeren lager på **Min side** (`Authorization: Bearer rq_...` eller `X-API-Key`), og gir de samme rettighetene som brukeren har på siden. Bare SHA-256 av nøkkelen lagres. Handlingene ligger i `inc/ring_actions.php`, felles med ringsiden. Dokumentert i brukermanualen, del 3 (`manual.php#api`).
 - **Innlogging** med kallesignal som brukernavn. Innloggede kan lage ringer og lede ringer de har tilgang til.
 - **Ringledere**: den som lager ringen kan legge inn en liste med godkjente kallesignaler. Når de logger inn, kan de lede ringen (starte, legge til deltakere, sette hvem som prater, avslutte).
 - **Administrator**: brukere med `users.is_admin = 1` (LB7PJ, satt av migrering 010) ser alle ringer under **Mine ringer** og kan endre, slette, lede og velge ringledere for alle, uten å bli eier. Eieren står uendret. Har ringen deltakere, må sletting bekreftes med et eget kryss. Flere administratorer legges til med `UPDATE users SET is_admin = 1 WHERE callsign = '...'`.
@@ -72,7 +73,9 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `kalender.php` | Månedskalender og ringer for valgt dag |
 | `kalender.ics.php` | Kalenderabonnement (iCalendar) med alle ringer fra 14 dager tilbake til 120 dager fram |
 | `ring.php`, `assets/ring.js` | Ringside med deltakere, rapporter og ringleder-verktøy |
-| `api.php` | JSON for live-status, rapporter og ringleder-handlinger |
+| `api.php` | JSON for live-status, rapporter og ringleder-handlinger på ringsiden |
+| `inc/ring_actions.php` | Ringleder- og deltakerhandlingene (start, legg til, prater, QRT osv.), brukt av `api.php` og `api/v1.php` |
+| `api/v1.php`, `inc/api_keys.php` | API for eksterne tjenester og API-nøklene fra Min side |
 | `logg.php`, `inc/adif.php` | ADIF-nedlasting |
 | `rapporter.php` | Tidligere ringer med egne rapporter |
 | `ring_rediger.php` | Lage, endre og slette ringer, med ukedager og ringledere |
@@ -82,7 +85,7 @@ Når `main` endres, laster GitHub opp filene til webserveren med FTP (`.github/w
 | `inc/migrate.php`, `migrations/` | Automatisk oppdatering av databasen |
 | `logginn.php`, `registrer.php`, `loggut.php`, `min_side.php` | Brukere |
 | `glemt.php`, `nytt_passord.php` | Glemt passord med lenke på e-post |
-| `qrz.php`, `inc/qrz.php` | Oppslag av navn og QTH hos QRZ.com, eller i Nkom-lista for dem uten QRZ.com |
+| `qrz.php`, `inc/oppslag.php`, `inc/qrz.php` | Oppslag av navn og QTH (egne felt, QRZ.com, eller Nkom-lista for dem uten QRZ.com), brukt av ringsiden og API-et |
 | `inc/nkom.php`, `data/nkom.csv`, `tools/nkom_csv.php` | Kallesignallista fra Nkom og skriptet som lager den fra Excel-fila |
 | `inc/bootstrap.php`, `inc/layout.php` | Felles kode og sidemal |
 | `assets/style.css` | Stil, hentet fra Radiovær |
