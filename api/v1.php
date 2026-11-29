@@ -452,6 +452,12 @@ switch ($parts[0]) {
         }
         api_out(['from' => $from, 'to' => $to, 'sessions' => $items]);
 
+    case 'today':
+        // GET /today → dagens ringer i norsk tid, sortert på klokkeslett (navn, tid, frekvens, modus, status)
+        require_get();
+        $today = today_local();
+        api_out(['date' => $today, 'sessions' => array_map(fn($row) => occurrence_json($row, $user), occurrences_on($today))]);
+
     case 'active':
         // GET /active → ringene som pågår nå, med deltakere
         require_get();

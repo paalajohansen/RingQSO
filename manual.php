@@ -376,6 +376,7 @@ page_head('Brukermanual', 'manual');
           <tr><td>GET /rings/{id}</td><td>Én ring.</td></tr>
           <tr><td>GET /rings/{id}/sessions</td><td>Dagene ringen holdes, som standard de neste 8 ukene. <code>?from=</code> og <code>?to=</code> velger periode (høyst <?= (int)API_MAX_DAYS ?> dager).</td></tr>
           <tr><td>GET /sessions</td><td>Alle ringer i perioden, som kalenderen. Standard er i dag og 13 dager fram. <code>?from=</code>, <code>?to=</code> og <code>?status=planned|active|ended</code>.</td></tr>
+          <tr><td>GET /today</td><td>Dagens ringer (norsk dato), sortert på klokkeslett, med navn, starttid, frekvens, modus og status. Det enkleste stedet å begynne.</td></tr>
           <tr><td>GET /active</td><td>Ringene som pågår nå, hver med hele deltakerlisten (som under).</td></tr>
           <tr><td>GET /lookup/{kallesignal}</td><td>Krever nøkkel. Navn og QTH for kallesignalet, slik du får dem når du skriver det på ringsiden: det deltakeren selv har fylt ut på Min side, ellers fra din QRZ.com-innlogging eller kallesignallista til Nkom. <code>source</code> sier hvor det kom fra (<code>egen</code>, <code>qrz</code> eller <code>nkom</code>).</td></tr>
           <tr><td>GET /rings/{id}/{dato}</td><td>Ringen den dagen med status, beskjed fra ringleder, hvem som prater nå (<code>current</code>), antall seere og deltakerlisten i rekkefølge. Datoen kan være <code>YYYY-MM-DD</code>, <code>today</code> eller <code>next</code> (neste gang ringen holdes, ellers siste gang den ble holdt).</td></tr>
@@ -416,6 +417,8 @@ page_head('Brukermanual', 'manual');
   <section class="panel" id="api-eksempel">
     <div class="panel-head"><h2>Eksempler</h2></div>
     <div class="pad prose">
+      <p>Dagens ringer med tid, frekvens og modus:</p>
+      <pre class="api">curl <?= h($apiBase) ?>/today</pre>
       <p>Hvilke ringer pågår nå:</p>
       <pre class="api">curl <?= h($apiBase) ?>/active</pre>
       <p>Start dagens ring nummer 12, sjekk inn LA1ABC og gi LA1ABC ordet:</p>
