@@ -120,6 +120,7 @@ page_head('Brukermanual', 'manual');
     <div class="panel-head"><h2>Ringsiden</h2></div>
     <div class="pad prose">
       <p>Øverst står frekvens, modus, dag og klokkeslett, hvilke dager ringen holdes fast, hvem som er ringledere, og en lenke til statistikken for ringen. Ringlederens notat om ringen står under.</p>
+      <p>Har ringlederen flyttet ringen til en annen frekvens denne dagen, for eksempel fordi den faste frekvensen var opptatt, står den nye frekvensen øverst, med <b>Flyttet fra</b> og den faste frekvensen under. Den nye frekvensen står også i kalenderen og i loggen du laster ned.</p>
       <p>Har ringlederen en beskjed til alle, for eksempel at ringen flyttes til en annen frekvens, står den i et oransje felt under <b>Beskjed fra ringleder</b>, rett under ringinformasjonen. Beskjeden oppdateres av seg selv og forsvinner når ringen avsluttes.</p>
       <p>Merket ved navnet viser status (Planlagt, Pågår eller Avsluttet) og hvor mange som har akkurat denne ringsiden åpen. Telleren lagrer ingenting om hvem du er.</p>
       <p>Når ringen pågår, vises kallesignalet, navnet og QTH-en til den som har ordet i et eget felt under <b>Prater nå</b>, og raden er markert i deltakerlisten. Siden oppdaterer seg selv, så du kan la den stå åpen ved riggen.</p>
@@ -220,7 +221,7 @@ page_head('Brukermanual', 'manual');
       <p>Logg inn og gå til <b>Mine ringer</b> → <b>Ny ring</b>. Du kan også velge en dag i kalenderen og trykke <b>Ny ring denne dagen</b>, så er dagen fylt inn for deg.</p>
       <dl class="terms">
         <dt>Navn</dt><dd>For eksempel «Søndagsringen på 80 m».</dd>
-        <dt>Frekvens</dt><dd>I MHz, for eksempel 3,650 eller 145,500. Komma og punktum virker begge.</dd>
+        <dt>Frekvens</dt><dd>I MHz, for eksempel 3,650 eller 145,500. Komma og punktum virker begge, og punktum rettes til komma. Skriver du frekvensen i kHz (3725) eller Hz (3725000), rettes den til MHz (3,725) når det passer med et amatørbånd. Det samme gjelder <a href="#frekvens">Frekvens denne dagen</a>. Ligger frekvensen så nær en båndgrense at signalet kan gå utenfor båndet (for SSB regnes inntil 6 kHz til hver side, FM 8 kHz, CW 0,5 kHz), eller utenfor amatørbåndene, får du en advarsel under feltet. Ringen kan likevel lagres.</dd>
         <dt>Modus</dt><dd>SSB, FM, AM, CW, DMR, D-STAR, C4FM, FT8 eller RTTY.</dd>
         <dt>Holdes</dt><dd><b>Faste dager</b>: kryss av ukedagene, velg under <b>Gjentas</b> om ringen holdes hver uke eller hver 2., 3. eller 4. uke, og velg datoen ringen gjelder fra. Holdes den sjeldnere enn hver uke, er uken «Gjelder fra» ligger i den første, og så hver 2., 3. eller 4. uke etter det. <b>Bare én dag</b>: velg datoen. En engangsring kan ikke legges til en dag som har vært.</dd>
         <dt>Starter kl.</dt><dd>Norsk tid.</dd>
@@ -267,6 +268,7 @@ page_head('Brukermanual', 'manual');
       <p>Andre knapper i panelet og på hver rad:</p>
       <dl class="terms">
         <dt>Beskjed</dt><dd>Feltet under ringinformasjonen øverst. Skriv en kort beskjed (høyst 200 tegn), for eksempel «Ringen flyttes til 3,655 på grunn av QRM», og trykk <b>Vis beskjed</b> (eller Enter). Alle som har ringsiden åpen, ser den i løpet av noen sekunder. Skriv en ny tekst for å endre den, og trykk <b>Fjern</b> for å ta den bort. Beskjeden fjernes av seg selv når ringen avsluttes. Bare ringledere og administrator kan skrive beskjed.</dd>
+        <dt id="frekvens">Frekvens denne dagen</dt><dd>Feltet under ringinformasjonen øverst. Er den faste frekvensen opptatt, skriver du frekvensen dere flytter til i MHz, for eksempel 3,655, og trykker <b>Bytt frekvens</b> (eller Enter). Alle som har ringsiden åpen, ser den nye frekvensen i løpet av noen sekunder, og den står i kalenderen, i kalenderabonnementet, i API-et og i ADIF-loggen for denne dagen. Ringens faste frekvens endres ikke, så neste gang holdes ringen på den vanlige frekvensen igjen. <b>Tilbake til …</b> setter den faste frekvensen tilbake. Frekvensen kan også rettes etter at ringen er avsluttet, slik at loggen blir riktig. Vil du endre frekvensen for godt, bruker du <b>Endre</b>.</dd>
         <dt>Ingen prater</dt><dd>Fjerner «Prater nå», for eksempel i en pause.</dd>
         <dt id="innsjekk">Kun innsjekk</dt><dd>Er ringen satt til «Kun innsjekk», har panelet <b>Kallesignal</b>, <b>Sendt</b> og <b>Mottatt</b> på første linje, og navn og QTH på linja under. Skriv kallesignalet og rapportene, og trykk Legg til (eller Enter). Rapportene lagres som dine egne, slik at de kommer med i ADIF-loggen. De kan også rettes i deltakerlisten etterpå.</dd>
         <dt>Inn/ut</dt><dd>Står til høyre for Legg til. Legger til stasjonen og markerer den QRT med en gang, for dem som bare melder seg inn og ut. <b>Tilbake</b> på raden tar den med i ringen likevel.</dd>
@@ -376,10 +378,10 @@ page_head('Brukermanual', 'manual');
           <tr><td>GET /rings/{id}</td><td>Én ring.</td></tr>
           <tr><td>GET /rings/{id}/sessions</td><td>Dagene ringen holdes, som standard de neste 8 ukene. <code>?from=</code> og <code>?to=</code> velger periode (høyst <?= (int)API_MAX_DAYS ?> dager).</td></tr>
           <tr><td>GET /sessions</td><td>Alle ringer i perioden, som kalenderen. Standard er i dag og 13 dager fram. <code>?from=</code>, <code>?to=</code> og <code>?status=planned|active|ended</code>.</td></tr>
-          <tr><td>GET /today</td><td>Dagens ringer (norsk dato), sortert på klokkeslett, med navn, starttid, frekvens, modus og status. Det enkleste stedet å begynne.</td></tr>
+          <tr><td>GET /today</td><td>Dagens ringer (norsk dato), sortert på klokkeslett, med navn, starttid, frekvens, modus og status. Det enkleste stedet å begynne. <code>freq_mhz</code> er frekvensen den dagen; har ringlederen flyttet ringen, er <code>freq_moved</code> true og den faste frekvensen står i <code>ring_freq_mhz</code>.</td></tr>
           <tr><td>GET /active</td><td>Ringene som pågår nå, hver med hele deltakerlisten (som under).</td></tr>
           <tr><td>GET /lookup/{kallesignal}</td><td>Krever nøkkel. Navn og QTH for kallesignalet, slik du får dem når du skriver det på ringsiden: det deltakeren selv har fylt ut på Min side, ellers fra din QRZ.com-innlogging eller kallesignallista til Nkom. <code>source</code> sier hvor det kom fra (<code>egen</code>, <code>qrz</code> eller <code>nkom</code>).</td></tr>
-          <tr><td>GET /rings/{id}/{dato}</td><td>Ringen den dagen med status, beskjed fra ringleder, hvem som prater nå (<code>current</code>), antall seere og deltakerlisten i rekkefølge. Datoen kan være <code>YYYY-MM-DD</code>, <code>today</code> eller <code>next</code> (neste gang ringen holdes, ellers siste gang den ble holdt).</td></tr>
+          <tr><td>GET /rings/{id}/{dato}</td><td>Ringen den dagen med status, frekvensen den dagen (<code>freq_mhz</code>, og <code>freq_moved</code> når ringlederen har flyttet den), beskjed fra ringleder, hvem som prater nå (<code>current</code>), antall seere og deltakerlisten i rekkefølge. Datoen kan være <code>YYYY-MM-DD</code>, <code>today</code> eller <code>next</code> (neste gang ringen holdes, ellers siste gang den ble holdt).</td></tr>
         </tbody>
       </table>
       <p>Hver deltaker har <code>id</code>, <code>callsign</code>, <code>name</code>, <code>qth</code>, <code>position</code>, <code>qrt</code> og når den ble lagt til, sist fikk ordet og gikk QRT. Ropert (<code>hand</code>) er bare med for ringledere og for deltakeren selv, og <code>is_you</code> markerer din egen rad. Med nøkkel får svaret også <code>you</code> med om du kan lede ringen, om den kan startes nå, og dine egne rapporter (sendt/mottatt) per deltaker-id.</p>
@@ -407,6 +409,7 @@ page_head('Brukermanual', 'manual');
           <tr><td>edit</td><td>Retter <code>name</code> og/eller <code>qth</code>. Felt du ikke sender, blir som før. Virker også etter at ringen er avsluttet.</td></tr>
           <tr><td>move</td><td>Flytter deltakeren ett hakk. <code>dir: "up"</code> eller <code>"down"</code>.</td></tr>
           <tr><td>message</td><td>Beskjed fra ringleder til alle som ser ringen. <code>message</code> (høyst 200 tegn). Tom tekst fjerner beskjeden.</td></tr>
+          <tr><td>freq</td><td>Frekvensen bare denne dagen, i MHz. <code>freq</code> (tall eller tekst som <code>"3,655"</code>). Tom tekst, eller ringens faste frekvens, setter den tilbake. Ringens faste frekvens endres ikke.</td></tr>
           <tr><td>report</td><td>Lagrer din private rapport til deltakeren. <code>sent</code> og <code>rcvd</code>. Alle med nøkkel kan gjøre dette mens ringen pågår.</td></tr>
         </tbody>
       </table>
@@ -436,6 +439,8 @@ curl -X POST -H "Authorization: Bearer $KEY" -d callsign=LA1ABC <?= h($apiBase) 
   "status": "active",
   "started_at": "2026-11-29T17:58:03Z",
   "message": "",
+  "freq_mhz": 3.655,
+  "freq_moved": true,
   "current": {"id": 345, "callsign": "LA1ABC", "name": "Ola", "qth": "Hamar"},
   "participants": [
     {"id": 345, "callsign": "LA1ABC", "name": "Ola", "qth": "Hamar", "position": 1, "qrt": false,

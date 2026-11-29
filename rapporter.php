@@ -20,7 +20,7 @@ foreach (q("SELECT p.session_id, p.callsign FROM participants p JOIN ring_sessio
     }
 }
 
-$rows = q("SELECT s.id, s.date, s.start_time, r.id AS ring_id, r.name, r.freq_mhz, r.mode,
+$rows = q("SELECT s.id, s.date, s.start_time, r.id AS ring_id, r.name, COALESCE(s.freq_mhz, r.freq_mhz) AS freq_mhz, r.mode,
                   (SELECT COUNT(*) FROM participants p WHERE p.session_id = s.id) AS n,
                   (SELECT COUNT(*) FROM reports x JOIN participants p ON p.id = x.participant_id
                     WHERE p.session_id = s.id AND x.owner_key = ? AND CHAR_LENGTH(CONCAT(x.rst_sent, x.rst_rcvd)) > 0) AS mine

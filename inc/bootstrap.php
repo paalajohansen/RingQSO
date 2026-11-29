@@ -461,7 +461,9 @@ function occurrences_range(string $from, string $to): array
 {
     $byDay = [];
     $taken = [];
-    foreach (q('SELECT r.*, s.id AS session_id, s.date, s.start_time AS time, s.status
+    // freq_mhz er frekvensen den dagen (ringlederen kan ha flyttet den), ring_freq_mhz ringens faste frekvens.
+    foreach (q('SELECT r.*, r.freq_mhz AS ring_freq_mhz, COALESCE(s.freq_mhz, r.freq_mhz) AS freq_mhz,
+                       s.id AS session_id, s.date, s.start_time AS time, s.status
                 FROM ring_sessions s JOIN rings r ON r.id = s.ring_id WHERE s.date BETWEEN ? AND ?', [$from, $to]) as $row) {
         $byDay[$row['date']][] = $row;
         $taken[$row['id'] . '|' . $row['date']] = true;
@@ -472,7 +474,7 @@ function occurrences_range(string $from, string $to): array
         for ($d = new DateTimeImmutable($start); ($ymd = $d->format('Y-m-d')) <= $to; $d = $d->modify('+1 day')) {
             foreach ($rings as $r) {
                 if (scheduled_on($r, $ymd) && empty($taken[$r['id'] . '|' . $ymd])) {
-                    $byDay[$ymd][] = $r + ['session_id' => null, 'date' => $ymd, 'time' => $r['start_time'], 'status' => 'planlagt'];
+                    $byDay[$ymd][] = $r + ['ring_freq_mhz' => $r['freq_mhz'], 'session_id' => null, 'date' => $ymd, 'time' => $r['start_time'], 'status' => 'planlagt'];
                 }
             }
         }
@@ -502,9 +504,72 @@ function occurrence(array $ring, string $ymd): ?array
     }
     if (scheduled_on($ring, $ymd)) {
         return ['id' => null, 'ring_id' => $ring['id'], 'date' => $ymd, 'start_time' => $ring['start_time'],
-            'status' => 'planlagt', 'current_participant_id' => null, 'message' => null];
+            'status' => 'planlagt', 'current_participant_id' => null, 'message' => null, 'freq_mhz' => null];
     }
     return null;
+}
+
+/** Frekvensen ringen holdes på denne dagen: den ringlederen har flyttet til, ellers ringens faste frekvens. */
+function occurrence_freq(array $ring, ?array $occ): float
+{
+    return (float)(($occ['freq_mhz'] ?? null) ?? $ring['freq_mhz']);
+}
+
+/** Ringlederen har flyttet ringen til en annen frekvens denne dagen. */
+function freq_moved(array $ring, ?array $occ): bool
+{
+    return abs(occurrence_freq($ring, $occ) - (float)$ring['freq_mhz']) > 1e-6;
+}
+
+/** Frekvensen slik den skrives i et skjemafelt, f.eks. «3,655». */
+function freq_input($mhz): string
+{
+    return str_replace('.', ',', rtrim(rtrim(number_format((float)$mhz, 4, '.', ''), '0'), '.'));
+}
+
+/** Amatørbånd (og PMR/CB) i MHz, brukt til å gjette om en frekvens er skrevet i kHz eller Hz. */
+const FREQ_BANDS = [
+    [0.1357, 0.1378], [0.472, 0.479], [1.81, 2.0], [3.5, 3.8], [5.25, 5.45], [7.0, 7.3], [10.1, 10.15],
+    [14.0, 14.35], [18.068, 18.168], [21.0, 21.45], [24.89, 24.99], [26.96, 27.41], [28.0, 29.7],
+    [50.0, 54.0], [69.9, 70.5], [144.0, 148.0], [430.0, 440.0], [446.0, 446.2], [1240.0, 1300.0],
+    [2300.0, 2450.0], [3400.0, 3475.0], [5650.0, 5850.0], [10000.0, 10500.0], [24000.0, 24250.0],
+];
+
+function in_freq_band(float $mhz): bool
+{
+    foreach (FREQ_BANDS as [$lo, $hi]) {
+        if ($mhz >= $lo - 1e-9 && $mhz <= $hi + 1e-9) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Leser en frekvens i MHz og retter vanlige skrivefeil: punktum eller komma som desimaltegn, «MHz» bak,
+ * mellomrom, og frekvens skrevet i kHz eller Hz (3725 blir 3,725 og 145500 blir 145,5) når det bare
+ * passer med et bånd slik. Gir null hvis den ikke er gyldig. Samme regler i assets/frekvens.js.
+ */
+function parse_freq(string $text): ?float
+{
+    $t = preg_replace('/\s+/u', '', preg_replace('/\s*(mhz|khz|hz)\s*$/i', '', trim($text)));
+    // Flere skilletegn (3.725.000) er tusenskille, ett er desimaltegn.
+    $t = preg_match_all('/[.,]/', $t) > 1 ? str_replace(['.', ','], '', $t) : str_replace(',', '.', $t);
+    if (!preg_match('/^\d+(\.\d+)?$/', $t)) {
+        return null;
+    }
+    $f = (float)$t;
+    $keep = in_freq_band($f) && !($f >= 10000 && in_freq_band($f / 1000));
+    if (!$keep) {
+        foreach ([1000, 1000000] as $div) {
+            if (in_freq_band($f / $div)) {
+                $f /= $div;
+                break;
+            }
+        }
+    }
+    $f = round($f, 4);
+    return $f > 0 && $f <= 300000 ? $f : null;
 }
 
 /**

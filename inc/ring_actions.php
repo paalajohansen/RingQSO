@@ -17,11 +17,11 @@ function action_fail(string $msg, int $code = 400): never
 const SELF_ACTIONS = ['qrt', 'edit', 'hand'];
 
 /** Alle handlinger som finnes. */
-const RING_ACTIONS = ['report', 'start', 'end', 'reopen', 'add', 'remove', 'speak', 'next', 'qrt', 'hand', 'edit', 'message', 'silence', 'move'];
+const RING_ACTIONS = ['report', 'start', 'end', 'reopen', 'add', 'remove', 'speak', 'next', 'qrt', 'hand', 'edit', 'message', 'freq', 'silence', 'move'];
 
 /**
  * Utfører en handling på gjennomføringen $occ av $ring som $user.
- * $in er feltene fra skjemaet: pid, callsign, name, qth, qrt, sent, rcvd, message, dir.
+ * $in er feltene fra skjemaet: pid, callsign, name, qth, qrt, sent, rcvd, message, freq, dir.
  * Gir gjennomføringen slik den er etterpå (null hvis den fortsatt bare er planlagt).
  * Kaster RingActionError med en norsk melding hvis handlingen ikke er lov eller ikke går.
  */
@@ -175,6 +175,16 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             if ($ended) action_fail('Ringen er avsluttet.');
             $msg = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($in['message'] ?? ''))), 0, 200);
             q('UPDATE ring_sessions SET message = ? WHERE id = ?', [$msg === '' ? null : $msg, $sid]);
+            break;
+        case 'freq':
+            // Frekvensen bare denne dagen, f.eks. når den faste frekvensen er opptatt og ringen må flyttes litt opp eller ned.
+            // Ringens faste frekvens endres ikke. Tom tekst (eller den faste frekvensen) setter den tilbake.
+            // Kan også rettes etter at ringen er avsluttet, så loggen får riktig frekvens.
+            $text = trim((string)($in['freq'] ?? $in['freq_mhz'] ?? ''));
+            $freq = $text === '' ? null : parse_freq($text);
+            if ($text !== '' && $freq === null) action_fail('Skriv frekvensen i MHz, for eksempel 3,655 eller 145,500.');
+            if ($freq !== null && abs($freq - (float)$ring['freq_mhz']) < 1e-6) $freq = null;
+            q('UPDATE ring_sessions SET freq_mhz = ? WHERE id = ?', [$freq, $sid]);
             break;
         case 'silence':
             q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ?', [$sid]);

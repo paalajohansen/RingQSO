@@ -57,7 +57,8 @@ foreach (occurrences_range($from, $to) as $date => $list) {
         $start = (new DateTimeImmutable($date . ' ' . $o['time'], $tz))->setTimezone($utc);
         $url = site_url('ring.php?id=' . (int)$o['id'] . '&dato=' . $date);
         $freqMode = format_freq($o['freq_mhz']) . ' · ' . $o['mode'];
-        $desc = "Frekvens: " . format_freq($o['freq_mhz']) . "\nModus: " . $o['mode'];
+        $moved = abs((float)$o['freq_mhz'] - (float)$o['ring_freq_mhz']) > 1e-6;
+        $desc = "Frekvens: " . format_freq($o['freq_mhz']) . ($moved ? ' (flyttet fra ' . format_freq($o['ring_freq_mhz']) . ' denne dagen)' : '') . "\nModus: " . $o['mode'];
         if ($o['notes'] !== '') {
             $desc .= "\n\n" . $o['notes'];
         }

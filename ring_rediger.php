@@ -69,7 +69,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $f['weekdays'] |= 1 << (int)$d;
         }
     }
-    $freq = (float)str_replace(',', '.', $f['freq']);
+    // Retter vanlige skrivefeil, f.eks. 3.725 eller 3725 (kHz) til 3,725 MHz.
+    $freq = parse_freq($f['freq']) ?? 0.0;
+    if ($freq > 0) $f['freq'] = freq_input($freq);
     if ($f['name'] === '' || mb_strlen($f['name']) > 100) $errors[] = 'Ringen må ha et navn (høyst 100 tegn).';
     if ($freq <= 0 || $freq > 300000) $errors[] = 'Skriv frekvensen i MHz, for eksempel 3,650 eller 145,500.';
     if (!in_array($f['mode'], MODES, true)) $errors[] = 'Velg et gyldig modus.';
@@ -169,9 +171,10 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       <?php foreach ($errors as $e): ?><p class="err"><?= h($e) ?></p><?php endforeach; ?>
       <label>Navn<input type="text" name="name" value="<?= h($f['name']) ?>" maxlength="100" required placeholder="F.eks. Søndagsringen på 80 m"></label>
       <div class="grid2">
-        <label>Frekvens (MHz)<input type="text" name="freq" value="<?= h(str_replace('.', ',', $f['freq'])) ?>" inputmode="decimal" required placeholder="3,650"></label>
+        <label>Frekvens (MHz)<input type="text" name="freq" value="<?= h(str_replace('.', ',', $f['freq'])) ?>" inputmode="decimal" required placeholder="3,650" data-freq data-mode-from="mode" data-warn="freqWarn"></label>
         <label>Modus<select name="mode"><?php foreach (MODES as $m): ?><option<?= $m === $f['mode'] ? ' selected' : '' ?>><?= $m ?></option><?php endforeach; ?></select></label>
       </div>
+      <p class="freq-warn" id="freqWarn" hidden role="status"></p>
       <fieldset class="days">
         <legend>Holdes</legend>
         <div class="day-boxes">
@@ -244,4 +247,4 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
     <?php endif; ?>
   </section>
 <?php
-page_foot();
+page_foot(['assets/frekvens.js']);

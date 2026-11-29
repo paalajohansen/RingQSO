@@ -36,4 +36,5 @@ $file = preg_replace('/[^A-Za-z0-9_-]+/', '_', $ring['name']) . '_' . $date . '.
 header('Content-Type: text/plain; charset=utf-8');
 header('Content-Disposition: attachment; filename="' . $file . '"');
 header('Cache-Control: no-store');
-echo adif_document($ring, $rows, $myCall);
+// Loggen får frekvensen ringen faktisk ble holdt på, også når ringlederen flyttet den denne dagen.
+echo adif_document(['freq_mhz' => occurrence_freq($ring, $session)] + $ring, $rows, $myCall);
