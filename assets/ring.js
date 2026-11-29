@@ -99,6 +99,7 @@
     }
 
     showMessage(s.message || '', open);
+    showFreq(s);
 
     // Hvem prater nå
     const cur = s.participants.find((p) => p.id === s.current);
@@ -152,6 +153,31 @@
     msgForm.message.addEventListener('input', () => { msgForm.message.dataset.dirty = '1'; });
     msgForm.addEventListener('submit', (e) => { e.preventDefault(); sendMessage(msgForm.message.value); });
     $('messageClear').addEventListener('click', () => sendMessage(''));
+  }
+
+  // Frekvensen denne dagen. Ringlederen kan flytte ringen litt opp eller ned hvis den faste frekvensen er opptatt.
+  const freqForm = $('freqForm');
+  function showFreq(s) {
+    if (!s.freq) return;
+    $('freq').textContent = s.freq;
+    $('freqMoved').hidden = !s.ringFreq;
+    if (s.ringFreq) $('ringFreq').textContent = s.ringFreq;
+    if (freqForm) {
+      $('freqReset').hidden = !s.ringFreq;
+      const inp = freqForm.freq;
+      if (inp !== document.activeElement && !inp.dataset.dirty) inp.value = s.freqValue;
+    }
+  }
+  function sendFreq(text) {
+    leaderError('');
+    api('freq', { freq: text })
+      .then((s) => { delete freqForm.freq.dataset.dirty; freqForm.freq.value = s.freqValue || ''; render(s); })
+      .catch((err) => leaderError(err.message));
+  }
+  if (freqForm) {
+    freqForm.freq.addEventListener('input', () => { freqForm.freq.dataset.dirty = '1'; });
+    freqForm.addEventListener('submit', (e) => { e.preventDefault(); sendFreq(freqForm.freq.value); });
+    $('freqReset').addEventListener('click', () => sendFreq(''));
   }
 
   function buildTable(s, open) {

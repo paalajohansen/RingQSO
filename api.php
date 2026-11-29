@@ -88,6 +88,10 @@ $state = [
     'viewers' => $viewers,
     // Beskjeden vises bare mens ringen ikke er avsluttet.
     'message' => $ended ? '' : (string)($occ['message'] ?? ''),
+    // Frekvensen denne dagen. Har ringlederen flyttet ringen, står den faste frekvensen i ringFreq.
+    'freq' => format_freq(occurrence_freq($ring, $occ)),
+    'freqValue' => freq_input(occurrence_freq($ring, $occ)),
+    'ringFreq' => freq_moved($ring, $occ) ? format_freq($ring['freq_mhz']) : '',
 ];
 
 if ($ended) {

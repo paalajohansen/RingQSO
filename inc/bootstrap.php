@@ -461,7 +461,9 @@ function occurrences_range(string $from, string $to): array
 {
     $byDay = [];
     $taken = [];
-    foreach (q('SELECT r.*, s.id AS session_id, s.date, s.start_time AS time, s.status
+    // freq_mhz er frekvensen den dagen (ringlederen kan ha flyttet den), ring_freq_mhz ringens faste frekvens.
+    foreach (q('SELECT r.*, r.freq_mhz AS ring_freq_mhz, COALESCE(s.freq_mhz, r.freq_mhz) AS freq_mhz,
+                       s.id AS session_id, s.date, s.start_time AS time, s.status
                 FROM ring_sessions s JOIN rings r ON r.id = s.ring_id WHERE s.date BETWEEN ? AND ?', [$from, $to]) as $row) {
         $byDay[$row['date']][] = $row;
         $taken[$row['id'] . '|' . $row['date']] = true;
@@ -472,7 +474,7 @@ function occurrences_range(string $from, string $to): array
         for ($d = new DateTimeImmutable($start); ($ymd = $d->format('Y-m-d')) <= $to; $d = $d->modify('+1 day')) {
             foreach ($rings as $r) {
                 if (scheduled_on($r, $ymd) && empty($taken[$r['id'] . '|' . $ymd])) {
-                    $byDay[$ymd][] = $r + ['session_id' => null, 'date' => $ymd, 'time' => $r['start_time'], 'status' => 'planlagt'];
+                    $byDay[$ymd][] = $r + ['ring_freq_mhz' => $r['freq_mhz'], 'session_id' => null, 'date' => $ymd, 'time' => $r['start_time'], 'status' => 'planlagt'];
                 }
             }
         }
@@ -502,9 +504,38 @@ function occurrence(array $ring, string $ymd): ?array
     }
     if (scheduled_on($ring, $ymd)) {
         return ['id' => null, 'ring_id' => $ring['id'], 'date' => $ymd, 'start_time' => $ring['start_time'],
-            'status' => 'planlagt', 'current_participant_id' => null, 'message' => null];
+            'status' => 'planlagt', 'current_participant_id' => null, 'message' => null, 'freq_mhz' => null];
     }
     return null;
+}
+
+/** Frekvensen ringen holdes på denne dagen: den ringlederen har flyttet til, ellers ringens faste frekvens. */
+function occurrence_freq(array $ring, ?array $occ): float
+{
+    return (float)(($occ['freq_mhz'] ?? null) ?? $ring['freq_mhz']);
+}
+
+/** Ringlederen har flyttet ringen til en annen frekvens denne dagen. */
+function freq_moved(array $ring, ?array $occ): bool
+{
+    return abs(occurrence_freq($ring, $occ) - (float)$ring['freq_mhz']) > 1e-6;
+}
+
+/** Frekvensen slik den skrives i et skjemafelt, f.eks. «3,655». */
+function freq_input($mhz): string
+{
+    return str_replace('.', ',', rtrim(rtrim(number_format((float)$mhz, 4, '.', ''), '0'), '.'));
+}
+
+/** Leser en frekvens i MHz skrevet med komma eller punktum, f.eks. «3,655». Gir null hvis den ikke er gyldig. */
+function parse_freq(string $text): ?float
+{
+    $t = str_replace([',', ' '], ['.', ''], trim(preg_replace('/\s*mhz\s*$/i', '', $text)));
+    if (!preg_match('/^\d+(\.\d+)?$/', $t)) {
+        return null;
+    }
+    $f = round((float)$t, 4);
+    return $f > 0 && $f <= 300000 ? $f : null;
 }
 
 /**

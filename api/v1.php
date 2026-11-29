@@ -152,7 +152,10 @@ function occurrence_json(array $row, ?array $user): array
         'start' => iso_start($row['date'], $row['time']),
         'status' => API_STATUS[$row['status']],
         'status_label' => STATUS_LABEL[$row['status']],
+        // Frekvensen denne dagen; freq_moved er true når ringlederen har flyttet ringen bort fra den faste (ring_freq_mhz).
         'freq_mhz' => (float)$row['freq_mhz'],
+        'ring_freq_mhz' => (float)($row['ring_freq_mhz'] ?? $row['freq_mhz']),
+        'freq_moved' => abs((float)$row['freq_mhz'] - (float)($row['ring_freq_mhz'] ?? $row['freq_mhz'])) > 1e-6,
         'mode' => $row['mode'],
         'checkin_only' => !empty($row['checkin_only']),
         'url' => site_link('ring.php?id=' . (int)$row['id'] . '&dato=' . $row['date']),
@@ -213,6 +216,9 @@ function session_json(array $ring, array $occ, ?array $user): array
         'started_at' => iso_utc($occ['started_at'] ?? null),
         'ended_at' => iso_utc($occ['ended_at'] ?? null),
         'message' => $ended ? '' : (string)($occ['message'] ?? ''),
+        // Frekvensen denne dagen. ring.freq_mhz er den faste; freq_moved er true når ringlederen har flyttet ringen.
+        'freq_mhz' => occurrence_freq($ring, $occ),
+        'freq_moved' => freq_moved($ring, $occ),
         'current' => $currentJson,
         'viewers' => $viewers,
         'participants' => $participants,

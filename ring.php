@@ -21,6 +21,8 @@ $leader = can_lead($ring, $user);
 $day = new DateTimeImmutable($date);
 $leaders = ring_leaders((int)$ring['id']);
 $checkinOnly = !empty($ring['checkin_only']);
+$freq = occurrence_freq($ring, $occ);
+$moved = freq_moved($ring, $occ);
 
 page_head($ring['name']);
 ?>
@@ -31,7 +33,7 @@ page_head($ring['name']);
       <span class="badge viewers" id="viewers" hidden title="Antall som har denne ringsiden åpen akkurat nå, deg selv medregnet"></span>
     </div>
     <div class="facts">
-      <div><span class="lbl">Frekvens</span><span class="big"><?= h(format_freq($ring['freq_mhz'])) ?></span></div>
+      <div><span class="lbl">Frekvens</span><span class="big" id="freq"><?= h(format_freq($freq)) ?></span><span class="sub freq-moved" id="freqMoved"<?= $moved ? '' : ' hidden' ?>>Flyttet fra <span id="ringFreq"><?= h(format_freq($ring['freq_mhz'])) ?></span></span></div>
       <div><span class="lbl">Modus</span><span class="big"><?= h($ring['mode']) ?></span></div>
       <div><span class="lbl"><a href="kalender.php?d=<?= h($date) ?>"><?= h(ucfirst(format_day($day))) ?></a></span><span class="big">kl. <?= h(hm($occ['start_time'])) ?></span></div>
       <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekly($ring)) ?><?= ($pause = format_pause($ring)) ? ' · ' . h(lcfirst($pause)) : '' ?><?= $checkinOnly ? ' · kun innsjekk' : '' ?></span></div>
@@ -52,6 +54,17 @@ page_head($ring['name']);
     <button type="submit">Vis beskjed</button>
     <button type="button" class="ghost" id="messageClear">Fjern</button>
     <span class="hint">Vises for alle under ringinformasjonen til du fjerner den eller avslutter ringen.</span>
+  </form>
+  <?php endif; ?>
+
+  <?php if ($leader): ?>
+  <form class="add freq-form" id="freqForm" method="post" autocomplete="off">
+    <label class="lbl" for="freqInput">Frekvens denne dagen</label>
+    <input type="text" name="freq" id="freqInput" class="freq" inputmode="decimal" maxlength="12" value="<?= h(freq_input($freq)) ?>" placeholder="<?= h(freq_input($ring['freq_mhz'])) ?>" aria-label="Frekvens i MHz denne dagen">
+    <span class="unit">MHz</span>
+    <button type="submit">Bytt frekvens</button>
+    <button type="button" class="ghost" id="freqReset"<?= $moved ? '' : ' hidden' ?>>Tilbake til <?= h(format_freq($ring['freq_mhz'])) ?></button>
+    <span class="hint">Hvis frekvensen er opptatt. Gjelder bare <?= h(format_day($day)) ?> og vises for alle som ser ringen, i kalenderen og i loggen. Den faste frekvensen endres under Endre.</span>
   </form>
   <?php endif; ?>
 
