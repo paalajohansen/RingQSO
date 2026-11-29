@@ -40,7 +40,7 @@ jobs:
 
       - name: Sjekk PHP-syntaks
         if: steps.config.outputs.enabled == 'true'
-        run: for f in *.php inc/*.php; do php -l "$f"; done
+        run: for f in *.php inc/*.php api/*.php; do php -l "$f"; done
 
       # Uten --delete: filer som bare finnes på serveren (som config.php) blir liggende.
       # migrations/ lastes opp først, så nye PHP-filer aldri ligger ute uten databaseendringen de trenger.
