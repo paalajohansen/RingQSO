@@ -527,14 +527,48 @@ function freq_input($mhz): string
     return str_replace('.', ',', rtrim(rtrim(number_format((float)$mhz, 4, '.', ''), '0'), '.'));
 }
 
-/** Leser en frekvens i MHz skrevet med komma eller punktum, f.eks. «3,655». Gir null hvis den ikke er gyldig. */
+/** Amatørbånd (og PMR/CB) i MHz, brukt til å gjette om en frekvens er skrevet i kHz eller Hz. */
+const FREQ_BANDS = [
+    [0.1357, 0.1378], [0.472, 0.479], [1.81, 2.0], [3.5, 3.8], [5.25, 5.45], [7.0, 7.3], [10.1, 10.15],
+    [14.0, 14.35], [18.068, 18.168], [21.0, 21.45], [24.89, 24.99], [26.96, 27.41], [28.0, 29.7],
+    [50.0, 54.0], [69.9, 70.5], [144.0, 148.0], [430.0, 440.0], [446.0, 446.2], [1240.0, 1300.0],
+    [2300.0, 2450.0], [3400.0, 3475.0], [5650.0, 5850.0], [10000.0, 10500.0], [24000.0, 24250.0],
+];
+
+function in_freq_band(float $mhz): bool
+{
+    foreach (FREQ_BANDS as [$lo, $hi]) {
+        if ($mhz >= $lo - 1e-9 && $mhz <= $hi + 1e-9) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Leser en frekvens i MHz og retter vanlige skrivefeil: punktum eller komma som desimaltegn, «MHz» bak,
+ * mellomrom, og frekvens skrevet i kHz eller Hz (3725 blir 3,725 og 145500 blir 145,5) når det bare
+ * passer med et bånd slik. Gir null hvis den ikke er gyldig. Samme regler i assets/frekvens.js.
+ */
 function parse_freq(string $text): ?float
 {
-    $t = str_replace([',', ' '], ['.', ''], trim(preg_replace('/\s*mhz\s*$/i', '', $text)));
+    $t = preg_replace('/\s+/u', '', preg_replace('/\s*(mhz|khz|hz)\s*$/i', '', trim($text)));
+    // Flere skilletegn (3.725.000) er tusenskille, ett er desimaltegn.
+    $t = preg_match_all('/[.,]/', $t) > 1 ? str_replace(['.', ','], '', $t) : str_replace(',', '.', $t);
     if (!preg_match('/^\d+(\.\d+)?$/', $t)) {
         return null;
     }
-    $f = round((float)$t, 4);
+    $f = (float)$t;
+    $keep = in_freq_band($f) && !($f >= 10000 && in_freq_band($f / 1000));
+    if (!$keep) {
+        foreach ([1000, 1000000] as $div) {
+            if (in_freq_band($f / $div)) {
+                $f /= $div;
+                break;
+            }
+        }
+    }
+    $f = round($f, 4);
     return $f > 0 && $f <= 300000 ? $f : null;
 }
 
