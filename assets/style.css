@@ -281,3 +281,9 @@ table.roles thead th:not(:first-child) { text-align: center; }
 .part h2 { font-size: 2rem; }
 .part .meta { margin: 0; }
 .years { gap: 6px; margin: 0 0 14px; }
+
+/* Kalenderabonnement */
+.cal-side { display: grid; gap: 24px; min-width: 0; }
+.subscribe p { margin: 0 0 12px; }
+.subscribe .sub-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.subscribe input[type="text"] { width: 100%; margin: 4px 0 14px; font-family: var(--f-mono); font-size: 0.85rem; }
