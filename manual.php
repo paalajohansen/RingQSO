@@ -174,6 +174,7 @@ page_head('Brukermanual', 'manual');
         <dt>Mottatt</dt><dd>Rapporten du fikk fra stasjonen.</dd>
         <dt>Notat</dt><dd>Fritt felt for det du vil huske mens ringen pågår.</dd>
       </dl>
+      <p>På ringer med modus SSB, AM eller FM blir for eksempel <b>5915</b> skrevet om til <b>59+15</b> når du går ut av feltet eller trykker Enter. På CW, DMR og andre moduser står rapporten som du skrev den, for eksempel 599.</p>
       <p><b>Rapportene</b> krever innlogging. De lagres når du går ut av feltet, og raden blinker kort når det er gjort. Bare du ser rapportene dine, og de blir med i ADIF-loggen din.</p>
       <p><b>Notatene</b> kan alle bruke, også uten innlogging. De lagres aldri: de finnes bare i nettleserfanen og forsvinner når du lukker eller forlater siden.</p>
       <p>Står du selv på listen (også med /P, /M og lignende), får du ingen felt på din egen rad.</p>

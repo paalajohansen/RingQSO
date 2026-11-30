@@ -335,6 +335,17 @@
     });
   }
 
+  // På tale-ringer (SSB, AM, FM) blir 5915 til 59+15 når man forlater rapportfeltet eller trykker Enter.
+  // Andre moduser endres ikke, så 599 på CW og DMR blir stående. Gjelder både listen og Legg til-feltene.
+  // Lytter i capture-fasen, så verdien er ferdig formatert før den lagres eller skjemaet sendes.
+  function fmtRst(inp) {
+    if (!R.phone || !inp || !inp.classList.contains('rst')) return;
+    const m = inp.value.trim().match(/^59\s*\+?\s*([1-9]\d)$/);
+    if (m) inp.value = '59+' + m[1];
+  }
+  document.addEventListener('change', (e) => fmtRst(e.target), true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter') fmtRst(e.target); }, true);
+
   // Lagre rapport når man forlater feltet. Notater lagres bare i minnet.
   table.addEventListener('input', (e) => {
     if (e.target.dataset.note) notes.set(Number(e.target.dataset.note), e.target.value);

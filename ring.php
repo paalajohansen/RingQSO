@@ -169,6 +169,8 @@ window.RING = <?= json_encode([
     'csrf' => csrf_token(),
     'status' => $occ['status'],
     'me' => $user ? $user['callsign'] : null,
+    // På tale (SSB, AM, FM) skrives 5915 om til 59+15 når rapportfeltet forlates eller man trykker Enter.
+    'phone' => in_array($ring['mode'], ['SSB', 'AM', 'FM'], true),
     // Navn og QTH slås opp for ringledere: det deltakeren selv har fylt ut på Min side, ellers fra QRZ.com
     // hvis ringlederen har lagt inn egen QRZ-innlogging, ellers fra Nkom-lista.
     'qrz' => $lookup,
