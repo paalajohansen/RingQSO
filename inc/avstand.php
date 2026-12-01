@@ -79,6 +79,17 @@ function distance_km(array $a, array $b): float
     return 2 * $r * asin(min(1.0, sqrt($x)));
 }
 
+/** Azimut (retning i hele grader fra nord, 0–359) fra posisjon a til posisjon b langs storsirkelen. */
+function bearing_deg(array $a, array $b): int
+{
+    $lat1 = deg2rad($a[0]);
+    $lat2 = deg2rad($b[0]);
+    $dLon = deg2rad($b[1] - $a[1]);
+    $y = sin($dLon) * cos($lat2);
+    $x = cos($lat1) * sin($lat2) - sin($lat1) * cos($lat2) * cos($dLon);
+    return ((int)round(rad2deg(atan2($y, $x))) + 360) % 360;
+}
+
 /**
  * Henter midtpunktet for postnummeret fra Geonorge: medianen av bredde og lengde for inntil 1000 adresser,
  * så noen få adresser langt unna (hytter o.l.) ikke trekker punktet ut av området.
@@ -245,7 +256,8 @@ function forget_positions(): void
 }
 
 /**
- * Avstand i hele km fra den innloggede brukeren til hver deltaker: [kallesignal => km].
+ * Avstand i hele km og azimut i hele grader fra den innloggede brukeren til hver deltaker:
+ * [kallesignal => ['km' => km, 'az' => grader]].
  * Deltakere uten kjent posisjon er utelatt, og alt er utelatt hvis brukerens egen posisjon mangler.
  */
 function distances_from(string $me, array $callsigns): array
@@ -257,7 +269,7 @@ function distances_from(string $me, array $callsigns): array
     $out = [];
     foreach ($callsigns as $cs) {
         if (!empty($pos[$cs])) {
-            $out[$cs] = (int)round(distance_km($pos[$me], $pos[$cs]));
+            $out[$cs] = ['km' => (int)round(distance_km($pos[$me], $pos[$cs])), 'az' => bearing_deg($pos[$me], $pos[$cs])];
         }
     }
     return $out;
