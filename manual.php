@@ -383,10 +383,11 @@ page_head('Brukermanual', 'manual');
           <tr><td>GET /today</td><td>Dagens ringer (norsk dato), sortert på klokkeslett, med navn, starttid, frekvens, modus og status. Det enkleste stedet å begynne. <code>freq_mhz</code> er frekvensen den dagen; har ringlederen flyttet ringen, er <code>freq_moved</code> true og den faste frekvensen står i <code>ring_freq_mhz</code>.</td></tr>
           <tr><td>GET /active</td><td>Ringene som pågår nå, hver med hele deltakerlisten (som under).</td></tr>
           <tr><td>GET /lookup/{kallesignal}</td><td>Krever nøkkel. Navn og QTH for kallesignalet, slik du får dem når du skriver det på ringsiden: det deltakeren selv har fylt ut på Min side, ellers fra din QRZ.com-innlogging eller kallesignallista til Nkom. <code>source</code> sier hvor det kom fra (<code>egen</code>, <code>qrz</code> eller <code>nkom</code>).</td></tr>
-          <tr><td>GET /rings/{id}/{dato}</td><td>Ringen den dagen med status, frekvensen den dagen (<code>freq_mhz</code>, og <code>freq_moved</code> når ringlederen har flyttet den), beskjed fra ringleder, hvem som prater nå (<code>current</code>), antall seere og deltakerlisten i rekkefølge. Datoen kan være <code>YYYY-MM-DD</code>, <code>today</code> eller <code>next</code> (neste gang ringen holdes, ellers siste gang den ble holdt).</td></tr>
+          <tr><td>GET /rings/{id}/{dato}</td><td>Ringen den dagen med status, frekvensen den dagen (<code>freq_mhz</code>, og <code>freq_moved</code> når ringlederen har flyttet den), beskjed fra ringleder, hvem som prater nå (<code>current</code>), antall seere og deltakerlisten i rekkefølge, med avstand og azimut fra ringlederen (se under). <code>?from=</code> velger hva avstanden regnes fra; det gjelder også /active. Datoen kan være <code>YYYY-MM-DD</code>, <code>today</code> eller <code>next</code> (neste gang ringen holdes, ellers siste gang den ble holdt).</td></tr>
         </tbody>
       </table>
-      <p>Hver deltaker har <code>id</code>, <code>callsign</code>, <code>name</code>, <code>qth</code>, <code>position</code>, <code>qrt</code> og når den ble lagt til, sist fikk ordet og gikk QRT. Ropert (<code>hand</code>) er bare med for ringledere og for deltakeren selv, og <code>is_you</code> markerer din egen rad. Med nøkkel får svaret også <code>you</code> med om du kan lede ringen, om den kan startes nå, og dine egne rapporter (sendt/mottatt) per deltaker-id.</p>
+      <p>Hver deltaker har <code>id</code>, <code>callsign</code>, <code>name</code>, <code>qth</code>, <code>position</code>, <code>qrt</code>, <code>status</code> (<code>qrv</code> eller <code>qrt</code>), <code>distance_km</code>, <code>azimuth_deg</code> og når den ble lagt til, sist fikk ordet og gikk QRT. Ropert (<code>hand</code>) er bare med for ringledere og for deltakeren selv, og <code>is_you</code> markerer din egen rad. Med nøkkel får svaret også <code>you</code> med om du kan lede ringen, om den kan startes nå, og dine egne rapporter (sendt/mottatt) per deltaker-id. <code>band</code> er båndet frekvensen den dagen ligger i (for eksempel <code>80m</code>).</p>
+      <p><b>Avstand og azimut</b> (krever nøkkel, som på ringsiden der gjester ikke ser avstand): <code>distance_km</code> er avstanden i hele km og <code>azimuth_deg</code> retningen i hele grader fra nord (0–359) langs storsirkelen, regnet på serveren på samme måte som i deltakerlisten. Som standard regnes de fra <b>ringlederen</b>, det vil si eieren av ringen (eller den første ringlederen hvis ringen ikke har eier). Med <code>?from=</code> velger du noe annet: <code>from=me</code> regner fra deg selv, <code>from=LA1ABC</code> fra en av de andre ringlederne, og <code>from=JP99ab</code> fra en gridlokator. Posisjonen er gridlokatoren fra Min side, ellers midten av postnummeret i Nkom-lista. Er posisjonen ukjent, er feltene <code>null</code>, og de er alltid <code>null</code> for den det regnes fra. <code>distance_from</code> sier hva det er regnet fra (<code>basis</code>: <code>leader</code>, <code>me</code> eller <code>locator</code>, og <code>callsign</code>) med gridlokator og midten av den ruta (<code>locator</code>, <code>lat</code>, <code>lon</code>), eller <code>error</code> med grunnen når det ikke gikk. Utstrålingsvinkel og MUF regnes ikke av RingQSO.no; de kan hentes fra Radiovær-API-et med <code>lat</code>/<code>lon</code>, <code>distance_km</code> og <code>azimuth_deg</code>.</p>
     </div>
   </section>
 
@@ -443,11 +444,14 @@ curl -X POST -H "Authorization: Bearer $KEY" -d callsign=LA1ABC <?= h($apiBase) 
   "message": "",
   "freq_mhz": 3.655,
   "freq_moved": true,
+  "band": "80m",
   "current": {"id": 345, "callsign": "LA1ABC", "name": "Ola", "qth": "Hamar"},
   "participants": [
-    {"id": 345, "callsign": "LA1ABC", "name": "Ola", "qth": "Hamar", "position": 1, "qrt": false,
+    {"id": 345, "callsign": "LA1ABC", "name": "Ola", "qth": "Hamar", "position": 1, "qrt": false, "status": "qrv",
+     "distance_km": 101, "azimuth_deg": 10,
      "added_at": "2026-11-29T18:01:12Z", "spoke_at": "2026-11-29T18:02:40Z", "qrt_at": null}
-  ]
+  ],
+  "distance_from": {"basis": "leader", "callsign": "LB7PJ", "locator": "JO59jv", "lat": 59.896, "lon": 10.792}
 }</pre>
     </div>
   </section>
