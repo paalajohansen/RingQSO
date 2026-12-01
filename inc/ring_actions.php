@@ -155,7 +155,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
                 if (array_key_exists('on', $in)) action_fail('Bare deltakeren selv kan be om ordet.', 403);
                 // knappen hos ringlederen gjør ingenting når ropert allerede er av
             } elseif ($participant['qrt_at'] !== null) {
-                action_fail('Du er QRT. Trykk Tilbake først.');
+                action_fail('Du er QRT. Trykk QRV først.');
             } else {
                 q('UPDATE participants SET hand_at = ? WHERE id = ?', [now_utc(), $pid]);
             }
