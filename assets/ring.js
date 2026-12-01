@@ -406,7 +406,7 @@
 
   function qrtButton(p) {
     return el('button', { type: 'button', class: 'mini ghost', 'data-act': 'qrt', 'data-pid': p.id,
-      title: p.qrt ? 'Ta med ' + p.callsign + ' i ringen igjen' : p.callsign + ' går QRT og blir hoppet over videre' }, p.qrt ? 'Tilbake' : 'QRT');
+      title: p.qrt ? p.callsign + ' er QRV igjen og blir med i ringen' : p.callsign + ' går QRT og blir hoppet over videre' }, p.qrt ? 'QRV' : 'QRT');
   }
 
   function editButton(p) {

@@ -125,7 +125,7 @@ page_head('Brukermanual', 'manual');
       <p>Merket ved navnet viser status (Planlagt, Pågår eller Avsluttet) og hvor mange som har akkurat denne ringsiden åpen. Telleren lagrer ingenting om hvem du er.</p>
       <p>Når ringen pågår, vises kallesignalet, navnet og QTH-en til den som har ordet i et eget felt under <b>Prater nå</b>, og raden er markert i deltakerlisten. Siden oppdaterer seg selv, så du kan la den stå åpen ved riggen.</p>
       <p>Deltakere som har gått QRT, er streket over og merket QRT.</p>
-      <p>Er du logget inn og står på listen selv, har raden din knappene <b>QRT</b> og <b>Navn/QTH</b>. Med QRT melder du deg av, så Neste hopper over deg, og <b>Tilbake</b> tar deg med igjen. Med Navn/QTH retter du navnet og QTH-en dine. Du kan bare bruke dem på din egen rad, og Navn/QTH finnes også etter at ringen er avsluttet.</p>
+      <p>Er du logget inn og står på listen selv, har raden din knappene <b>QRT</b> og <b>Navn/QTH</b>. Med QRT melder du deg av, så Neste hopper over deg, og knappen blir til <b>QRV</b>, som tar deg med igjen. Med Navn/QTH retter du navnet og QTH-en dine. Du kan bare bruke dem på din egen rad, og Navn/QTH finnes også etter at ringen er avsluttet.</p>
       <p>Vil du komme med en kommentar mens ringen pågår, trykker du <b>ropert</b>-ikonet (megafonen) ved kallesignalet ditt. Det blir oransje, og ringlederen ser det blinke på raden din. Andre deltakere ser det ikke. Trykk igjen hvis du vil angre. Ropert slås av når ringlederen trykker på den, når du får ordet, eller hvis du går QRT.</p>
       <p>Trykk på et kallesignal i deltakerlisten for å åpne QRZ.com-siden til stasjonen i en ny fane. Prefiks og suffiks som /P og /M tas bort i lenken. Det samme gjelder kallesignalene på statistikksiden.</p>
       <p>Er du innlogget, står avstanden i km og retningen (azimut, i grader fra nord) fra deg til hver deltaker til høyre for kallesignalet, for eksempel «100 km · 93° az». Retningen er den du skal peke antennen. Den regnes ut fra gridlokatoren som deltakerne har lagt inn på Min side, og ellers fra postnummeret i kallesignallista til Nkom (midt i postnummerområdet). Mangler posisjonen til deg eller deltakeren, står det ingen avstand. Uten gridlokator er avstanden omtrentlig.</p>
@@ -273,8 +273,8 @@ page_head('Brukermanual', 'manual');
         <dt id="frekvens">Frekvens denne dagen</dt><dd>Feltet under ringinformasjonen øverst. Er den faste frekvensen opptatt, skriver du frekvensen dere flytter til i MHz, for eksempel 3,655, og trykker <b>Bytt frekvens</b> (eller Enter). Alle som har ringsiden åpen, ser den nye frekvensen i løpet av noen sekunder, og den står i kalenderen, i kalenderabonnementet, i API-et og i ADIF-loggen for denne dagen. Ringens faste frekvens endres ikke, så neste gang holdes ringen på den vanlige frekvensen igjen. <b>Tilbake til …</b> setter den faste frekvensen tilbake. Frekvensen kan også rettes etter at ringen er avsluttet, slik at loggen blir riktig. Vil du endre frekvensen for godt, bruker du <b>Endre</b>.</dd>
         <dt>Ingen prater</dt><dd>Fjerner «Prater nå», for eksempel i en pause.</dd>
         <dt id="innsjekk">Kun innsjekk</dt><dd>Er ringen satt til «Kun innsjekk», har panelet <b>Kallesignal</b>, <b>Sendt</b> og <b>Mottatt</b> på første linje, og navn og QTH på linja under. Skriv kallesignalet og rapportene, og trykk Legg til (eller Enter). Rapportene lagres som dine egne, slik at de kommer med i ADIF-loggen. De kan også rettes i deltakerlisten etterpå.</dd>
-        <dt>Inn/ut</dt><dd>Står til høyre for Legg til. Legger til stasjonen og markerer den QRT med en gang, for dem som bare melder seg inn og ut. <b>Tilbake</b> på raden tar den med i ringen likevel.</dd>
-        <dt>QRT</dt><dd>Stasjonen har gått av lufta. Den streges over, Neste hopper over den, og den kan ikke få ordet. <b>Tilbake</b> tar den med igjen.</dd>
+        <dt>Inn/ut</dt><dd>Står til høyre for Legg til. Legger til stasjonen og markerer den QRT med en gang, for dem som bare melder seg inn og ut. <b>QRV</b> på raden tar den med i ringen likevel.</dd>
+        <dt>QRT</dt><dd>Stasjonen har gått av lufta. Den streges over, Neste hopper over den, og den kan ikke få ordet. Knappen blir da til <b>QRV</b>, som tar den med igjen.</dd>
         <dt>Navn/QTH</dt><dd>Står til høyre for QRT. Lar deg rette navn og QTH på deltakeren, for eksempel hvis det som ble hentet fra QRZ.com eller Nkom-lista ikke stemmer, eller hvis noen vil bruke et annet navn eller sender fra et annet sted underveis. Trykk <b>Lagre</b> (eller Enter), eller <b>Avbryt</b> (eller Esc). Endringen følger med i den avsluttede ringen, i rapportene og i ADIF-loggen. Knappen finnes også etter at ringen er avsluttet.</dd>
         <dt>Ropert</dt><dd>Et oransje, blinkende megafon-ikon ved kallesignalet betyr at deltakeren ber om ordet for å komme med en kommentar. Bare ringledere (og administrator) ser det. Trykk på ikonet for å slå det av, eller gi deltakeren ordet med <b>Prater</b>, så slås det av av seg selv.</dd>
         <dt>↑ ↓</dt><dd>Flytter deltakeren opp eller ned i rekkefølgen.</dd>
@@ -360,7 +360,7 @@ page_head('Brukermanual', 'manual');
       <p>Nøkkelen kan gjøre akkurat det du selv kan på siden, verken mer eller mindre:</p>
       <ul>
         <li>Som eier eller godkjent ringleder kan du styre ringene du kan lede. En administrator kan styre alle.</li>
-        <li>Som deltaker kan du gå QRT og tilbake, rette navn og QTH og be om ordet (ropert) på din egen rad, også med /P o.l.</li>
+        <li>Som deltaker kan du gå QRT og QRV, rette navn og QTH og be om ordet (ropert) på din egen rad, også med /P o.l.</li>
         <li>Rapportene dine er fortsatt private: bare nøkler som tilhører deg, ser dem.</li>
         <li>En ring kan bare startes den dagen den holdes, eller fra en time før starttid, som på siden.</li>
       </ul>
@@ -406,7 +406,7 @@ page_head('Brukermanual', 'manual');
           <tr><td>speak</td><td>Gir deltakeren ordet (Prater). Starter ringen hvis den ikke er startet.</td></tr>
           <tr><td>next</td><td>Gir ordet til neste deltaker som ikke er QRT (Neste).</td></tr>
           <tr><td>silence</td><td>Ingen prater.</td></tr>
-          <tr><td>qrt</td><td>Deltakeren går QRT. <code>on: true</code> setter QRT, <code>on: false</code> setter tilbake. Uten <code>on</code> veksler den, som knappen.</td></tr>
+          <tr><td>qrt</td><td>Deltakeren går QRT. <code>on: true</code> setter QRT, <code>on: false</code> setter QRV. Uten <code>on</code> veksler den, som knappen.</td></tr>
           <tr><td>hand</td><td>Ropert. Deltakeren selv kan slå den på (<code>on: true</code>) og av. En ringleder kan bare slå den av (<code>on: false</code>).</td></tr>
           <tr><td>edit</td><td>Retter <code>name</code> og/eller <code>qth</code>. Felt du ikke sender, blir som før. Virker også etter at ringen er avsluttet.</td></tr>
           <tr><td>move</td><td>Flytter deltakeren ett hakk. <code>dir: "up"</code> eller <code>"down"</code>.</td></tr>
