@@ -15,8 +15,13 @@
 
   // Selve kallesignalet uten prefiks og suffiks, som base_callsign() i PHP.
   const baseCall = (cs) => String(cs || '').replace(/\s+/g, '').toUpperCase().split('/').sort((a, b) => b.length - a.length)[0];
-  // Avstand i km fra den innloggede brukeren, til høyre for kallesignalet. Kommer bare når begge posisjonene er kjent.
-  const kmTag = (p) => (typeof p.km === 'number' ? el('small', { class: 'km', title: 'Avstand fra deg' }, (p.km < 1 ? '< 1' : String(p.km)) + ' km') : null);
+  // Avstand i km og azimut fra den innloggede brukeren, til høyre for kallesignalet. Kommer bare når begge posisjonene er kjent.
+  // Under 1 km gir retningen ingen mening, så da vises bare avstanden.
+  const kmTag = (p) => {
+    if (typeof p.km !== 'number') return null;
+    const az = typeof p.az === 'number' && p.km >= 1 ? ' · ' + p.az + '° az' : '';
+    return el('small', { class: 'km', title: 'Avstand og retning (azimut) fra deg' }, (p.km < 1 ? '< 1' : String(p.km)) + ' km' + az);
+  };
   // Kallesignalet som lenke til QRZ.com-siden i ny fane (uten prefiks og suffiks, f.eks. /P).
   const qrzLink = (cs) => el('a', { class: 'qrz', href: 'https://www.qrz.com/db/' + encodeURIComponent(baseCall(cs)),
     target: '_blank', rel: 'noopener', title: 'Åpne ' + baseCall(cs) + ' på QRZ.com' }, el('b', {}, cs));
@@ -90,7 +95,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '')).join(',') + '|' + baseCall(ownCall());
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '')).join(',') + '|' + baseCall(ownCall());
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
