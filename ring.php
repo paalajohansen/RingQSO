@@ -120,9 +120,9 @@ page_head($ring['name']);
   </section>
   <?php endif; ?>
 
-  <section class="panel">
+  <section class="panel" id="partPanel">
     <div class="panel-head">
-      <h2>Deltakere <span class="meta" id="count"></span></h2>
+      <h2>Deltakere <span class="meta" id="count"></span><?php if ($user): ?> <button type="button" class="mini ghost widen" id="widen" aria-pressed="false" title="Gjør tabellen bredere og vis avstand, azimut og utstrålingsvinkel">Utvid</button><?php endif; ?></h2>
       <?php if ($user): ?>
       <div class="legend when-open">Rapportene du skriver er bare synlige for deg. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
       <div class="legend when-avsluttet">Rapportene du skrev er bare synlige for deg. <a href="rapporter.php">Alle dine tidligere ringer</a></div>
@@ -132,6 +132,9 @@ page_head($ring['name']);
     </div>
     <div class="scroll"><table class="plist" id="plist"></table></div>
     <p class="empty pad" id="noParticipants" hidden>Ingen deltakere ennå.</p>
+    <?php if ($user): ?>
+    <p class="hint pad wide-only" id="wideInfo">Utstrålingsvinkelen er den beste vinkelen over horisonten for å nå stasjonen med ett eller to hopp på frekvensen til ringen, regnet ut av <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> med lagene i ionosfæren nå. MUF er den høyeste frekvensen som når fram. Hold musen over en verdi for mer.</p>
+    <?php endif; ?>
   </section>
 
   <section class="panel when-avsluttet" id="logPanel">

@@ -29,6 +29,138 @@
     return R.me || '';
   }
 
+  // «Utvid»: bredere tabell med avstand, azimut, utstrålingsvinkel for ett og to hopp og MUF til hver deltaker.
+  // Vinklene hentes fra Radiovær sitt åpne API (angle.php) i nettleseren, med egen posisjon fra api.php og avstand/azimut.
+  // Valget huskes i nettleseren. På smale skjermer finnes ikke knappen, og tabellen er som vanlig.
+  const ANGLE_API = 'https://johansenutvikling.no/radiovaer/api/v1/angle.php';
+  const wideBtn = $('widen');
+  const wideMedia = window.matchMedia('(min-width: 900px)');
+  let wideWanted = false;
+  try { wideWanted = localStorage.getItem('ringqso.utvid') === '1'; } catch (e) { /* privat modus */ }
+  const isWide = () => Boolean(wideBtn) && wideWanted && wideMedia.matches;
+  function applyWide() {
+    const on = isWide();
+    $('partPanel').classList.toggle('wide', on);
+    if (wideBtn) {
+      wideBtn.textContent = on ? 'Smal' : 'Utvid';
+      wideBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      wideBtn.title = on ? 'Gjør tabellen smal igjen' : 'Gjør tabellen bredere og vis avstand, azimut og utstrålingsvinkel';
+    }
+    if (state) { signature = ''; render(state); }
+  }
+  if (wideBtn) {
+    wideBtn.addEventListener('click', () => {
+      wideWanted = !isWide();
+      try { localStorage.setItem('ringqso.utvid', wideWanted ? '1' : '0'); } catch (e) { /* privat modus */ }
+      applyWide();
+    });
+    wideMedia.addEventListener('change', applyWide);
+  }
+
+  // Svar fra Radiovær per avstand/azimut/frekvens/tid, så samme deltaker ikke spørres på nytt hvert 5. sekund.
+  // Lagres i sessionStorage i en time (Radiovær oppdaterer lagene én gang i timen).
+  const angles = new Map();
+  const angleQueue = [];
+  let angleBusy = 0;
+  const hourStamp = () => new Date().toISOString().slice(0, 13);
+  function angleKey(s, p) {
+    return [s.from.lat, s.from.lon, p.km, p.az, s.mhz, s.angleTime || hourStamp()].join('|');
+  }
+  function angleFor(s, p) {
+    if (!s.from || typeof p.km !== 'number' || typeof p.az !== 'number' || !(s.mhz > 0)) return null;
+    if (p.km < 10) return { short: true };
+    const key = angleKey(s, p);
+    if (angles.has(key)) return angles.get(key);
+    try {
+      const saved = sessionStorage.getItem('vinkel:' + key);
+      if (saved) { const v = JSON.parse(saved); angles.set(key, v); return v; }
+    } catch (e) { /* ingen lagring */ }
+    const q = new URLSearchParams({ lat: s.from.lat, lon: s.from.lon, km: p.km, az: p.az, mhz: s.mhz });
+    if (s.angleTime) q.set('time', s.angleTime);
+    angles.set(key, { loading: true });
+    angleQueue.push({ key, url: ANGLE_API + '?' + q });
+    pumpAngles();
+    return angles.get(key);
+  }
+  function pumpAngles() {
+    while (angleBusy < 3 && angleQueue.length) {
+      const job = angleQueue.shift();
+      angleBusy++;
+      fetch(job.url)
+        .then((r) => r.json())
+        .then((j) => {
+          const v = Array.isArray(j.modes) ? { modes: j.modes, best: j.best || null } : { error: j.error || 'Fikk ikke svar' };
+          angles.set(job.key, v);
+          if (v.modes) { try { sessionStorage.setItem('vinkel:' + job.key, JSON.stringify(v)); } catch (e) { /* full */ } }
+        })
+        .catch(() => { angles.set(job.key, { error: 'Fikk ikke kontakt med Radiovær' }); })
+        .finally(() => { angleBusy--; fillAngles(); pumpAngles(); });
+    }
+  }
+  const num = (x, d) => Number(x).toFixed(d).replace('.', ',');
+  // Den beste vinkelen med et bestemt antall hopp: Radiovær sitt beste valg hvis det har like mange hopp,
+  // ellers F2 før F1 og E. Gir [tekst, forklaring].
+  function hopText(v, hops) {
+    if (!v) return ['', 'Mangler posisjon til deg eller deltakeren. Legg inn gridlokator på Min side.'];
+    if (v.short) return ['', 'For kort avstand til å regne ut en vinkel'];
+    if (v.loading) return ['…', 'Henter fra Radiovær'];
+    if (v.error) return ['', v.error];
+    const rows = v.modes.filter((m) => m.hops === hops);
+    const ok = rows.filter((m) => m.status === 'ok' && typeof m.elevation === 'number');
+    if (!ok.length) {
+      if (!rows.length) return ['', 'Ikke mulig med ' + hops + ' hopp på denne avstanden'];
+      const why = rows.map((m) => m.layer + ': ' + (m.status === 'screened' ? 'skjermet av et lavere lag' : 'frekvensen går gjennom laget')
+        + (typeof m.muf === 'number' ? ' (MUF ' + num(m.muf, 1) + ' MHz)' : '')).join('\n');
+      return ['', 'Når ikke fram med ' + hops + ' hopp\n' + why];
+    }
+    const order = { F2: 0, F1: 1, E: 2 };
+    const b = v.best;
+    const pick = (b && b.hops === hops && b.status === 'ok' && ok.find((m) => m.layer === b.layer))
+      || ok.slice().sort((x, y) => (order[x.layer] ?? 3) - (order[y.layer] ?? 3))[0];
+    const tip = ok.map((m) => m.layer + '-laget: ' + num(m.elevation, 1) + '°, reflekteres i ' + m.virtual_height + ' km høyde, MUF ' + num(m.muf, 1) + ' MHz').join('\n');
+    return [num(pick.elevation, 0) + '° ' + pick.layer, tip];
+  }
+  function mufText(v) {
+    if (!v || !v.modes) return ['', ''];
+    const m = v.modes.filter((x) => typeof x.muf === 'number').sort((x, y) => y.muf - x.muf)[0];
+    return m ? [num(m.muf, 1), 'Høyeste brukbare frekvens på strekningen (' + m.layer + '-laget, ' + m.hops + ' hopp)'] : ['', ''];
+  }
+  // Ekstra kolonner i bred tabell. Vinkel og MUF fylles inn når svaret fra Radiovær kommer.
+  function wideHead() {
+    return [el('th', { class: 'x num' }, 'Avstand'), el('th', { class: 'x num' }, 'Azimut'),
+      el('th', { class: 'x num', title: 'Utstrålingsvinkel med ett hopp' }, '1 hopp'),
+      el('th', { class: 'x num', title: 'Utstrålingsvinkel med to hopp' }, '2 hopp'),
+      el('th', { class: 'x num', title: 'Høyeste brukbare frekvens (MHz)' }, 'MUF')];
+  }
+  function wideCells(s, p, self) {
+    if (self) return [0, 1, 2, 3, 4].map(() => el('td', { class: 'x num' }));
+    const has = typeof p.km === 'number';
+    return [
+      el('td', { class: 'x num', title: has ? 'Avstand fra deg' : 'Mangler posisjon til deg eller deltakeren' }, has ? (p.km < 1 ? '< 1' : p.km) + ' km' : '–'),
+      has && typeof p.az === 'number' && p.km >= 1 ? el('td', { class: 'x num', title: 'Retning fra deg, i grader fra nord' }, p.az + '°') : el('td', { class: 'x num' }, '–'),
+      el('td', { class: 'x num', 'data-angle': '1', 'data-pid': p.id }),
+      el('td', { class: 'x num', 'data-angle': '2', 'data-pid': p.id }),
+      el('td', { class: 'x num', 'data-angle': 'muf', 'data-pid': p.id }),
+    ];
+  }
+  function fillAngles() {
+    if (!state || !isWide()) return;
+    const byId = new Map(state.participants.map((p) => [String(p.id), p]));
+    table.querySelectorAll('td[data-angle]').forEach((td) => {
+      const p = byId.get(td.dataset.pid);
+      if (!p) return;
+      const v = angleFor(state, p);
+      const [txt, tip] = td.dataset.angle === 'muf' ? mufText(v) : hopText(v, Number(td.dataset.angle));
+      td.textContent = txt || '–';
+      td.title = tip;
+      if (td.dataset.angle === 'muf') {
+        const low = Boolean(txt) && state.mhz > Math.max(...v.modes.map((m) => m.muf || 0));
+        td.classList.toggle('low', low);
+        if (low) td.title += '\nLavere enn frekvensen til ringen, så signalet går gjennom ionosfæren';
+      }
+    });
+  }
+
   // Dagens dato (ÅÅÅÅ-MM-DD) i norsk tid etter sidens klokke, ikke maskinens.
   function siteToday() {
     const d = window.siteNow ? window.siteNow() : new Date();
@@ -95,12 +227,13 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '')).join(',') + '|' + baseCall(ownCall());
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '');
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
       signature = sig;
       buildTable(s, open);
+      fillAngles();
     }
 
     showMessage(s.message || '', open);
@@ -195,8 +328,9 @@
       const reports = s.reports || {};
       // Ringlederen kan rette navn og QTH på alle, en innlogget deltaker på seg selv.
       const actCol = s.leader || s.participants.some((p) => isSelf(p, me));
-      if (showReports || actCol) {
-        table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
+      const wide = isWide();
+      if (showReports || actCol || wide) {
+        table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), ...(wide ? wideHead() : []),
           showReports ? el('th', {}, 'Sendt') : null, showReports ? el('th', {}, 'Mottatt') : null,
           actCol ? el('th', { class: 'act' }, '') : null)));
       }
@@ -206,7 +340,8 @@
         const r = reports[p.id] || {};
         const cell = (v) => el('td', { class: 'rst-txt' }, v || '–');
         tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
-          editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), kmTag(p), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
+          editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), wide ? null : kmTag(p), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
+          ...(wide ? wideCells(s, p, self) : []),
           showReports ? (self ? el('td', {}) : cell(r.sent)) : null,
           showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null,
           actCol ? el('td', { class: 'act' }, (s.leader || self) ? editButton(p) : null) : null));
@@ -216,7 +351,8 @@
     }
     // Bare innloggede skriver rapporter; gjester får bare notatfeltet.
     const canReport = Boolean(R.me);
-    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'),
+    const wide = isWide();
+    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), ...(wide ? wideHead() : []),
       canReport ? el('th', {}, 'Sendt') : null, canReport ? el('th', {}, 'Mottatt') : null, el('th', {}, 'Notat'));
     // Ringlederen styrer alle rader. En innlogget deltaker får QRT og Navn/QTH på sin egen rad.
     const actCol = s.leader || s.participants.some((p) => isSelf(p, me));
@@ -225,10 +361,11 @@
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
       const self = isSelf(p, me);
-      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), kmTag(p), handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
+      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), wide ? null : kmTag(p), handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport eller notat for seg selv.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
+        ...(wide ? wideCells(s, p, self) : []),
         canReport ? el('td', {}, self ? null : rstInput(p, 'sent')) : null,
         canReport ? el('td', {}, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd')) : null,
         el('td', {}, self ? null : noteInput(p)));
@@ -515,5 +652,6 @@
   window.addEventListener('pageshow', (e) => { if (e.persisted) { if (state && state.status === 'avsluttet') pingViewers(); else load(); } });
 
   document.body.dataset.status = R.status;
+  applyWide();
   load();
 })();

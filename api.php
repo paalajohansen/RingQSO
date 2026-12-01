@@ -80,6 +80,29 @@ if ($user && $rows) {
 }
 $withKm = fn(array $row, array $p) => isset($km[$p['callsign']]) ? $row + $km[$p['callsign']] : $row;
 
+// Egen posisjon til «Utvid» i deltakerlisten: nettleseren henter utstrålingsvinkelen til hver deltaker fra Radiovær
+// med denne posisjonen og avstand/azimut. Bare den innloggede får sin egen posisjon, og bare med to desimaler.
+$from = null;
+if ($user) {
+    require_once __DIR__ . '/inc/avstand.php';
+    try {
+        $pos = callsign_positions([$user['callsign']])[$user['callsign']] ?? null;
+        if ($pos) {
+            $from = ['lat' => round($pos[0], 2), 'lon' => round($pos[1], 2)];
+        }
+    } catch (Throwable $e) {
+        error_log('RingQSO: egen posisjon: ' . $e->getMessage());
+    }
+}
+// Tidspunktet utstrålingsvinkelen regnes for: starttiden for en planlagt ring innen tre døgn, ellers nå.
+$angleTime = null;
+if ($occ['status'] === 'planlagt') {
+    $start = new DateTimeImmutable($occ['date'] . ' ' . $occ['start_time'], local_tz());
+    if (abs($start->getTimestamp() - time()) < 70 * 3600) {
+        $angleTime = $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i\Z');
+    }
+}
+
 $state = [
     'status' => $occ['status'],
     'statusLabel' => STATUS_LABEL[$occ['status']],
@@ -92,6 +115,9 @@ $state = [
     'freq' => format_freq(occurrence_freq($ring, $occ)),
     'freqValue' => freq_input(occurrence_freq($ring, $occ)),
     'ringFreq' => freq_moved($ring, $occ) ? format_freq($ring['freq_mhz']) : '',
+    'mhz' => (float)occurrence_freq($ring, $occ),
+    'from' => $from,
+    'angleTime' => $angleTime,
 ];
 
 if ($ended) {
