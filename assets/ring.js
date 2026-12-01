@@ -31,13 +31,12 @@
 
   // «Utvid»: bredere tabell med avstand, azimut, utstrålingsvinkel for ett og to hopp og MUF til hver deltaker.
   // Vinklene hentes fra Radiovær sitt åpne API (angle.php) i nettleseren, med egen posisjon fra api.php og avstand/azimut.
-  // Valget huskes i nettleseren. På smale skjermer finnes ikke knappen, og tabellen er som vanlig.
+  // Valget huskes i nettleseren. På smale skjermer scroller man sidelengs i den brede tabellen.
   const ANGLE_API = 'https://johansenutvikling.no/radiovaer/api/v1/angle.php';
   const wideBtn = $('widen');
-  const wideMedia = window.matchMedia('(min-width: 900px)');
   let wideWanted = false;
   try { wideWanted = localStorage.getItem('ringqso.utvid') === '1'; } catch (e) { /* privat modus */ }
-  const isWide = () => Boolean(wideBtn) && wideWanted && wideMedia.matches;
+  const isWide = () => Boolean(wideBtn) && wideWanted;
   function applyWide() {
     const on = isWide();
     $('partPanel').classList.toggle('wide', on);
@@ -54,7 +53,6 @@
       try { localStorage.setItem('ringqso.utvid', wideWanted ? '1' : '0'); } catch (e) { /* privat modus */ }
       applyWide();
     });
-    wideMedia.addEventListener('change', applyWide);
   }
 
   // Svar fra Radiovær per avstand/azimut/frekvens/tid, så samme deltaker ikke spørres på nytt hvert 5. sekund.
