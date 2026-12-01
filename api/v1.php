@@ -15,6 +15,8 @@ require __DIR__ . '/../inc/bootstrap.php';
 require __DIR__ . '/../inc/ring_actions.php';
 require __DIR__ . '/../inc/api_keys.php';
 require __DIR__ . '/../inc/oppslag.php';
+require_once __DIR__ . '/../inc/avstand.php';
+require_once __DIR__ . '/../inc/adif.php';
 
 const API_VERSION = '1';
 const API_STATUS = ['planlagt' => 'planned', 'aktiv' => 'active', 'avsluttet' => 'ended'];
@@ -167,6 +169,64 @@ function occurrence_json(array $row, ?array $user): array
     return $out;
 }
 
+/**
+ * Hvor avstand og azimut regnes fra, etter ?from=: leader (standard, ringlederen), me (eieren av nøkkelen),
+ * kallesignalet til en av ringlederne eller en gridlokator. Gir ['basis', 'callsign', 'pos'] eller en
+ * forklaring i 'error'. Avstand krever API-nøkkel, som på ringsiden der gjester ikke ser avstand.
+ */
+function distance_origin(array $ring, ?array $user, array $leaders): array
+{
+    static $cache = [];
+    $want = trim((string)($_GET['from'] ?? 'leader'));
+    $key = $want . '|' . (int)$ring['id'];
+    if (isset($cache[$key])) {
+        return $cache[$key];
+    }
+    $out = ['basis' => null, 'callsign' => null, 'pos' => null, 'error' => null];
+    if (!$user) {
+        $out['error'] = 'Avstand og azimut krever en API-nøkkel.';
+    } elseif (strcasecmp($want, 'me') === 0) {
+        $out['basis'] = 'me';
+        $out['callsign'] = $user['callsign'];
+    } elseif (strcasecmp($want, 'leader') === 0 || $want === '') {
+        $out['basis'] = 'leader';
+        $out['callsign'] = $leaders[0] ?? null;
+        if ($out['callsign'] === null) {
+            $out['error'] = 'Ringen har ingen ringleder.';
+        }
+    } elseif ($match = array_values(array_filter($leaders, fn($l) => base_callsign($l) === base_callsign($want)))) {
+        $out['basis'] = 'leader';
+        $out['callsign'] = $match[0];
+    } elseif (($loc = normalize_locator($want)) !== '') {
+        $out['basis'] = 'locator';
+        $out['pos'] = locator_position($loc);
+    } else {
+        $out['error'] = 'from må være leader, me, en gridlokator eller kallesignalet til en av ringlederne i denne ringen.';
+    }
+    if ($out['callsign'] !== null && $out['error'] === null) {
+        try {
+            $out['pos'] = callsign_positions([$out['callsign']])[$out['callsign']] ?? null;
+        } catch (Throwable $e) {
+            error_log('RingQSO API: posisjon: ' . $e->getMessage());
+        }
+        if (!$out['pos']) {
+            $out['error'] = 'Posisjonen til ' . $out['callsign'] . ' er ukjent (ingen gridlokator på Min side og ikke funnet i Nkom-lista).';
+        }
+    }
+    return $cache[$key] = $out;
+}
+
+/** distance_from i svaret. Posisjonen gis bare som midten av 6-tegns-ruta (ca. 5 x 5 km), ikke mer nøyaktig. */
+function origin_json(array $o): array
+{
+    if (!$o['pos']) {
+        return ['basis' => $o['basis'], 'callsign' => $o['callsign'], 'error' => $o['error']];
+    }
+    $loc = position_locator($o['pos']);
+    $c = locator_position($loc);
+    return ['basis' => $o['basis'], 'callsign' => $o['callsign'], 'locator' => $loc, 'lat' => round($c[0], 3), 'lon' => round($c[1], 3)];
+}
+
 /** Hele gjennomføringen med deltakere, slik ringsiden viser den for $user. */
 function session_json(array $ring, array $occ, ?array $user): array
 {
@@ -176,6 +236,20 @@ function session_json(array $ring, array $occ, ?array $user): array
     $rows = $sid ? q('SELECT id, callsign, name, qth, position, added_at, spoke_at, qrt_at, hand_at FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
     $meBase = $user ? base_callsign($user['callsign']) : null;
     $current = $occ['current_participant_id'] !== null ? (int)$occ['current_participant_id'] : null;
+
+    // Avstand og azimut fra ringlederen (eller ?from=) til hver deltaker, regnet på serveren som på ringsiden.
+    $leaders = array_values(array_merge(array_filter([$ring['owner_callsign'] ?? null]), ring_leaders((int)$ring['id'])));
+    $origin = distance_origin($ring, $user, $leaders);
+    $dist = [];
+    if ($origin['pos'] && $rows) {
+        $originBase = $origin['callsign'] !== null ? base_callsign($origin['callsign']) : null;
+        $others = array_values(array_filter(array_column($rows, 'callsign'), fn($cs) => base_callsign($cs) !== $originBase));
+        try {
+            $dist = $others ? distances_from_position($origin['pos'], $others) : [];
+        } catch (Throwable $e) {
+            error_log('RingQSO API: avstand: ' . $e->getMessage());
+        }
+    }
 
     $participants = [];
     $currentJson = null;
@@ -188,6 +262,10 @@ function session_json(array $ring, array $occ, ?array $user): array
             'qth' => $p['qth'],
             'position' => (int)$p['position'],
             'qrt' => $p['qrt_at'] !== null,
+            'status' => $p['qrt_at'] !== null ? 'qrt' : 'qrv',
+            // null når posisjonen til deltakeren (eller den det regnes fra) er ukjent, og for den det regnes fra selv.
+            'distance_km' => $dist[$p['callsign']]['km'] ?? null,
+            'azimuth_deg' => $dist[$p['callsign']]['az'] ?? null,
             'added_at' => iso_utc($p['added_at']),
             'spoke_at' => iso_utc($p['spoke_at']),
             'qrt_at' => iso_utc($p['qrt_at']),
@@ -219,9 +297,12 @@ function session_json(array $ring, array $occ, ?array $user): array
         // Frekvensen denne dagen. ring.freq_mhz er den faste; freq_moved er true når ringlederen har flyttet ringen.
         'freq_mhz' => occurrence_freq($ring, $occ),
         'freq_moved' => freq_moved($ring, $occ),
+        'band' => adif_band(occurrence_freq($ring, $occ)) ?: null,
         'current' => $currentJson,
         'viewers' => $viewers,
         'participants' => $participants,
+        // Hvor distance_km og azimuth_deg er regnet fra. locator/lat/lon er midten av 6-tegns-ruta (ca. 5 x 5 km).
+        'distance_from' => origin_json($origin),
         'url' => site_link('ring.php?id=' . (int)$ring['id'] . '&dato=' . $occ['date']),
     ];
     if ($user) {

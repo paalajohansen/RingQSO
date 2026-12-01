@@ -263,14 +263,39 @@ function forget_positions(): void
 function distances_from(string $me, array $callsigns): array
 {
     $pos = callsign_positions(array_merge([$me], $callsigns));
-    if (empty($pos[$me])) {
-        return [];
-    }
+    return empty($pos[$me]) ? [] : distances_from_position($pos[$me], $callsigns, $pos);
+}
+
+/**
+ * Avstand i hele km og azimut i hele grader fra posisjonen $from [lat, lon] til hver deltaker, som distances_from().
+ * $pos kan ha posisjonene som allerede er slått opp.
+ */
+function distances_from_position(array $from, array $callsigns, ?array $pos = null): array
+{
+    $pos ??= callsign_positions($callsigns);
     $out = [];
     foreach ($callsigns as $cs) {
         if (!empty($pos[$cs])) {
-            $out[$cs] = ['km' => (int)round(distance_km($pos[$me], $pos[$cs])), 'az' => bearing_deg($pos[$me], $pos[$cs])];
+            $out[$cs] = ['km' => (int)round(distance_km($from, $pos[$cs])), 'az' => bearing_deg($from, $pos[$cs])];
         }
     }
     return $out;
+}
+
+/** Gridlokatoren med 6 tegn (JP99ab) for en posisjon [lat, lon]. */
+function position_locator(array $p): string
+{
+    $lon = max(0.0, min(359.9999, $p[1] + 180));
+    $lat = max(0.0, min(179.9999, $p[0] + 90));
+    $a = intdiv((int)floor($lon), 20);
+    $b = intdiv((int)floor($lat), 10);
+    $lon -= $a * 20;
+    $lat -= $b * 10;
+    $c = (int)floor($lon / 2);
+    $d = (int)floor($lat);
+    $lon -= $c * 2;
+    $lat -= $d;
+    $e = min(23, (int)floor($lon * 12));
+    $f = min(23, (int)floor($lat * 24));
+    return chr(65 + $a) . chr(65 + $b) . $c . $d . chr(97 + $e) . chr(97 + $f);
 }
