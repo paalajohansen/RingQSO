@@ -361,12 +361,12 @@
       const self = isSelf(p, me);
       const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), wide ? null : kmTag(p), handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
-      // Ingen rapport eller notat for seg selv.
+      // Ingen rapport for seg selv, men notatfeltet finnes på alle rader.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
         ...(wide ? wideCells(s, p, self) : []),
         canReport ? el('td', {}, self ? null : rstInput(p, 'sent')) : null,
         canReport ? el('td', {}, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd')) : null,
-        el('td', {}, self ? null : noteInput(p)));
+        el('td', {}, noteInput(p)));
       if (s.leader) {
         tr.append(el('td', { class: 'act' },
           p.qrt ? null : el('button', { type: 'button', class: 'mini', 'data-act': 'speak', 'data-pid': p.id, title: 'Sett som den som prater nå' }, 'Prater'),
