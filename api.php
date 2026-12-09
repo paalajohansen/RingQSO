@@ -31,6 +31,18 @@ $action = (string)($_GET['action'] ?? $_POST['action'] ?? 'state');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     // Effekt og antenne for båndet til ringen («Din stasjon»), lagres automatisk når brukeren endrer dem.
+    // Gridlokator fra «Din stasjon»: lagres på Min side, men bare når den er tom der. Ellers endres den på Min side.
+    if ($action === 'locator') {
+        if (!$user) fail('Logg inn for å lagre gridlokatoren.', 403);
+        require_once __DIR__ . '/inc/avstand.php';
+        if (!has_locator_field()) fail('Gridlokator kan ikke lagres ennå.');
+        $loc = normalize_locator((string)($_POST['locator'] ?? ''));
+        if ($loc === '') fail('Skriv gridlokatoren med 4, 6 eller 8 tegn, for eksempel JP99 eller JO59jw.');
+        $saved = q('UPDATE users SET locator = ? WHERE id = ? AND (locator IS NULL OR locator = \'\')', [$loc, $user['id']])->rowCount();
+        if (!$saved) fail('Du har allerede en gridlokator på Min side. Endre den der.');
+        forget_positions();
+        out(['locator' => $loc]);
+    }
     if ($action === 'station') {
         if (!$user) fail('Logg inn for å lagre stasjonen din.', 403);
         require_once __DIR__ . '/inc/stasjon.php';
