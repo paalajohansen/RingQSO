@@ -30,6 +30,16 @@ $action = (string)($_GET['action'] ?? $_POST['action'] ?? 'state');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
+    // Effekt og antenne for båndet til ringen («Din stasjon»), lagres automatisk når brukeren endrer dem.
+    if ($action === 'station') {
+        if (!$user) fail('Logg inn for å lagre stasjonen din.', 403);
+        require_once __DIR__ . '/inc/stasjon.php';
+        try {
+            out(['station' => station_save((int)$user['id'], adif_band((float)occurrence_freq($ring, $occ)), $_POST)]);
+        } catch (InvalidArgumentException $e) {
+            fail($e->getMessage());
+        }
+    }
     // Selve handlingene ligger i inc/ring_actions.php, felles med API-et for eksterne tjenester.
     try {
         $occ = ring_action($ring, $occ, $user, $action, $_POST);

@@ -128,10 +128,11 @@
     return [el('th', { class: 'x num' }, 'Avstand'), el('th', { class: 'x num' }, 'Azimut'),
       el('th', { class: 'x num', title: 'Utstrålingsvinkel med ett hopp' }, '1 hopp'),
       el('th', { class: 'x num', title: 'Utstrålingsvinkel med to hopp' }, '2 hopp'),
-      el('th', { class: 'x num', title: 'Høyeste brukbare frekvens (MHz)' }, 'MUF')];
+      el('th', { class: 'x num', title: 'Høyeste brukbare frekvens (MHz)' }, 'MUF'),
+      el('th', { class: 'x num', title: 'Sannsynligheten for vellykket QSO med effekten og antennen under «Din stasjon» og modusen til ringen' }, 'QSO-sjanse')];
   }
   function wideCells(s, p, self) {
-    if (self) return [0, 1, 2, 3, 4].map(() => el('td', { class: 'x num' }));
+    if (self) return [0, 1, 2, 3, 4, 5].map(() => el('td', { class: 'x num' }));
     const has = typeof p.km === 'number';
     return [
       el('td', { class: 'x num', title: has ? 'Avstand fra deg' : 'Mangler posisjon til deg eller deltakeren' }, has ? (p.km < 1 ? '< 1' : p.km) + ' km' : '–'),
@@ -139,6 +140,8 @@
       el('td', { class: 'x num', 'data-angle': '1', 'data-pid': p.id }),
       el('td', { class: 'x num', 'data-angle': '2', 'data-pid': p.id }),
       el('td', { class: 'x num', 'data-angle': 'muf', 'data-pid': p.id }),
+      // Fylles inn fra Radiovær når API-et for sannsynlighet (circuit reliability) er koblet på.
+      el('td', { class: 'x num', 'data-rel': '1', 'data-pid': p.id, title: 'Kommer snart: sannsynligheten for vellykket QSO' }, '–'),
     ];
   }
   function fillAngles() {
@@ -314,6 +317,46 @@
     freqForm.freq.addEventListener('input', () => { freqForm.freq.dataset.dirty = '1'; });
     freqForm.addEventListener('submit', (e) => { e.preventDefault(); sendFreq(freqForm.freq.value); });
     $('freqReset').addEventListener('click', () => sendFreq(''));
+  }
+
+  // «Din stasjon»: effekt og antenne for båndet til ringen. Lagres automatisk (litt forsinket mens man skriver),
+  // og R.station oppdateres så QSO-sjansen kan regnes med de nye valgene.
+  const stationForm = $('stationForm');
+  if (stationForm) {
+    const gainLabel = stationForm.querySelector('label.gain');
+    const status = $('stationStatus');
+    let stationTimer = null;
+    const saveStation = () => {
+      clearTimeout(stationTimer);
+      const custom = stationForm.antenna.value === 'tilpasset';
+      if (!stationForm.power_w.value || (custom && !stationForm.gain_dbi.value.trim())) return; // venter på et komplett valg
+      status.textContent = 'Lagrer …';
+      status.classList.remove('ok');
+      api('station', { power_w: stationForm.power_w.value, antenna: stationForm.antenna.value, gain_dbi: custom ? stationForm.gain_dbi.value : '' })
+        .then((j) => {
+          R.station = j.station;
+          status.textContent = 'Lagret for ' + j.station.band;
+          status.classList.add('ok');
+          $('stationErr').hidden = true;
+          signature = ''; // tegn tabellen på nytt med de nye valgene
+          if (state) render(state);
+        })
+        .catch((err) => { status.textContent = 'Ikke lagret'; $('stationErr').textContent = err.message; $('stationErr').hidden = false; });
+    };
+    const later = () => { clearTimeout(stationTimer); stationTimer = setTimeout(saveStation, 700); };
+    stationForm.antenna.addEventListener('change', () => {
+      const custom = stationForm.antenna.value === 'tilpasset';
+      gainLabel.hidden = !custom;
+      if (custom && !stationForm.gain_dbi.value) {
+        stationForm.gain_dbi.focus();
+        return;
+      }
+      saveStation();
+    });
+    stationForm.power_w.addEventListener('input', later);
+    stationForm.gain_dbi.addEventListener('input', later);
+    stationForm.addEventListener('change', (e) => { if (e.target !== stationForm.antenna) saveStation(); });
+    stationForm.addEventListener('submit', (e) => { e.preventDefault(); saveStation(); });
   }
 
   function buildTable(s, open) {
