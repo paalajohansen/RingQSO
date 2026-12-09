@@ -170,6 +170,8 @@ form.station-form select, form.station-form input { text-transform: none; letter
 form.station-form .unit-wrap { display: flex; align-items: center; gap: 6px; }
 form.station-form input[name="power_w"] { width: 6em; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--f-mono); }
 form.add.station-form input[name="gain_dbi"] { flex: 0 0 auto; width: 5em; font-family: var(--f-mono); }
+form.add.station-form input[name="locator"] { flex: 0 0 auto; width: 8em; font-family: var(--f-mono); }
+form.add.station-form input[name="locator"][readonly] { background: transparent; border-style: dashed; cursor: default; }
 form.station-form .unit { font-family: var(--f-mono); text-transform: none; letter-spacing: normal; }
 #stationStatus.ok { color: var(--teal-deep); }
 form.add.checkin .checkin-row:first-child { flex-wrap: nowrap; }

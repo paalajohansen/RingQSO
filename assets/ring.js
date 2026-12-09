@@ -399,8 +399,31 @@
     });
     stationForm.power_w.addEventListener('input', later);
     stationForm.gain_dbi.addEventListener('input', later);
-    stationForm.addEventListener('change', (e) => { if (e.target !== stationForm.antenna) saveStation(); });
-    stationForm.addEventListener('submit', (e) => { e.preventDefault(); saveStation(); });
+    stationForm.addEventListener('change', (e) => { if (e.target !== stationForm.antenna && e.target.name !== 'locator') saveStation(); });
+    // Gridlokator: bare når Min side ikke har noen. Lagres der første gang, og er deretter låst her (endres på Min side).
+    const loc = stationForm.locator;
+    if (loc && !loc.readOnly) {
+      const saveLocator = () => {
+        const v = loc.value.trim();
+        if (!v || loc.readOnly) return;
+        api('locator', { locator: v })
+          .then((j) => {
+            loc.value = j.locator;
+            loc.readOnly = true;
+            loc.title = 'Hentet fra Min side. Endres der.';
+            const hint = $('locatorHint');
+            if (hint) hint.innerHTML = 'Gridlokatoren er lagret på <a href="min_side.php">Min side</a> og endres der.';
+            status.textContent = 'Gridlokator lagret';
+            status.classList.add('ok');
+            $('stationErr').hidden = true;
+            load(); // avstand, azimut og QSO regnes nå fra den nye posisjonen
+          })
+          .catch((err) => { $('stationErr').textContent = err.message; $('stationErr').hidden = false; });
+      };
+      loc.addEventListener('change', saveLocator);
+      loc.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveLocator(); } });
+    }
+    stationForm.addEventListener('submit', (e) => { e.preventDefault(); if (document.activeElement !== stationForm.locator) saveStation(); });
   }
 
   function buildTable(s, open) {
