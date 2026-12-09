@@ -28,7 +28,8 @@ $station = null;
 if ($user) {
     require_once __DIR__ . '/inc/stasjon.php';
     $band = adif_band((float)$freq);
-    $station = $band !== '' ? station_for((int)$user['id'], $band) : null;
+    // Ikke over 75 MHz: QSO-sjansen fra Radiovær gjelder HF og 6 m/4 m, ikke VHF/UHF.
+    $station = ($band !== '' && (float)$freq <= 75) ? station_for((int)$user['id'], $band) : null;
     // Gridlokatoren hentes fra Min side. Er den tom der, kan den skrives inn her og lagres på Min side.
     require_once __DIR__ . '/inc/avstand.php';
     $myLocator = ($station && has_locator_field()) ? (string)q('SELECT locator FROM users WHERE id = ?', [$user['id']])->fetchColumn() : null;

@@ -47,7 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$user) fail('Logg inn for å lagre stasjonen din.', 403);
         require_once __DIR__ . '/inc/stasjon.php';
         try {
-            out(['station' => station_save((int)$user['id'], adif_band((float)occurrence_freq($ring, $occ)), $_POST)]);
+            $mhz = (float)occurrence_freq($ring, $occ);
+            if ($mhz > 75) fail('Din stasjon brukes ikke på ringer over 75 MHz.');
+            out(['station' => station_save((int)$user['id'], adif_band($mhz), $_POST)]);
         } catch (InvalidArgumentException $e) {
             fail($e->getMessage());
         }
