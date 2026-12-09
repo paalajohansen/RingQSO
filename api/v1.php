@@ -245,7 +245,21 @@ function session_json(array $ring, array $occ, ?array $user): array
         $originBase = $origin['callsign'] !== null ? base_callsign($origin['callsign']) : null;
         $others = array_values(array_filter(array_column($rows, 'callsign'), fn($cs) => base_callsign($cs) !== $originBase));
         try {
-            $dist = $others ? distances_from_position($origin['pos'], $others) : [];
+            // En avsluttet ring regnes fra posisjonene deltakerne hadde da den ble avsluttet (se inc/propagasjon.php).
+            $frozen = null;
+            $originPos = $origin['pos'];
+            if ($ended) {
+                require_once __DIR__ . '/../inc/propagasjon.php';
+                snapshot_freeze($ring, $occ);
+                $frozen = [];
+                foreach (snapshot_participants($sid) as $sp) {
+                    $frozen[$sp['callsign']] = $sp['pos'];
+                    if ($originBase !== null && base_callsign($sp['callsign']) === $originBase && $sp['pos']) {
+                        $originPos = $sp['pos'];
+                    }
+                }
+            }
+            $dist = $others ? distances_from_position($originPos, $others, $frozen) : [];
         } catch (Throwable $e) {
             error_log('RingQSO API: avstand: ' . $e->getMessage());
         }

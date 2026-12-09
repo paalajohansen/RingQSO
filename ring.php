@@ -167,7 +167,7 @@ page_head($ring['name']);
     <div class="scroll"><table class="plist" id="plist"></table></div>
     <p class="empty pad" id="noParticipants" hidden>Ingen deltakere ennå.</p>
     <?php if ($user): ?>
-    <p class="hint pad wide-only" id="wideInfo">Utstrålingsvinkelen er den beste vinkelen over horisonten for å nå stasjonen med ett eller to hopp på frekvensen til ringen, regnet ut av <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> med lagene i ionosfæren nå. MUF er den høyeste frekvensen som når fram. QSO er sjansen i prosent for å få gjennomført en QSO, med stasjonen din over, modusen til ringen og motstasjonens lagrede stasjon (ellers 100 W og dipol). Hold musen over en verdi for mer.</p>
+    <p class="hint pad wide-only" id="wideInfo">Utstrålingsvinkelen er den beste vinkelen over horisonten for å nå stasjonen med ett eller to hopp på frekvensen til ringen, regnet ut av <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> <span id="wideWhen">med lagene i ionosfæren nå</span>. MUF er den høyeste frekvensen som når fram. QSO er sjansen i prosent for å få gjennomført en QSO, med stasjonen din over, modusen til ringen og motstasjonens lagrede stasjon (ellers 100 W og dipol). Hold musen over en verdi for mer.</p>
     <?php endif; ?>
   </section>
 

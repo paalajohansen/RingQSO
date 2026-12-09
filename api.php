@@ -54,8 +54,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             fail($e->getMessage());
         }
     }
+    // Øyeblikksbildet til en avsluttet ring: hent det som mangler fra Radiovær for tidspunktet ringen ble avsluttet,
+    // og svar med status som vanlig. Bare for den innloggede selv.
+    if ($action === 'propagation') {
+        if (!$user) fail('Logg inn for å se avstand og vinkler.', 403);
+        if ($occ['status'] === 'avsluttet' && $occ['id']) {
+            require_once __DIR__ . '/inc/propagasjon.php';
+            snapshot_freeze($ring, $occ);
+            snapshot_fill($ring, $occ, [(int)$user['id']]);
+        }
+    }
     // Selve handlingene ligger i inc/ring_actions.php, felles med API-et for eksterne tjenester.
-    try {
+    if ($action !== 'propagation') try {
         $occ = ring_action($ring, $occ, $user, $action, $_POST);
     } catch (RingActionError $e) {
         fail($e->getMessage(), $e->getCode() === 409 ? 400 : $e->getCode());
@@ -90,9 +100,22 @@ $ended = $occ['status'] === 'avsluttet';
 $sid = (int)($occ['id'] ?? 0);
 $rows = $sid ? q('SELECT id, callsign, name, qth, qrt_at IS NOT NULL AS qrt, hand_at IS NOT NULL AS hand FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
 
+// En avsluttet ring viser øyeblikksbildet fra da den ble avsluttet: avstand og azimut fra posisjonene da, og svaret
+// fra Radiovær for det tidspunktet (lagret i databasen), ikke live. Se inc/propagasjon.php.
+$snap = null;
+if ($ended && $user && $rows) {
+    require_once __DIR__ . '/inc/propagasjon.php';
+    try {
+        snapshot_freeze($ring, $occ);
+        $snap = snapshot_for_user($ring, $occ, $user);
+    } catch (Throwable $e) {
+        error_log('RingQSO: øyeblikksbilde: ' . $e->getMessage());
+    }
+}
+
 // Avstand i km og azimut fra den innloggede brukeren til hver deltaker (ikke til en selv). Gjester får ingen avstand.
 $km = [];
-if ($user && $rows) {
+if ($user && $rows && $snap === null) {
     require_once __DIR__ . '/inc/avstand.php';
     $meBase = base_callsign($user['callsign']);
     $others = array_values(array_filter(array_column($rows, 'callsign'), fn($cs) => base_callsign($cs) !== $meBase));
@@ -104,7 +127,7 @@ if ($user && $rows) {
 }
 // Deltakernes egne lagrede stasjoner på båndet (effekt/antenne), som motstasjon i QSO-sjansen. Bare for innloggede.
 $stations = [];
-if ($user && $rows) {
+if ($user && $rows && $snap === null) {
     require_once __DIR__ . '/inc/stasjon.php';
     try {
         $stations = stations_for_callsigns(array_column($rows, 'callsign'), adif_band((float)occurrence_freq($ring, $occ)));
@@ -112,7 +135,20 @@ if ($user && $rows) {
         error_log('RingQSO: stasjoner: ' . $e->getMessage());
     }
 }
-$withKm = function (array $row, array $p) use ($km, $stations) {
+$snapParts = $snap !== null ? snapshot_participants((int)$occ['id']) : [];
+$withKm = function (array $row, array $p) use ($km, $stations, $snap, $snapParts) {
+    if ($snap !== null) {
+        // Øyeblikksbildet: avstand/azimut og svaret fra Radiovær lagret for denne brukeren, og motstasjonen slik den var.
+        $s = $snap[(int)$p['id']] ?? null;
+        if ($s && $s['km'] !== null) {
+            $row += ['km' => $s['km'], 'az' => $s['az']];
+        }
+        if ($s && $s['data'] !== null) {
+            $row['ang'] = $s['data'];
+        }
+        $st = $snapParts[(int)$p['id']]['station'] ?? null;
+        return ($st && !empty($st['saved'])) ? $row + ['st' => ['power' => $st['power'], 'antenna' => $st['antenna'], 'gain' => $st['gain']]] : $row;
+    }
     $row = isset($km[$p['callsign']]) ? $row + $km[$p['callsign']] : $row;
     $st = $stations[base_callsign($p['callsign'])] ?? null;
     return $st ? $row + ['st' => $st] : $row;
@@ -121,7 +157,7 @@ $withKm = function (array $row, array $p) use ($km, $stations) {
 // Egen posisjon til «Utvid» i deltakerlisten: nettleseren henter utstrålingsvinkelen til hver deltaker fra Radiovær
 // med denne posisjonen og avstand/azimut. Bare den innloggede får sin egen posisjon, og bare med to desimaler.
 $from = null;
-if ($user) {
+if ($user && $snap === null) {
     require_once __DIR__ . '/inc/avstand.php';
     try {
         $pos = callsign_positions([$user['callsign']])[$user['callsign']] ?? null;
@@ -157,6 +193,16 @@ $state = [
     'from' => $from,
     'angleTime' => $angleTime,
 ];
+if ($snap !== null) {
+    // time: tidspunktet øyeblikksbildet gjelder for. fill: noe mangler og kan fortsatt hentes fra Radiovær (innen 72 timer).
+    // station: egen stasjon slik den ble brukt (den du hadde da, hvis du var med i ringen).
+    $origin = snapshot_viewer_origin($ring, $occ, $user, $snapParts);
+    $state['snap'] = [
+        'time' => snapshot_time($occ),
+        'fill' => snapshot_missing($occ, $snap),
+        'station' => $origin['station'] ? ['power_w' => $origin['station']['power'], 'dbi' => $origin['station']['gain']] : null,
+    ];
+}
 
 if ($ended) {
     // Etter at ringen er ferdig vises kallesignal, navn og QTH.

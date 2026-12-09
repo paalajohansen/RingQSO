@@ -202,6 +202,7 @@ table.plist .num { text-align: right; }
 table.plist td.x[title] { cursor: help; }
 table.plist td.low { color: var(--danger); }
 table.plist td.rel-hi { color: var(--teal-deep); font-weight: 600; }
+table.plist caption.snap-note { caption-side: top; text-align: left; padding: 0 14px 8px; font-size: 0.85rem; color: var(--muted); }
 table.plist td.rel-lo { color: var(--danger); }
 table.plist .act button + button { margin-left: 4px; }
 table.plist tr.speaking { background: color-mix(in srgb, var(--accent) 12%, transparent); }
