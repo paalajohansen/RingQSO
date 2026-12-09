@@ -147,7 +147,7 @@ $withKm = function (array $row, array $p) use ($km, $stations, $snap, $snapParts
             $row['ang'] = $s['data'];
         }
         $st = $snapParts[(int)$p['id']]['station'] ?? null;
-        return ($st && !empty($st['saved'])) ? $row + ['st' => ['power' => $st['power'], 'antenna' => $st['antenna'], 'gain' => $st['gain']]] : $row;
+        return ($st && !empty($st['saved'])) ? $row + ['st' => ['power' => $st['power'], 'antenna' => $st['antenna'], 'gain' => $st['gain'], 'smeter' => $st['smeter'] ?? null]] : $row;
     }
     $row = isset($km[$p['callsign']]) ? $row + $km[$p['callsign']] : $row;
     $st = $stations[base_callsign($p['callsign'])] ?? null;
@@ -168,11 +168,12 @@ if ($user && $snap === null) {
         error_log('RingQSO: egen posisjon: ' . $e->getMessage());
     }
 }
-// Tidspunktet utstrålingsvinkelen regnes for: starttiden for en planlagt ring innen tre døgn, ellers nå.
+// Tidspunktet utstrålingsvinkelen regnes for: starttiden for en planlagt ring innen tre døgn fram, ellers nå
+// (Radiovær regner ikke QSO-sjanse bakover i tid, så en starttid som har passert gir nå).
 $angleTime = null;
 if ($occ['status'] === 'planlagt') {
     $start = new DateTimeImmutable($occ['date'] . ' ' . $occ['start_time'], local_tz());
-    if (abs($start->getTimestamp() - time()) < 70 * 3600) {
+    if ($start->getTimestamp() > time() && $start->getTimestamp() - time() < 70 * 3600) {
         $angleTime = $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i\Z');
     }
 }
@@ -200,7 +201,7 @@ if ($snap !== null) {
     $state['snap'] = [
         'time' => snapshot_time($occ),
         'fill' => snapshot_missing($occ, $snap),
-        'station' => $origin['station'] ? ['power_w' => $origin['station']['power'], 'dbi' => $origin['station']['gain']] : null,
+        'station' => $origin['station'] ? ['power_w' => $origin['station']['power'], 'dbi' => $origin['station']['gain'], 'smeter' => $origin['station']['smeter'] ?? null] : null,
     ];
 }
 

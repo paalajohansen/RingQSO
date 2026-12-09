@@ -71,9 +71,12 @@
     if (R.apiMode) q.mode = R.apiMode;
     q.power = st.power_w;
     if (st.antenna === 'tilpasset') { if (st.gain_dbi !== null) q.gain = st.gain_dbi; } else q.antenna = st.antenna;
+    // Støygulvet på S-meteret (S1–S9), hvis det er oppgitt i «Din stasjon». CW-ringer leses av i CW-filter.
+    if (st.smeter) { q.smeter = 'S' + st.smeter; if (R.smeterBw) q.smeter_bw = R.smeterBw; }
     if (p.st) {
       q.to_power = p.st.power;
       if (p.st.antenna) q.to_antenna = p.st.antenna; else q.to_gain = p.st.gain;
+      if (p.st.smeter) { q.to_smeter = 'S' + p.st.smeter; if (R.smeterBw) q.to_smeter_bw = R.smeterBw; }
     }
     return q;
   }
@@ -184,8 +187,8 @@
     if (typeof l.snr === 'number') lines.push('Signal/støy ' + num(l.snr, 1) + ' dB-Hz, krav ' + num(l.snr_required, 0) + ' dB-Hz' + (R.apiMode ? ' for ' + R.mode : ''));
     if (typeof l.rating === 'number') lines.push('Prognose: ' + (ratings[l.rating] || l.rating) + (typeof l.p_open === 'number' ? ', båndet går ' + l.p_open + ' % av gangene' : ''));
     const st = state && state.snap ? state.snap.station : R.station;
-    if (st) lines.push('Du: ' + st.power_w + ' W, ' + num(st.dbi ?? 2, 1) + ' dBi');
-    lines.push(p.st ? p.callsign + ': ' + p.st.power + ' W, ' + num(p.st.gain, 1) + ' dBi (lagret)' : p.callsign + ': antatt 100 W og dipol');
+    if (st) lines.push('Du: ' + st.power_w + ' W, ' + num(st.dbi ?? 2, 1) + ' dBi' + (st.smeter ? ', støygulv S' + st.smeter : ''));
+    lines.push(p.st ? p.callsign + ': ' + p.st.power + ' W, ' + num(p.st.gain, 1) + ' dBi' + (p.st.smeter ? ', støygulv S' + p.st.smeter : '') + ' (lagret)' : p.callsign + ': antatt 100 W og dipol');
     if (l.es) lines.push('Sporadisk E bidrar');
     if (state && state.snap) lines.push(snapNote());
     return [l.reliability + ' %', lines.join('\n'), l.reliability >= 70 ? 'rel-hi' : l.reliability < 30 ? 'rel-lo' : ''];
@@ -305,7 +308,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '') + ':' + (p.st ? p.st.power + '/' + (p.st.antenna || p.st.gain) : '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '') + '|' + (s.snap ? 's' + (s.snap.fill ? 'f' : '') + s.participants.map((p) => (p.ang ? 1 : 0)).join('') : '');
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '') + ':' + (p.st ? p.st.power + '/' + (p.st.antenna || p.st.gain) + '/' + (p.st.smeter || '') : '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '') + '|' + (s.snap ? 's' + (s.snap.fill ? 'f' : '') + s.participants.map((p) => (p.ang ? 1 : 0)).join('') : '');
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
@@ -412,7 +415,7 @@
       if (!stationForm.power_w.value || (custom && !stationForm.gain_dbi.value.trim())) return; // venter på et komplett valg
       status.textContent = 'Lagrer …';
       status.classList.remove('ok');
-      api('station', { power_w: stationForm.power_w.value, antenna: stationForm.antenna.value, gain_dbi: custom ? stationForm.gain_dbi.value : '' })
+      api('station', { power_w: stationForm.power_w.value, antenna: stationForm.antenna.value, gain_dbi: custom ? stationForm.gain_dbi.value : '', smeter: stationForm.smeter.value })
         .then((j) => {
           R.station = j.station;
           status.textContent = 'Lagret for ' + j.station.band;
