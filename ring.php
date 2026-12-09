@@ -28,7 +28,8 @@ $station = null;
 if ($user) {
     require_once __DIR__ . '/inc/stasjon.php';
     $band = adif_band((float)$freq);
-    $station = $band !== '' ? station_for((int)$user['id'], $band) : null;
+    // Ikke over 75 MHz: QSO-sjansen fra Radiovær gjelder HF og 6 m/4 m, ikke VHF/UHF.
+    $station = ($band !== '' && (float)$freq <= 75) ? station_for((int)$user['id'], $band) : null;
     // Gridlokatoren hentes fra Min side. Er den tom der, kan den skrives inn her og lagres på Min side.
     require_once __DIR__ . '/inc/avstand.php';
     $myLocator = ($station && has_locator_field()) ? (string)q('SELECT locator FROM users WHERE id = ?', [$user['id']])->fetchColumn() : null;
@@ -100,11 +101,10 @@ page_head($ring['name']);
         <option value="tilpasset"<?= $station['antenna'] === 'tilpasset' ? ' selected' : '' ?>>Tilpasset …</option>
       </select></label>
       <?php if ($myLocator !== null): ?>
-      <label class="locator">Gridlokator<input type="text" name="locator" maxlength="10" value="<?= h($myLocator) ?>" placeholder="f.eks. JO59jw" autocapitalize="characters" spellcheck="false"<?= $myLocator !== '' ? ' readonly title="Hentet fra Min side. Endres der."' : '' ?>></label>
+      <label class="locator">Gridlokator<input type="text" name="locator" maxlength="10" value="<?= h($myLocator) ?>" placeholder="f.eks. JO59jw" autocapitalize="characters" spellcheck="false"<?= $myLocator !== '' ? ' readonly title="Hentet fra Min side. Endres der."' : ' title="Lagres på Min side første gang"' ?>></label>
       <?php endif; ?>
       <label class="gain"<?= $station['antenna'] === 'tilpasset' ? '' : ' hidden' ?>>Forsterkning<span class="unit-wrap"><input type="text" name="gain_dbi" inputmode="decimal" maxlength="5" value="<?= $station['gain_dbi'] === null ? '' : h(number_format($station['gain_dbi'], 1, ',', '')) ?>" placeholder="2,1"> <span class="unit">dBi</span></span></label>
     </form>
-    <p class="hint pad">Modus hentes fra ringen. Valgene lagres automatisk for <?= h($station['band']) ?> og fylles ut på alle ringer på <?= h($station['band']) ?>. Brukes i kolonnen QSO, sjansen for vellykket QSO fra Radiovær, når du trykker Utvid.<?php if ($myLocator !== null): ?> <span id="locatorHint"><?= $myLocator !== '' ? 'Gridlokatoren hentes fra <a href="min_side.php">Min side</a> og endres der.' : 'Gridlokatoren lagres på <a href="min_side.php">Min side</a> når du skriver den inn her.' ?></span><?php endif; ?></p>
     <p class="err pad" id="stationErr" hidden></p>
   </section>
   <?php endif; ?>

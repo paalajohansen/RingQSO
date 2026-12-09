@@ -411,8 +411,6 @@
             loc.value = j.locator;
             loc.readOnly = true;
             loc.title = 'Hentet fra Min side. Endres der.';
-            const hint = $('locatorHint');
-            if (hint) hint.innerHTML = 'Gridlokatoren er lagret på <a href="min_side.php">Min side</a> og endres der.';
             status.textContent = 'Gridlokator lagret';
             status.classList.add('ok');
             $('stationErr').hidden = true;
