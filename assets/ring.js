@@ -80,7 +80,17 @@
   function angleKey(s, p) {
     return [s.from.lat, s.from.lon, p.km, p.az, s.mhz, s.angleTime || hourStamp(), new URLSearchParams(stationParams(p))].join('|');
   }
+  // Avsluttet ring (s.snap): svaret fra Radiovær for tidspunktet ringen ble avsluttet, lagret i databasen (p.ang).
+  // Det som mangler, hentes av serveren (fillSnapshot) så lenge Radiovær kan regne for det tidspunktet (72 timer).
+  function snapAngle(s, p) {
+    if (typeof p.km !== 'number' || !(s.mhz > 0)) return null;
+    if (p.km < 10) return { short: true };
+    if (p.ang) return p.ang.modes ? p.ang : { error: p.ang.error || 'Fikk ikke svar fra Radiovær' };
+    if (s.snap.fill) return { loading: true };
+    return { error: 'Ble ikke lagret da ringen ble avsluttet' };
+  }
   function angleFor(s, p) {
+    if (s.snap) return snapAngle(s, p);
     if (!s.from || typeof p.km !== 'number' || typeof p.az !== 'number' || !(s.mhz > 0)) return null;
     if (p.km < 10) return { short: true };
     const key = angleKey(s, p);
@@ -173,10 +183,11 @@
     const lines = ['Sjanse for vellykket QSO på ' + l.band + ': ' + l.reliability + ' %'];
     if (typeof l.snr === 'number') lines.push('Signal/støy ' + num(l.snr, 1) + ' dB-Hz, krav ' + num(l.snr_required, 0) + ' dB-Hz' + (R.apiMode ? ' for ' + R.mode : ''));
     if (typeof l.rating === 'number') lines.push('Prognose: ' + (ratings[l.rating] || l.rating) + (typeof l.p_open === 'number' ? ', båndet går ' + l.p_open + ' % av gangene' : ''));
-    const st = R.station;
+    const st = state && state.snap ? state.snap.station : R.station;
     if (st) lines.push('Du: ' + st.power_w + ' W, ' + num(st.dbi ?? 2, 1) + ' dBi');
     lines.push(p.st ? p.callsign + ': ' + p.st.power + ' W, ' + num(p.st.gain, 1) + ' dBi (lagret)' : p.callsign + ': antatt 100 W og dipol');
     if (l.es) lines.push('Sporadisk E bidrar');
+    if (state && state.snap) lines.push(snapNote());
     return [l.reliability + ' %', lines.join('\n'), l.reliability >= 70 ? 'rel-hi' : l.reliability < 30 ? 'rel-lo' : ''];
   }
   function fillAngles() {
@@ -259,6 +270,28 @@
     return e;
   }
 
+  // Når ringen ble avsluttet, i norsk tid, til forklaringen på øyeblikksbildet.
+  function snapNote() {
+    const t = state && state.snap && state.snap.time;
+    if (!t) return 'Fra da ringen ble avsluttet';
+    let when = t;
+    try {
+      when = new Intl.DateTimeFormat('nb-NO', { timeZone: R.tz, day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+    } catch (e) { /* gammel nettleser */ }
+    return 'Fra da ringen ble avsluttet (' + when + ')';
+  }
+  // Ber serveren hente det som mangler i øyeblikksbildet fra Radiovær og lagre det. Høyst noen runder per sidevisning.
+  let snapRounds = 0;
+  let snapBusy = false;
+  function fillSnapshot(s) {
+    if (!s.snap || !s.snap.fill || snapBusy || snapRounds >= 5) return;
+    snapBusy = true;
+    snapRounds++;
+    api('propagation')
+      .then((j) => { snapBusy = false; render(j); })
+      .catch(() => { snapBusy = false; });
+  }
+
   function render(s) {
     if (!s || s.error) return;
     const prevStatus = state && state.status;
@@ -272,7 +305,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '') + ':' + (p.st ? p.st.power + '/' + (p.st.antenna || p.st.gain) : '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '');
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '') + ':' + (p.st ? p.st.power + '/' + (p.st.antenna || p.st.gain) : '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '') + '|' + (s.snap ? 's' + (s.snap.fill ? 'f' : '') + s.participants.map((p) => (p.ang ? 1 : 0)).join('') : '');
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
@@ -309,6 +342,9 @@
         ? 'Loggen inneholder alle deltakerne, med rapportene du skrev. Uten rapport blir feltene blanke.'
         : 'Det var ingen andre deltakere i denne ringen, så loggen blir tom.';
     }
+
+    fillSnapshot(s);
+    if ($('wideWhen')) $('wideWhen').textContent = s.snap ? 'med lagene i ionosfæren da ringen ble avsluttet, og lagret' : 'med lagene i ionosfæren nå';
 
     // Avsluttet ring endrer seg ikke, så vi slutter å spørre.
     if (!open) stop(); else if (!timer) startPolling();
@@ -435,6 +471,7 @@
       // Ringlederen kan rette navn og QTH på alle, en innlogget deltaker på seg selv.
       const actCol = s.leader || s.participants.some((p) => isSelf(p, me));
       const wide = isWide();
+      if (wide && s.snap) table.append(el('caption', { class: 'snap-note' }, snapNote() + '. Avstand, azimut, vinkler, MUF og QSO-sjanse er lagret og endres ikke.'));
       if (showReports || actCol || wide) {
         table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), ...(wide ? wideHead() : []),
           showReports ? el('th', {}, 'Sendt') : null, showReports ? el('th', {}, 'Mottatt') : null,

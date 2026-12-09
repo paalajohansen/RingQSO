@@ -204,6 +204,13 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
     }
     $added = $occ['added_participant_id'] ?? null;
     $occ = find_session((int)$ring['id'], $occ['date']);
+    // Øyeblikksbildet av avstand, vinkler, MUF og QSO-sjanse tas når ringen avsluttes, og forkastes hvis den åpnes igjen.
+    require_once __DIR__ . '/propagasjon.php';
+    if ($action === 'end') {
+        snapshot_on_end($ring, $occ);
+    } elseif ($occ['status'] !== 'avsluttet' && !empty($occ['frozen_at'])) {
+        snapshot_unfreeze((int)$occ['id']);
+    }
     if ($added !== null) {
         $occ['added_participant_id'] = $added;
     }
