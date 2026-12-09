@@ -199,6 +199,8 @@ table.plist td.x { font-family: var(--f-mono); font-size: 0.85rem; }
 table.plist .num { text-align: right; }
 table.plist td.x[title] { cursor: help; }
 table.plist td.low { color: var(--danger); }
+table.plist td.rel-hi { color: var(--teal-deep); font-weight: 600; }
+table.plist td.rel-lo { color: var(--danger); }
 table.plist .act button + button { margin-left: 4px; }
 table.plist tr.speaking { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 table.plist tr.speaking .n { color: var(--accent); font-weight: 600; }

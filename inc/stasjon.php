@@ -2,21 +2,23 @@
 // Egen stasjon per bånd (effekt og antenne), til QSO-sjansen fra Radiovær. Se migrations/022_stasjon.sql.
 require_once __DIR__ . '/adif.php';
 
-/** Standardantenner med omtrentlig forsterkning i dBi. 'tilpasset' betyr at brukeren skriver dBi selv. */
+/**
+ * Standardantenner. Nøklene er antennetypene Radiovær-API-et kjenner (antenna=…), med forsterkningen Radiovær regner med.
+ * 'tilpasset' betyr at brukeren skriver dBi selv (gain=…, −20 til 20 i API-et).
+ */
 const STATION_ANTENNAS = [
-    'dipol' => ['Dipol', 2.1],
-    'invv' => ['Inverted V', 1.5],
-    'efhw' => ['EFHW (endematet halvbølge)', 2.0],
-    'ocf' => ['OCF / Windom', 2.0],
-    'langtrad' => ['Langtråd', 0.0],
-    'vertikal' => ['Vertikal (kvartbølge)', 0.0],
-    'loop' => ['Helbølge-loop', 3.0],
-    'magloop' => ['Magnetisk loop', -3.0],
-    'mobil' => ['Mobilantenne', -6.0],
+    'dipole' => ['Dipol / inverted V', 2.0],
+    'endfed' => ['Endematet (EFHW)', 2.0],
+    'vertical' => ['Vertikal med radialer', 0.0],
+    'short_vertical' => ['Kort vertikal', -4.0],
+    'mobile' => ['Mobilantenne', -10.0],
+    'indoor' => ['Innendørsantenne', -10.0],
     'hexbeam' => ['Hexbeam', 5.0],
-    'yagi3' => ['Yagi, 3 element', 7.5],
+    'yagi2' => ['Yagi, 2 element', 5.0],
+    'yagi3' => ['Yagi, 3 element', 7.0],
+    'yagi5' => ['Yagi, 5 element eller mer', 10.0],
 ];
-const STATION_DEFAULT = ['power_w' => 100, 'antenna' => 'dipol', 'gain_dbi' => null];
+const STATION_DEFAULT = ['power_w' => 100, 'antenna' => 'dipole', 'gain_dbi' => null];
 const STATION_MAX_W = 1500;
 
 /** Stasjonen brukeren har lagret for båndet, ellers standardvalget. 'saved' sier om det er lagret. */
@@ -53,8 +55,8 @@ function station_save(int $userId, string $band, array $in): array
     $gain = null;
     if ($ant === 'tilpasset') {
         $g = trim(str_replace(',', '.', (string)($in['gain_dbi'] ?? '')));
-        if (!is_numeric($g) || (float)$g < -30 || (float)$g > 30) {
-            throw new InvalidArgumentException('Skriv forsterkningen i dBi, mellom -30 og 30.');
+        if (!is_numeric($g) || (float)$g < -20 || (float)$g > 20) {
+            throw new InvalidArgumentException('Skriv forsterkningen i dBi, mellom −20 og 20.');
         }
         $gain = round((float)$g, 1);
     } elseif (!isset(STATION_ANTENNAS[$ant])) {
@@ -64,4 +66,39 @@ function station_save(int $userId, string $band, array $in): array
        ON DUPLICATE KEY UPDATE power_w = VALUES(power_w), antenna = VALUES(antenna), gain_dbi = VALUES(gain_dbi), updated_at = VALUES(updated_at)',
         [$userId, $band, $w, $ant, $gain, now_utc()]);
     return station_for($userId, $band);
+}
+
+/** Ringens modus slik Radiovær regner på den: ft8, cw eller ssb (tale). Andre moduser gir null (standardgrensene). */
+function station_api_mode(string $mode): ?string
+{
+    return match ($mode) {
+        'FT8' => 'ft8',
+        'CW' => 'cw',
+        'SSB', 'AM', 'FM' => 'ssb',
+        default => null,
+    };
+}
+
+/**
+ * Lagrede stasjoner på båndet for deltakerne som er brukere her, etter kallesignal uten prefiks/suffiks.
+ * Brukes som motstasjon (to_power/to_antenna) i QSO-sjansen. Gir [base-kallesignal => ['power' =>, 'antenna' =>, 'gain' =>]].
+ */
+function stations_for_callsigns(array $callsigns, string $band): array
+{
+    $bases = array_values(array_unique(array_map('base_callsign', $callsigns)));
+    if (!$bases || $band === '') {
+        return [];
+    }
+    $in = implode(',', array_fill(0, count($bases), '?'));
+    $out = [];
+    foreach (q("SELECT u.callsign, s.power_w, s.antenna, s.gain_dbi FROM user_stations s JOIN users u ON u.id = s.user_id
+                WHERE s.band = ? AND u.callsign IN ($in)", array_merge([$band], $bases)) as $r) {
+        $custom = $r['antenna'] === 'tilpasset';
+        $out[base_callsign($r['callsign'])] = [
+            'power' => (int)$r['power_w'],
+            'antenna' => $custom ? null : $r['antenna'],
+            'gain' => $custom ? (float)$r['gain_dbi'] : (STATION_ANTENNAS[$r['antenna']][1] ?? 2.0),
+        ];
+    }
+    return $out;
 }

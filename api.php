@@ -88,7 +88,21 @@ if ($user && $rows) {
         error_log('RingQSO: avstand: ' . $e->getMessage()); // ringsiden skal virke selv om avstanden feiler
     }
 }
-$withKm = fn(array $row, array $p) => isset($km[$p['callsign']]) ? $row + $km[$p['callsign']] : $row;
+// Deltakernes egne lagrede stasjoner på båndet (effekt/antenne), som motstasjon i QSO-sjansen. Bare for innloggede.
+$stations = [];
+if ($user && $rows) {
+    require_once __DIR__ . '/inc/stasjon.php';
+    try {
+        $stations = stations_for_callsigns(array_column($rows, 'callsign'), adif_band((float)occurrence_freq($ring, $occ)));
+    } catch (Throwable $e) {
+        error_log('RingQSO: stasjoner: ' . $e->getMessage());
+    }
+}
+$withKm = function (array $row, array $p) use ($km, $stations) {
+    $row = isset($km[$p['callsign']]) ? $row + $km[$p['callsign']] : $row;
+    $st = $stations[base_callsign($p['callsign'])] ?? null;
+    return $st ? $row + ['st' => $st] : $row;
+};
 
 // Egen posisjon til «Utvid» i deltakerlisten: nettleseren henter utstrålingsvinkelen til hver deltaker fra Radiovær
 // med denne posisjonen og avstand/azimut. Bare den innloggede får sin egen posisjon, og bare med to desimaler.

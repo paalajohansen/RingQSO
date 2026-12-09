@@ -98,7 +98,7 @@ page_head($ring['name']);
       </select></label>
       <label class="gain"<?= $station['antenna'] === 'tilpasset' ? '' : ' hidden' ?>>Forsterkning<span class="unit-wrap"><input type="text" name="gain_dbi" inputmode="decimal" maxlength="5" value="<?= $station['gain_dbi'] === null ? '' : h(number_format($station['gain_dbi'], 1, ',', '')) ?>" placeholder="2,1"> <span class="unit">dBi</span></span></label>
     </form>
-    <p class="hint pad">Modus hentes fra ringen. Valgene lagres automatisk for <?= h($station['band']) ?> og fylles ut på alle ringer på <?= h($station['band']) ?>. Brukes i kolonnen QSO (sannsynlighet for vellykket QSO) når du trykker Utvid.</p>
+    <p class="hint pad">Modus hentes fra ringen. Valgene lagres automatisk for <?= h($station['band']) ?> og fylles ut på alle ringer på <?= h($station['band']) ?>. Brukes i kolonnen QSO, sjansen for vellykket QSO fra Radiovær, når du trykker Utvid.</p>
     <p class="err pad" id="stationErr" hidden></p>
   </section>
   <?php endif; ?>
@@ -161,7 +161,7 @@ page_head($ring['name']);
     <div class="scroll"><table class="plist" id="plist"></table></div>
     <p class="empty pad" id="noParticipants" hidden>Ingen deltakere ennå.</p>
     <?php if ($user): ?>
-    <p class="hint pad wide-only" id="wideInfo">Utstrålingsvinkelen er den beste vinkelen over horisonten for å nå stasjonen med ett eller to hopp på frekvensen til ringen, regnet ut av <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> med lagene i ionosfæren nå. MUF er den høyeste frekvensen som når fram. Hold musen over en verdi for mer.</p>
+    <p class="hint pad wide-only" id="wideInfo">Utstrålingsvinkelen er den beste vinkelen over horisonten for å nå stasjonen med ett eller to hopp på frekvensen til ringen, regnet ut av <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> med lagene i ionosfæren nå. MUF er den høyeste frekvensen som når fram. QSO er sjansen i prosent for å få gjennomført en QSO, med stasjonen din over, modusen til ringen og motstasjonens lagrede stasjon (ellers 100 W og dipol). Hold musen over en verdi for mer.</p>
     <?php endif; ?>
   </section>
 
@@ -208,6 +208,7 @@ window.RING = <?= json_encode([
     'nkomDate' => $lookup === 'nkom' ? nkom_date() : '',
     // Til QSO-sjansen: modus fra ringen og egen stasjon (effekt, antenne, dBi) for båndet.
     'mode' => $ring['mode'],
+    'apiMode' => $station ? station_api_mode($ring['mode']) : null,
     'station' => $station,
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
