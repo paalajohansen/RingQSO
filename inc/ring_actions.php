@@ -37,9 +37,22 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         if ($ended) action_fail('Ringen er avsluttet.');
         if (!$participant) action_fail('Fant ikke deltakeren.', 404);
         $clean = fn($v) => mb_substr(strtoupper(trim((string)$v)), 0, 8);
+        $sent = $clean($in['sent'] ?? '');
+        $before = q('SELECT rst_sent FROM reports WHERE participant_id = ? AND owner_key = ?', [$pid, 'u:' . $user['id']])->fetchColumn();
         q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE rst_sent = VALUES(rst_sent), rst_rcvd = VALUES(rst_rcvd), updated_at = VALUES(updated_at)',
-            [$pid, 'u:' . $user['id'], $clean($in['sent'] ?? ''), $clean($in['rcvd'] ?? ''), now_utc()]);
+            [$pid, 'u:' . $user['id'], $sent, $clean($in['rcvd'] ?? ''), now_utc()]);
+        // Ny eller rettet Sendt-rapport går videre til Radiovær (det brukeren hørte av motstasjonen akkurat nå).
+        if ($sent !== '' && $sent !== $before) {
+            require_once __DIR__ . '/radiovaer_rapport.php';
+            try {
+                if (radiovaer_report_enabled() && ($r = radiovaer_report_payload($ring, $occ, $user, $participant, $sent))) {
+                    radiovaer_report_send_later($r);
+                }
+            } catch (Throwable $e) {
+                error_log('RingQSO: rapport til Radiovær: ' . $e->getMessage()); // rapporten er lagret uansett
+            }
+        }
         return $occ;
     }
 
