@@ -23,6 +23,13 @@ $leaders = ring_leaders((int)$ring['id']);
 $checkinOnly = !empty($ring['checkin_only']);
 $freq = occurrence_freq($ring, $occ);
 $moved = freq_moved($ring, $occ);
+// Egen stasjon (effekt og antenne) for båndet til ringen, til QSO-sjansen. Bare for innloggede og bare på amatørbånd.
+$station = null;
+if ($user) {
+    require_once __DIR__ . '/inc/stasjon.php';
+    $band = adif_band((float)$freq);
+    $station = $band !== '' ? station_for((int)$user['id'], $band) : null;
+}
 
 page_head($ring['name']);
 ?>
@@ -75,6 +82,27 @@ page_head($ring['name']);
     <span class="sub" id="speakingInfo"></span>
   </section>
 
+  <?php if ($station): ?>
+  <section class="panel station" id="stationPanel">
+    <div class="panel-head">
+      <h2>Din stasjon <span class="meta"><?= h($station['band']) ?> · <?= h($ring['mode']) ?></span></h2>
+      <span class="hint" id="stationStatus" role="status"><?= $station['saved'] ? 'Lagret for ' . h($station['band']) : 'Ikke lagret ennå, standardvalg' ?></span>
+    </div>
+    <form class="add station-form pad" id="stationForm" autocomplete="off">
+      <label>Effekt<span class="unit-wrap"><input type="number" name="power_w" min="1" max="<?= STATION_MAX_W ?>" step="1" inputmode="numeric" value="<?= (int)$station['power_w'] ?>" required> <span class="unit">W</span></span></label>
+      <label>Antenne<select name="antenna">
+        <?php foreach (STATION_ANTENNAS as $key => [$label, $dbi]): ?>
+        <option value="<?= h($key) ?>" data-dbi="<?= h(number_format($dbi, 1, ',', '')) ?>"<?= $station['antenna'] === $key ? ' selected' : '' ?>><?= h($label) ?> (<?= h(number_format($dbi, 1, ',', '')) ?> dBi)</option>
+        <?php endforeach; ?>
+        <option value="tilpasset"<?= $station['antenna'] === 'tilpasset' ? ' selected' : '' ?>>Tilpasset …</option>
+      </select></label>
+      <label class="gain"<?= $station['antenna'] === 'tilpasset' ? '' : ' hidden' ?>>Forsterkning<span class="unit-wrap"><input type="text" name="gain_dbi" inputmode="decimal" maxlength="5" value="<?= $station['gain_dbi'] === null ? '' : h(number_format($station['gain_dbi'], 1, ',', '')) ?>" placeholder="2,1"> <span class="unit">dBi</span></span></label>
+    </form>
+    <p class="hint pad">Modus hentes fra ringen. Valgene lagres automatisk for <?= h($station['band']) ?> og fylles ut på alle ringer på <?= h($station['band']) ?>. Brukes i kolonnen QSO, sjansen for vellykket QSO fra Radiovær, når du trykker Utvid.</p>
+    <p class="err pad" id="stationErr" hidden></p>
+  </section>
+  <?php endif; ?>
+
   <?php if ($leader): ?>
   <section class="panel leader" id="leaderPanel">
     <div class="panel-head">
@@ -122,7 +150,7 @@ page_head($ring['name']);
 
   <section class="panel" id="partPanel">
     <div class="panel-head">
-      <h2>Deltakere <span class="meta" id="count"></span><?php if ($user): ?> <button type="button" class="mini ghost widen" id="widen" aria-pressed="false" title="Gjør tabellen bredere og vis avstand, azimut og utstrålingsvinkel">Utvid</button><?php endif; ?></h2>
+      <h2>Deltakere <span class="meta" id="count"></span><?php if ($user): ?> <button type="button" class="mini ghost widen" id="widen" aria-pressed="false" title="Gjør tabellen bredere og vis avstand, azimut, utstrålingsvinkel og sannsynlighet for QSO">Utvid</button><?php endif; ?></h2>
       <?php if ($user): ?>
       <div class="legend when-open">Rapportene du skriver er bare synlige for deg. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
       <div class="legend when-avsluttet">Rapportene du skrev er bare synlige for deg. <a href="rapporter.php">Alle dine tidligere ringer</a></div>
@@ -133,7 +161,7 @@ page_head($ring['name']);
     <div class="scroll"><table class="plist" id="plist"></table></div>
     <p class="empty pad" id="noParticipants" hidden>Ingen deltakere ennå.</p>
     <?php if ($user): ?>
-    <p class="hint pad wide-only" id="wideInfo">Utstrålingsvinkelen er den beste vinkelen over horisonten for å nå stasjonen med ett eller to hopp på frekvensen til ringen, regnet ut av <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> med lagene i ionosfæren nå. MUF er den høyeste frekvensen som når fram. Hold musen over en verdi for mer.</p>
+    <p class="hint pad wide-only" id="wideInfo">Utstrålingsvinkelen er den beste vinkelen over horisonten for å nå stasjonen med ett eller to hopp på frekvensen til ringen, regnet ut av <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> med lagene i ionosfæren nå. MUF er den høyeste frekvensen som når fram. QSO er sjansen i prosent for å få gjennomført en QSO, med stasjonen din over, modusen til ringen og motstasjonens lagrede stasjon (ellers 100 W og dipol). Hold musen over en verdi for mer.</p>
     <?php endif; ?>
   </section>
 
@@ -178,6 +206,10 @@ window.RING = <?= json_encode([
     // hvis ringlederen har lagt inn egen QRZ-innlogging, ellers fra Nkom-lista.
     'qrz' => $lookup,
     'nkomDate' => $lookup === 'nkom' ? nkom_date() : '',
+    // Til QSO-sjansen: modus fra ringen og egen stasjon (effekt, antenne, dBi) for båndet.
+    'mode' => $ring['mode'],
+    'apiMode' => $station ? station_api_mode($ring['mode']) : null,
+    'station' => $station,
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <?php

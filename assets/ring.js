@@ -61,8 +61,24 @@
   const angleQueue = [];
   let angleBusy = 0;
   const hourStamp = () => new Date().toISOString().slice(0, 13);
+  // Stasjonsparametrene til QSO-sjansen (link.reliability): din stasjon fra «Din stasjon», modusen til ringen og
+  // motstasjonens lagrede stasjon på båndet (p.st). Uten lagret motstasjon regner Radiovær med 100 W og 2 dBi.
+  function stationParams(p) {
+    const q = {};
+    const st = R.station;
+    if (!st) return q;
+    q.link = '1';
+    if (R.apiMode) q.mode = R.apiMode;
+    q.power = st.power_w;
+    if (st.antenna === 'tilpasset') { if (st.gain_dbi !== null) q.gain = st.gain_dbi; } else q.antenna = st.antenna;
+    if (p.st) {
+      q.to_power = p.st.power;
+      if (p.st.antenna) q.to_antenna = p.st.antenna; else q.to_gain = p.st.gain;
+    }
+    return q;
+  }
   function angleKey(s, p) {
-    return [s.from.lat, s.from.lon, p.km, p.az, s.mhz, s.angleTime || hourStamp()].join('|');
+    return [s.from.lat, s.from.lon, p.km, p.az, s.mhz, s.angleTime || hourStamp(), new URLSearchParams(stationParams(p))].join('|');
   }
   function angleFor(s, p) {
     if (!s.from || typeof p.km !== 'number' || typeof p.az !== 'number' || !(s.mhz > 0)) return null;
@@ -73,7 +89,7 @@
       const saved = sessionStorage.getItem('vinkel:' + key);
       if (saved) { const v = JSON.parse(saved); angles.set(key, v); return v; }
     } catch (e) { /* ingen lagring */ }
-    const q = new URLSearchParams({ lat: s.from.lat, lon: s.from.lon, km: p.km, az: p.az, mhz: s.mhz });
+    const q = new URLSearchParams(Object.assign({ lat: s.from.lat, lon: s.from.lon, km: p.km, az: p.az, mhz: s.mhz }, stationParams(p)));
     if (s.angleTime) q.set('time', s.angleTime);
     angles.set(key, { loading: true });
     angleQueue.push({ key, url: ANGLE_API + '?' + q });
@@ -87,7 +103,7 @@
       fetch(job.url)
         .then((r) => r.json())
         .then((j) => {
-          const v = Array.isArray(j.modes) ? { modes: j.modes, best: j.best || null } : { error: j.error || 'Fikk ikke svar' };
+          const v = Array.isArray(j.modes) ? { modes: j.modes, best: j.best || null, link: j.link || null, station: j.station || null } : { error: j.error || 'Fikk ikke svar' };
           angles.set(job.key, v);
           if (v.modes) { try { sessionStorage.setItem('vinkel:' + job.key, JSON.stringify(v)); } catch (e) { /* full */ } }
         })
@@ -128,10 +144,11 @@
     return [el('th', { class: 'x num' }, 'Avstand'), el('th', { class: 'x num' }, 'Azimut'),
       el('th', { class: 'x num', title: 'Utstrålingsvinkel med ett hopp' }, '1 hopp'),
       el('th', { class: 'x num', title: 'Utstrålingsvinkel med to hopp' }, '2 hopp'),
-      el('th', { class: 'x num', title: 'Høyeste brukbare frekvens (MHz)' }, 'MUF')];
+      el('th', { class: 'x num', title: 'Høyeste brukbare frekvens (MHz)' }, 'MUF'),
+      el('th', { class: 'x num', title: 'Sannsynligheten for vellykket QSO med effekten og antennen under «Din stasjon» og modusen til ringen' }, 'QSO')];
   }
   function wideCells(s, p, self) {
-    if (self) return [0, 1, 2, 3, 4].map(() => el('td', { class: 'x num' }));
+    if (self) return [0, 1, 2, 3, 4, 5].map(() => el('td', { class: 'x num' }));
     const has = typeof p.km === 'number';
     return [
       el('td', { class: 'x num', title: has ? 'Avstand fra deg' : 'Mangler posisjon til deg eller deltakeren' }, has ? (p.km < 1 ? '< 1' : p.km) + ' km' : '–'),
@@ -139,11 +156,41 @@
       el('td', { class: 'x num', 'data-angle': '1', 'data-pid': p.id }),
       el('td', { class: 'x num', 'data-angle': '2', 'data-pid': p.id }),
       el('td', { class: 'x num', 'data-angle': 'muf', 'data-pid': p.id }),
+      // Sjansen for vellykket QSO (circuit reliability) fra Radiovær, fylles inn sammen med vinklene.
+      el('td', { class: 'x num', 'data-rel': '1', 'data-pid': p.id }),
     ];
+  }
+  // QSO-sjansen i prosent fra Radiovær (link.reliability), med forklaring. Gir [tekst, forklaring, nivå].
+  function relText(v, p) {
+    if (!v) return ['', 'Mangler posisjon til deg eller deltakeren. Legg inn gridlokator på Min side.', ''];
+    if (v.short) return ['', 'For nær til å regne ut', ''];
+    if (v.loading) return ['…', 'Henter fra Radiovær', ''];
+    if (v.error) return ['', v.error, ''];
+    const l = v.link;
+    if (!l) return ['', 'Radiovær ga ingen sjanse for QSO', ''];
+    if (typeof l.reliability !== 'number') return ['', l.reason || 'Radiovær regner ikke på denne frekvensen nå', ''];
+    const ratings = ['stengt', 'svakt', 'godt', 'meget godt'];
+    const lines = ['Sjanse for vellykket QSO på ' + l.band + ': ' + l.reliability + ' %'];
+    if (typeof l.snr === 'number') lines.push('Signal/støy ' + num(l.snr, 1) + ' dB-Hz, krav ' + num(l.snr_required, 0) + ' dB-Hz' + (R.apiMode ? ' for ' + R.mode : ''));
+    if (typeof l.rating === 'number') lines.push('Prognose: ' + (ratings[l.rating] || l.rating) + (typeof l.p_open === 'number' ? ', båndet går ' + l.p_open + ' % av gangene' : ''));
+    const st = R.station;
+    if (st) lines.push('Du: ' + st.power_w + ' W, ' + num(st.dbi ?? 2, 1) + ' dBi');
+    lines.push(p.st ? p.callsign + ': ' + p.st.power + ' W, ' + num(p.st.gain, 1) + ' dBi (lagret)' : p.callsign + ': antatt 100 W og dipol');
+    if (l.es) lines.push('Sporadisk E bidrar');
+    return [l.reliability + ' %', lines.join('\n'), l.reliability >= 70 ? 'rel-hi' : l.reliability < 30 ? 'rel-lo' : ''];
   }
   function fillAngles() {
     if (!state || !isWide()) return;
     const byId = new Map(state.participants.map((p) => [String(p.id), p]));
+    table.querySelectorAll('td[data-rel]').forEach((td) => {
+      const p = byId.get(td.dataset.pid);
+      if (!p) return;
+      const [txt, tip, level] = relText(angleFor(state, p), p);
+      td.textContent = txt || '–';
+      td.title = tip;
+      td.classList.toggle('rel-hi', level === 'rel-hi');
+      td.classList.toggle('rel-lo', level === 'rel-lo');
+    });
     table.querySelectorAll('td[data-angle]').forEach((td) => {
       const p = byId.get(td.dataset.pid);
       if (!p) return;
@@ -225,7 +272,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '');
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '') + ':' + (p.st ? p.st.power + '/' + (p.st.antenna || p.st.gain) : '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '');
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
@@ -314,6 +361,46 @@
     freqForm.freq.addEventListener('input', () => { freqForm.freq.dataset.dirty = '1'; });
     freqForm.addEventListener('submit', (e) => { e.preventDefault(); sendFreq(freqForm.freq.value); });
     $('freqReset').addEventListener('click', () => sendFreq(''));
+  }
+
+  // «Din stasjon»: effekt og antenne for båndet til ringen. Lagres automatisk (litt forsinket mens man skriver),
+  // og R.station oppdateres så QSO-sjansen kan regnes med de nye valgene.
+  const stationForm = $('stationForm');
+  if (stationForm) {
+    const gainLabel = stationForm.querySelector('label.gain');
+    const status = $('stationStatus');
+    let stationTimer = null;
+    const saveStation = () => {
+      clearTimeout(stationTimer);
+      const custom = stationForm.antenna.value === 'tilpasset';
+      if (!stationForm.power_w.value || (custom && !stationForm.gain_dbi.value.trim())) return; // venter på et komplett valg
+      status.textContent = 'Lagrer …';
+      status.classList.remove('ok');
+      api('station', { power_w: stationForm.power_w.value, antenna: stationForm.antenna.value, gain_dbi: custom ? stationForm.gain_dbi.value : '' })
+        .then((j) => {
+          R.station = j.station;
+          status.textContent = 'Lagret for ' + j.station.band;
+          status.classList.add('ok');
+          $('stationErr').hidden = true;
+          signature = ''; // tegn tabellen på nytt med de nye valgene
+          if (state) render(state);
+        })
+        .catch((err) => { status.textContent = 'Ikke lagret'; $('stationErr').textContent = err.message; $('stationErr').hidden = false; });
+    };
+    const later = () => { clearTimeout(stationTimer); stationTimer = setTimeout(saveStation, 700); };
+    stationForm.antenna.addEventListener('change', () => {
+      const custom = stationForm.antenna.value === 'tilpasset';
+      gainLabel.hidden = !custom;
+      if (custom && !stationForm.gain_dbi.value) {
+        stationForm.gain_dbi.focus();
+        return;
+      }
+      saveStation();
+    });
+    stationForm.power_w.addEventListener('input', later);
+    stationForm.gain_dbi.addEventListener('input', later);
+    stationForm.addEventListener('change', (e) => { if (e.target !== stationForm.antenna) saveStation(); });
+    stationForm.addEventListener('submit', (e) => { e.preventDefault(); saveStation(); });
   }
 
   function buildTable(s, open) {

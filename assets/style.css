@@ -162,6 +162,16 @@ form.add.checkin { display: grid; gap: 8px; }
 form.add.checkin .checkin-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 form.add.checkin label { display: grid; gap: 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 form.add.checkin label input { text-transform: none; letter-spacing: normal; color: var(--ink); }
+/* Din stasjon: effekt og antenne per bånd, over ringleder-boksen. */
+form.station-form { align-items: end; gap: 8px 14px; }
+form.station-form label { display: grid; gap: 4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+form.station-form label[hidden] { display: none; }
+form.station-form select, form.station-form input { text-transform: none; letter-spacing: normal; color: var(--ink); }
+form.station-form .unit-wrap { display: flex; align-items: center; gap: 6px; }
+form.station-form input[name="power_w"] { width: 6em; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--f-mono); }
+form.add.station-form input[name="gain_dbi"] { flex: 0 0 auto; width: 5em; font-family: var(--f-mono); }
+form.station-form .unit { font-family: var(--f-mono); text-transform: none; letter-spacing: normal; }
+#stationStatus.ok { color: var(--teal-deep); }
 form.add.checkin .checkin-row:first-child { flex-wrap: nowrap; }
 form.add.checkin label.call { flex: 1 1 0; min-width: 0; }
 form.add.checkin label.call input { width: 100%; font-family: var(--f-mono); font-size: 1.1rem; }
@@ -189,6 +199,8 @@ table.plist td.x { font-family: var(--f-mono); font-size: 0.85rem; }
 table.plist .num { text-align: right; }
 table.plist td.x[title] { cursor: help; }
 table.plist td.low { color: var(--danger); }
+table.plist td.rel-hi { color: var(--teal-deep); font-weight: 600; }
+table.plist td.rel-lo { color: var(--danger); }
 table.plist .act button + button { margin-left: 4px; }
 table.plist tr.speaking { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 table.plist tr.speaking .n { color: var(--accent); font-weight: 600; }
