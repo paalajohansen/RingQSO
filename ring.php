@@ -98,7 +98,7 @@ page_head($ring['name']);
       </select></label>
       <label class="gain"<?= $station['antenna'] === 'tilpasset' ? '' : ' hidden' ?>>Forsterkning<span class="unit-wrap"><input type="text" name="gain_dbi" inputmode="decimal" maxlength="5" value="<?= $station['gain_dbi'] === null ? '' : h(number_format($station['gain_dbi'], 1, ',', '')) ?>" placeholder="2,1"> <span class="unit">dBi</span></span></label>
     </form>
-    <p class="hint pad">Modus hentes fra ringen. Valgene lagres automatisk for <?= h($station['band']) ?> og fylles ut på alle ringer på <?= h($station['band']) ?>. Brukes til QSO-sjansen når du trykker Utvid.</p>
+    <p class="hint pad">Modus hentes fra ringen. Valgene lagres automatisk for <?= h($station['band']) ?> og fylles ut på alle ringer på <?= h($station['band']) ?>. Brukes i kolonnen QSO (sannsynlighet for vellykket QSO) når du trykker Utvid.</p>
     <p class="err pad" id="stationErr" hidden></p>
   </section>
   <?php endif; ?>
@@ -150,7 +150,7 @@ page_head($ring['name']);
 
   <section class="panel" id="partPanel">
     <div class="panel-head">
-      <h2>Deltakere <span class="meta" id="count"></span><?php if ($user): ?> <button type="button" class="mini ghost widen" id="widen" aria-pressed="false" title="Gjør tabellen bredere og vis avstand, azimut, utstrålingsvinkel og QSO-sjanse">Utvid</button><?php endif; ?></h2>
+      <h2>Deltakere <span class="meta" id="count"></span><?php if ($user): ?> <button type="button" class="mini ghost widen" id="widen" aria-pressed="false" title="Gjør tabellen bredere og vis avstand, azimut, utstrålingsvinkel og sannsynlighet for QSO">Utvid</button><?php endif; ?></h2>
       <?php if ($user): ?>
       <div class="legend when-open">Rapportene du skriver er bare synlige for deg. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
       <div class="legend when-avsluttet">Rapportene du skrev er bare synlige for deg. <a href="rapporter.php">Alle dine tidligere ringer</a></div>

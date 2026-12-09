@@ -129,7 +129,7 @@
       el('th', { class: 'x num', title: 'Utstrålingsvinkel med ett hopp' }, '1 hopp'),
       el('th', { class: 'x num', title: 'Utstrålingsvinkel med to hopp' }, '2 hopp'),
       el('th', { class: 'x num', title: 'Høyeste brukbare frekvens (MHz)' }, 'MUF'),
-      el('th', { class: 'x num', title: 'Sannsynligheten for vellykket QSO med effekten og antennen under «Din stasjon» og modusen til ringen' }, 'QSO-sjanse')];
+      el('th', { class: 'x num', title: 'Sannsynligheten for vellykket QSO med effekten og antennen under «Din stasjon» og modusen til ringen' }, 'QSO')];
   }
   function wideCells(s, p, self) {
     if (self) return [0, 1, 2, 3, 4, 5].map(() => el('td', { class: 'x num' }));
