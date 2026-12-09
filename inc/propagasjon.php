@@ -41,7 +41,8 @@ function snapshot_link(array $ring, array $occ): ?array
 function snapshot_station_json(array $st): array
 {
     $custom = $st['antenna'] === 'tilpasset';
-    return ['power' => (int)$st['power_w'], 'antenna' => $custom ? null : $st['antenna'], 'gain' => (float)($st['dbi'] ?? 2.0), 'saved' => (bool)$st['saved']];
+    return ['power' => (int)$st['power_w'], 'antenna' => $custom ? null : $st['antenna'], 'gain' => (float)($st['dbi'] ?? 2.0),
+        'smeter' => $st['smeter'] ?? null, 'saved' => (bool)$st['saved']];
 }
 
 /**
@@ -239,10 +240,12 @@ function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNA
                 if ($link['mode']) $q['mode'] = $link['mode'];
                 $q['power'] = $st['power'];
                 if ($st['antenna'] !== null) $q['antenna'] = $st['antenna']; else $q['gain'] = $st['gain'];
+                $q += station_smeter_params($st['smeter'] ?? null, $ring['mode']);
                 $to = $parts[$pid]['station'];
                 if ($to && !empty($to['saved'])) {
                     $q['to_power'] = $to['power'];
                     if ($to['antenna'] !== null) $q['to_antenna'] = $to['antenna']; else $q['to_gain'] = $to['gain'];
+                    $q += station_smeter_params($to['smeter'] ?? null, $ring['mode'], 'to_');
                 }
             }
             $jobs[] = ['pid' => $pid, 'uid' => (int)$uid, 'url' => RADIOVAER_ANGLE_API . '?' . http_build_query($q)];

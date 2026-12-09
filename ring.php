@@ -100,6 +100,10 @@ page_head($ring['name']);
         <?php endforeach; ?>
         <option value="tilpasset"<?= $station['antenna'] === 'tilpasset' ? ' selected' : '' ?>>Tilpasset …</option>
       </select></label>
+      <label>Støygulv<select name="smeter" title="Bakgrunnsstøyen på S-meteret, lest av med antennen tilkoblet på en ledig frekvens">
+        <option value=""<?= $station['smeter'] === null ? ' selected' : '' ?>>Ikke oppgitt</option>
+        <?php for ($i = 1; $i <= 9; $i++): ?><option value="<?= $i ?>"<?= $station['smeter'] === $i ? ' selected' : '' ?>>S<?= $i ?></option><?php endfor; ?>
+      </select></label>
       <?php if ($myLocator !== null): ?>
       <label class="locator">Gridlokator<input type="text" name="locator" maxlength="10" value="<?= h($myLocator) ?>" placeholder="f.eks. JO59jw" autocapitalize="characters" spellcheck="false"<?= $myLocator !== '' ? ' readonly title="Hentet fra Min side. Endres der."' : ' title="Lagres på Min side første gang"' ?>></label>
       <?php endif; ?>
@@ -215,6 +219,8 @@ window.RING = <?= json_encode([
     // Til QSO-sjansen: modus fra ringen og egen stasjon (effekt, antenne, dBi) for båndet.
     'mode' => $ring['mode'],
     'apiMode' => $station ? station_api_mode($ring['mode']) : null,
+    // Båndbredden støygulvet leses av i (CW-filter på CW-ringer), sendes som smeter_bw.
+    'smeterBw' => $station ? station_smeter_bw($ring['mode']) : null,
     'station' => $station,
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
