@@ -18,4 +18,7 @@ return [
     'secret_key' => '',
     // Ringer som har pågått så mange timer, avsluttes automatisk (folk glemmer «Avslutt ringen»). 0 slår det av.
     'auto_end_hours' => 3,
+    // Nøkkelen til Radiovær sitt rapport-API (GitHub-secret RADIOVAER_REPORT_TOKEN i Radiovær). Når den er satt, sendes
+    // hver Sendt-rapport på HF (160–6 m) til Radiovær straks den er lagret. Tom betyr at ingenting sendes.
+    'radiovaer_report_token' => '',
 ];
