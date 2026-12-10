@@ -181,7 +181,11 @@
     if (v.error) return ['', v.error, ''];
     const l = v.link;
     if (!l) return ['', 'Radiovær ga ingen sjanse for QSO', ''];
-    if (typeof l.reliability !== 'number') return ['', l.reason || 'Radiovær regner ikke på denne frekvensen nå', ''];
+    if (typeof l.reliability !== 'number') {
+      // Avsluttet ring: Radiovær regner ikke QSO-sjansen for timer som har passert, så den ble ikke hentet i tide.
+      if (state && state.snap && /bare fra nå/.test(l.reason || '')) return ['', 'QSO-sjansen ble ikke lagret: den må hentes fra Radiovær i timen ringen ble avsluttet, og det rakk vi ikke for deg.', ''];
+      return ['', l.reason || 'Radiovær regner ikke på denne frekvensen nå', ''];
+    }
     const ratings = ['stengt', 'svakt', 'godt', 'meget godt'];
     const lines = ['Sjanse for vellykket QSO på ' + l.band + ': ' + l.reliability + ' %'];
     if (typeof l.snr === 'number') lines.push('Signal/støy ' + num(l.snr, 1) + ' dB-Hz, krav ' + num(l.snr_required, 0) + ' dB-Hz' + (R.apiMode ? ' for ' + R.mode : ''));

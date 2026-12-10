@@ -22,6 +22,28 @@ function snapshot_time(array $occ): ?string
     return (new DateTimeImmutable($occ['ended_at'], new DateTimeZone('UTC')))->format('Y-m-d\TH:i\Z');
 }
 
+/** Så lenge etter avslutningen hentes prognosen for nå, når timen ringen ble avsluttet i, har passert. */
+const SNAPSHOT_LATE_MIN = 30;
+
+/**
+ * Tidspunktet som sendes til Radiovær, eller null for nå. Radiovær regner QSO-sjansen (circuit reliability) bare fra
+ * timen vi er i og framover, ikke for timer som har passert (vinkler og MUF regnes også bakover).
+ * Hentes det i samme time som ringen ble avsluttet, brukes avslutningstiden. Har timen akkurat passert (ringen ble
+ * avsluttet 19:58 og hentes 20:01), brukes nå, så QSO-sjansen kommer med. Ellers avslutningstiden, uten QSO-sjanse.
+ */
+function snapshot_query_time(array $occ): ?string
+{
+    $time = snapshot_time($occ);
+    if ($time === null) {
+        return null;
+    }
+    $ended = strtotime($occ['ended_at'] . ' UTC');
+    if (gmdate('YmdH', $ended) < gmdate('YmdH') && time() - $ended <= SNAPSHOT_LATE_MIN * 60) {
+        return null;
+    }
+    return $time;
+}
+
 /** Om Radiovær fortsatt kan regne for tidspunktet ringen ble avsluttet. */
 function snapshot_can_compute(array $occ): bool
 {
@@ -203,13 +225,14 @@ function snapshot_missing(array $occ, array $snap): bool
  * Henter det som mangler fra Radiovær for tidspunktet ringen ble avsluttet, for brukerne $userIds, og lagrer det.
  * Høyst $limit kall. Gir antallet som ble lagret.
  */
-function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNAPSHOT_FILL_LIMIT): int
+function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNAPSHOT_FILL_LIMIT, ?float $deadline = null): int
 {
     $sid = (int)$occ['id'];
     $time = snapshot_time($occ);
     if (!$userIds || !$time || !snapshot_can_compute($occ)) {
         return 0;
     }
+    $queryTime = snapshot_query_time($occ);
     $mhz = occurrence_freq($ring, $occ);
     if (!($mhz > 0)) {
         return 0;
@@ -232,7 +255,10 @@ function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNA
             if (!$origin['pos']) {
                 break;
             }
-            $q = ['lat' => round($origin['pos'][0], 2), 'lon' => round($origin['pos'][1], 2), 'km' => $s['km'], 'az' => $s['az'], 'mhz' => $mhz, 'time' => $time];
+            $q = ['lat' => round($origin['pos'][0], 2), 'lon' => round($origin['pos'][1], 2), 'km' => $s['km'], 'az' => $s['az'], 'mhz' => $mhz];
+            if ($queryTime !== null) {
+                $q['time'] = $queryTime;
+            }
             // QSO-sjansen med stasjonene slik de var: egen stasjon, modusen til ringen og motstasjonens lagrede stasjon.
             if ($link && $origin['station']) {
                 $st = $origin['station'];
@@ -255,7 +281,7 @@ function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNA
         }
     }
     $saved = 0;
-    foreach (radiovaer_fetch_many(array_column($jobs, 'url')) as $i => $j) {
+    foreach (radiovaer_fetch_many(array_column($jobs, 'url'), $deadline) as $i => $j) {
         if (!is_array($j)) {
             continue; // ingen kontakt: prøves igjen senere
         }
@@ -269,8 +295,11 @@ function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNA
     return $saved;
 }
 
-/** Henter flere adresser fra Radiovær, noen samtidig. Gir det dekodede svaret per adresse, eller null ved feil. */
-function radiovaer_fetch_many(array $urls): array
+/**
+ * Henter flere adresser fra Radiovær, noen samtidig. Gir det dekodede svaret per adresse, eller null ved feil.
+ * Med $deadline (microtime(true)) startes ingen nye kall etter det tidspunktet, og de som går, avbrytes da.
+ */
+function radiovaer_fetch_many(array $urls, ?float $deadline = null): array
 {
     $out = array_fill(0, count($urls), null);
     if (!$urls) {
@@ -279,6 +308,9 @@ function radiovaer_fetch_many(array $urls): array
     $agent = 'RingQSO.no';
     if (!function_exists('curl_multi_init')) {
         foreach ($urls as $i => $u) {
+            if ($deadline !== null && microtime(true) >= $deadline) {
+                break;
+            }
             $body = @file_get_contents($u, false, stream_context_create(['http' => ['timeout' => 10, 'user_agent' => $agent, 'ignore_errors' => true]]));
             $out[$i] = $body !== false ? json_decode($body, true) : null;
         }
@@ -287,11 +319,16 @@ function radiovaer_fetch_many(array $urls): array
     $mh = curl_multi_init();
     $queue = array_keys($urls);
     $active = [];
-    $add = function () use (&$queue, &$active, $urls, $mh, $agent) {
+    $add = function () use (&$queue, &$active, $urls, $mh, $agent, $deadline) {
         while (count($active) < SNAPSHOT_FILL_PARALLEL && $queue) {
+            $left = $deadline === null ? 12000 : (int)(($deadline - microtime(true)) * 1000);
+            if ($left < 500) {
+                $queue = [];
+                break;
+            }
             $i = array_shift($queue);
             $ch = curl_init($urls[$i]);
-            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_USERAGENT => $agent]);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT_MS => min(12000, $left), CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_USERAGENT => $agent]);
             curl_multi_add_handle($mh, $ch);
             $active[(int)$ch] = [$i, $ch];
         }
@@ -318,23 +355,19 @@ function radiovaer_fetch_many(array $urls): array
     return $out;
 }
 
+/** Så mange sekunder kan ringlederen måtte vente på «Avslutt ringen» når prognosen ikke kan hentes etter svaret. */
+const SNAPSHOT_INLINE_S = 8;
+
 /**
- * Når ringen avsluttes: lås posisjonene nå, og hent prognosen for deltakerne som er brukere her etter at svaret er sendt,
- * så ringlederen ikke må vente. Uten PHP-FPM/LiteSpeed hentes den i stedet når hver bruker åpner ringen.
+ * Når ringen avsluttes: lås posisjonene, og hent prognosen med QSO-sjansen for deltakerne som er brukere her med en gang.
+ * Det må skje mens vi fortsatt er i timen ringen ble avsluttet: Radiovær regner ikke QSO-sjanse for timer som har passert.
+ * Med PHP-FPM/LiteSpeed hentes den etter at svaret er sendt, så ringlederen ikke må vente. Ellers hentes det som rekkes
+ * på noen sekunder før svaret, og resten når hver bruker åpner ringen.
  */
 function snapshot_on_end(array $ring, array $occ): void
 {
     snapshot_freeze($ring, $occ);
-    if (!function_exists('fastcgi_finish_request') && !function_exists('litespeed_finish_request')) {
-        return;
-    }
-    register_shutdown_function(function () use ($ring, $occ) {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
-        }
-        function_exists('fastcgi_finish_request') ? fastcgi_finish_request() : litespeed_finish_request();
-        ignore_user_abort(true);
-        @set_time_limit(180);
+    $run = function (?float $deadline) use ($ring, $occ) {
         try {
             $calls = array_values(array_unique(array_map('base_callsign', q('SELECT callsign FROM participants WHERE session_id = ?', [$occ['id']])->fetchAll(PDO::FETCH_COLUMN))));
             if (!$calls) {
@@ -342,10 +375,24 @@ function snapshot_on_end(array $ring, array $occ): void
             }
             $ids = array_map('intval', q('SELECT id FROM users WHERE callsign IN (' . implode(',', array_fill(0, count($calls), '?')) . ')', $calls)->fetchAll(PDO::FETCH_COLUMN));
             $occ = find_session((int)$ring['id'], $occ['date']) ?: $occ;
-            for ($i = 0; $i < 8 && snapshot_fill($ring, $occ, $ids) > 0; $i++) {
+            for ($i = 0; $i < 8 && ($deadline === null || microtime(true) < $deadline - 0.5)
+                && snapshot_fill($ring, $occ, $ids, SNAPSHOT_FILL_LIMIT, $deadline) > 0; $i++) {
             }
         } catch (Throwable $e) {
             error_log('RingQSO: øyeblikksbilde: ' . $e->getMessage());
         }
+    };
+    if (!function_exists('fastcgi_finish_request') && !function_exists('litespeed_finish_request')) {
+        $run(microtime(true) + SNAPSHOT_INLINE_S);
+        return;
+    }
+    register_shutdown_function(function () use ($run) {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        function_exists('fastcgi_finish_request') ? fastcgi_finish_request() : litespeed_finish_request();
+        ignore_user_abort(true);
+        @set_time_limit(180);
+        $run(null);
     });
 }
