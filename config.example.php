@@ -21,4 +21,9 @@ return [
     // Nøkkelen til Radiovær sitt rapport-API (GitHub-secret RADIOVAER_REPORT_TOKEN i Radiovær). Når den er satt, sendes
     // hver Sendt-rapport på HF (160–6 m) til Radiovær straks den er lagret. Tom betyr at ingenting sendes.
     'radiovaer_report_token' => '',
+    // Sikkerhetskopi av databasen tas automatisk én gang i døgnet, og de 7 nyeste beholdes (se sikkerhetskopi.php).
+    // Tom backup_dir betyr mappen sikkerhetskopi/ ved siden av siden. Ligger den helst utenfor webroten, skriv full sti.
+    'backup_dir' => '',
+    // true slår av den automatiske kopieringen.
+    'backup_off' => false,
 ];
