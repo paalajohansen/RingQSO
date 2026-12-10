@@ -1,0 +1,6 @@
+# Sikkerhetskopiene av databasen lastes bare ned av administrator via sikkerhetskopi.php, aldri direkte.
+Require all denied
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

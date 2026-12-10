@@ -87,6 +87,7 @@ page_head('Brukere', 'brukere');
   <section class="place">
     <h2>Brukere</h2>
     <span class="meta"><?= count($users) ?> registrerte brukere. Bare administratorer ser denne siden.</span>
+    <a class="btn ghost" href="sikkerhetskopi.php">Sikkerhetskopi</a>
   </section>
   <?php foreach ($errors as $e): ?><p class="err"><?= h($e) ?></p><?php endforeach; ?>
 

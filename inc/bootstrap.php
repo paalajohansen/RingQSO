@@ -35,6 +35,8 @@ function db(): PDO
         require_once __DIR__ . '/migrate.php';
         migrate($pdo);
         end_forgotten_sessions($pdo);
+        require_once __DIR__ . '/backup.php';
+        maybe_daily_backup();
     }
     return $pdo;
 }
