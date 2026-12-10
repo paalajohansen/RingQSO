@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         fail($e->getMessage(), $e->getCode() === 409 ? 400 : $e->getCode());
     }
     if ($action === 'report') {
-        out(['ok' => true]);
+        out(['ok' => true, 'radiovaer' => $GLOBALS['RADIOVAER_REPORT_STATUS'] ?? null]);
     }
 }
 

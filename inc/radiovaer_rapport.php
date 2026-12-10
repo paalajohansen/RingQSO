@@ -18,24 +18,29 @@ function radiovaer_report_enabled(): bool
  * (ingen rapport, frekvensen er ikke på et HF-bånd 160–6 m, eller posisjonen til en av stasjonene mangler).
  * $sent er rapporten brukeren ga motstasjonen, altså det brukeren leste av på S-meteret.
  */
-function radiovaer_report_payload(array $ring, array $occ, array $user, array $participant, string $sent): ?array
+function radiovaer_report_payload(array $ring, array $occ, array $user, array $participant, string $sent, ?string &$why = null): ?array
 {
     $sent = trim($sent);
     if ($sent === '') {
+        $why = 'tom rapport';
         return null;
     }
     $mhz = occurrence_freq($ring, $occ);
     $band = adif_band($mhz);
     if ($band === '' || $mhz < 1.8 || $mhz > 54) {
+        $why = 'frekvensen ' . $mhz . ' MHz er ikke på 160–6 m';
         return null;
     }
     $me = $user['callsign'];
     $other = $participant['callsign'];
     if (base_callsign($me) === base_callsign($other)) {
+        $why = 'rapport til seg selv';
         return null;
     }
     $pos = callsign_positions([$me, $other]);
-    if (empty($pos[$me]) || empty($pos[$other])) {
+    $missing = array_values(array_filter([$me, $other], fn($cs) => empty($pos[$cs])));
+    if ($missing) {
+        $why = 'ukjent posisjon for ' . implode(' og ', $missing) . ' (gridlokator på Min side eller postnummer i Nkom-lista mangler)';
         return null;
     }
     $r = [
@@ -92,25 +97,49 @@ function radiovaer_report_stations(array $callsigns, string $band): array
 }
 
 /**
- * Sender rapporten til Radiovær etter at svaret til nettleseren er ferdig, så brukeren aldri venter på Radiovær.
- * Feil logges og stopper ingenting.
+ * Sender en ny eller rettet Sendt-rapport til Radiovær og gir status til nettleseren:
+ * ['sendt' => bool, 'kode' => HTTP-kode (0 = ingen forbindelse), 'melding' => tekst]. Kaster aldri.
+ * Hvert forsøk, også de som ikke sendes, skrives i data/radiovaer_rapporter.log og PHP-feilloggen.
  */
-function radiovaer_report_send_later(array $report): void
+function radiovaer_report_handle(array $ring, array $occ, array $user, array $participant, string $sent, string|false $before): array
 {
-    register_shutdown_function(function () use ($report) {
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
+    try {
+        if (!radiovaer_report_enabled()) {
+            $st = ['sendt' => false, 'kode' => 0, 'melding' => 'radiovaer_report_token mangler i config.php'];
+        } elseif ($sent === $before) {
+            $st = ['sendt' => false, 'kode' => 0, 'melding' => 'rapporten er ikke endret'];
+        } elseif (!($r = radiovaer_report_payload($ring, $occ, $user, $participant, $sent, $why))) {
+            $st = ['sendt' => false, 'kode' => 0, 'melding' => (string)$why];
+        } else {
+            [$code, $resp, $url] = radiovaer_report_post($r);
+            $st = ['sendt' => $code >= 200 && $code < 300, 'kode' => $code, 'melding' => mb_substr($resp, 0, 300), 'url' => $url];
         }
-        try {
-            radiovaer_report_post($report);
-        } catch (Throwable $e) {
-            error_log('RingQSO: rapport til Radiovær: ' . $e->getMessage());
-        }
-    });
+    } catch (Throwable $e) {
+        $st = ['sendt' => false, 'kode' => 0, 'melding' => 'feil i RingQSO: ' . $e->getMessage()];
+    }
+    radiovaer_report_log($user['callsign'] . ' -> ' . $participant['callsign'] . ' "' . $sent . '": '
+        . ($st['sendt'] ? 'sendt' : 'ikke sendt') . ' ' . $st['kode'] . ' ' . ($st['url'] ?? '') . ' ' . $st['melding']);
+    return $st;
 }
 
-/** POST til Radiovær. Gir HTTP-koden (0 hvis tilkoblingen feilet). */
-function radiovaer_report_post(array $report): int
+/** Skriver én linje i data/radiovaer_rapporter.log (stengt for nedlasting) og i PHP-feilloggen. Fila holdes liten. */
+function radiovaer_report_log(string $line): void
+{
+    $line = gmdate('Y-m-d H:i:s') . ' UTC ' . preg_replace('/\s+/', ' ', $line);
+    error_log('RingQSO: rapport til Radiovær: ' . $line);
+    $file = __DIR__ . '/../data/radiovaer_rapporter.log';
+    if (is_file($file) && filesize($file) > 200000) {
+        $keep = array_slice(file($file) ?: [], -500);
+        @file_put_contents($file, implode('', $keep), LOCK_EX);
+    }
+    @file_put_contents($file, $line . "\n", FILE_APPEND | LOCK_EX);
+}
+
+/**
+ * POST til Radiovær, uten å følge omdirigeringer (de ville gjort POST om til GET).
+ * Gir [HTTP-kode (0 hvis tilkoblingen feilet), svaret eller feilmeldingen, adressen svaret kom fra].
+ */
+function radiovaer_report_post(array $report): array
 {
     global $CONFIG;
     $token = trim(explode(',', (string)($CONFIG['radiovaer_report_token'] ?? ''))[0]);
@@ -119,19 +148,30 @@ function radiovaer_report_post(array $report): int
     $agent = 'RingQSO.no';
     if (function_exists('curl_init')) {
         $ch = curl_init(RADIOVAER_REPORT_URL);
-        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5,
-            CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_USERAGENT => $agent, CURLOPT_HTTPHEADER => $headers, CURLOPT_POSTFIELDS => $body]);
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4,
+            CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_FOLLOWLOCATION => false, CURLOPT_USERAGENT => $agent,
+            CURLOPT_HTTPHEADER => $headers, CURLOPT_POSTFIELDS => $body]);
         $resp = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $url = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
+        $redirect = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        $resp = $resp === false ? 'curl: ' . curl_error($ch) : (string)$resp;
         curl_close($ch);
     } else {
         $resp = @file_get_contents(RADIOVAER_REPORT_URL, false, stream_context_create(['http' => [
-            'method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 5,
-            'user_agent' => $agent, 'ignore_errors' => true]]));
-        $code = preg_match('#^HTTP/\S+ (\d+)#', $http_response_header[0] ?? '', $m) ? (int)$m[1] : 0;
+            'method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 4,
+            'user_agent' => $agent, 'ignore_errors' => true, 'follow_location' => 0]]));
+        $hdr = $http_response_header ?? [];
+        $code = preg_match('#^HTTP/\S+ (\d+)#', $hdr[0] ?? '', $m) ? (int)$m[1] : 0;
+        $url = RADIOVAER_REPORT_URL;
+        $redirect = '';
+        foreach ($hdr as $h) {
+            if (stripos($h, 'Location:') === 0) $redirect = trim(substr($h, 9));
+        }
+        $resp = $resp === false ? 'ingen forbindelse (' . (error_get_last()['message'] ?? '') . ')' : (string)$resp;
     }
-    if ($code < 200 || $code >= 300) {
-        error_log('RingQSO: rapport til Radiovær ga ' . $code . ': ' . mb_substr((string)$resp, 0, 300));
+    if ($redirect !== '') {
+        $resp = 'omdirigert til ' . $redirect . ' ' . $resp;
     }
-    return $code;
+    return [$code, $resp, $url];
 }
