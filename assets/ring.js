@@ -647,7 +647,9 @@
     const sent = row.querySelector('[data-field="sent"]');
     const rcvd = row.querySelector('[data-field="rcvd"]');
     api('report', { pid: inp.dataset.pid, sent: sent.value, rcvd: rcvd.value })
-      .then(() => {
+      .then((j) => {
+        // Om Sendt-rapporten kom fram til Radiovær (se inc/radiovaer_rapport.php). Bare i konsollen.
+        if (j.radiovaer) console.info('Radiovær:', j.radiovaer.sendt ? 'sendt' : 'ikke sendt', j.radiovaer.kode || '', j.radiovaer.melding || '');
         delete sent.dataset.dirty; delete rcvd.dataset.dirty;
         row.classList.add('saved'); setTimeout(() => row.classList.remove('saved'), 900);
       })

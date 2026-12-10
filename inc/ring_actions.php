@@ -43,15 +43,10 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
            ON DUPLICATE KEY UPDATE rst_sent = VALUES(rst_sent), rst_rcvd = VALUES(rst_rcvd), updated_at = VALUES(updated_at)',
             [$pid, 'u:' . $user['id'], $sent, $clean($in['rcvd'] ?? ''), now_utc()]);
         // Ny eller rettet Sendt-rapport går videre til Radiovær (det brukeren hørte av motstasjonen akkurat nå).
-        if ($sent !== '' && $sent !== $before) {
+        // Statusen gis tilbake i svaret (api.php: radiovaer), så det synes i nettleseren om den kom fram.
+        if ($sent !== '') {
             require_once __DIR__ . '/radiovaer_rapport.php';
-            try {
-                if (radiovaer_report_enabled() && ($r = radiovaer_report_payload($ring, $occ, $user, $participant, $sent))) {
-                    radiovaer_report_send_later($r);
-                }
-            } catch (Throwable $e) {
-                error_log('RingQSO: rapport til Radiovær: ' . $e->getMessage()); // rapporten er lagret uansett
-            }
+            $GLOBALS['RADIOVAER_REPORT_STATUS'] = radiovaer_report_handle($ring, $occ, $user, $participant, $sent, $before);
         }
         return $occ;
     }
