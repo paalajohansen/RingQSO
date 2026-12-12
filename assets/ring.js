@@ -185,7 +185,7 @@
     if (!l) return ['', 'Radiovær ga ingen sjanse for QSO', ''];
     if (typeof l.reliability !== 'number') {
       // Avsluttet ring: Radiovær regner ikke QSO-sjansen for timer som har passert, så den ble ikke hentet i tide.
-      if (state && state.snap && /bare fra nå/.test(l.reason || '')) return ['', 'QSO-sjansen ble ikke lagret: den må hentes fra Radiovær i timen ringen ble avsluttet, og det rakk vi ikke for deg.', ''];
+      if (state && state.snap && /bare fra nå/.test(l.reason || '')) return ['', 'QSO-sjansen ble ikke lagret: Radiovær regner den bare fra nå og framover, og den ble ikke hentet like etter at ringen ble avsluttet.', ''];
       return ['', l.reason || 'Radiovær regner ikke på denne frekvensen nå', ''];
     }
     const ratings = ['stengt', 'svakt', 'godt', 'meget godt'];

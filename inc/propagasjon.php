@@ -22,26 +22,51 @@ function snapshot_time(array $occ): ?string
     return (new DateTimeImmutable($occ['ended_at'], new DateTimeZone('UTC')))->format('Y-m-d\TH:i\Z');
 }
 
-/** Så lenge etter avslutningen hentes prognosen for nå, når timen ringen ble avsluttet i, har passert. */
-const SNAPSHOT_LATE_MIN = 30;
-
 /**
- * Tidspunktet som sendes til Radiovær, eller null for nå. Radiovær regner QSO-sjansen (circuit reliability) bare fra
- * timen vi er i og framover, ikke for timer som har passert (vinkler og MUF regnes også bakover).
- * Hentes det i samme time som ringen ble avsluttet, brukes avslutningstiden. Har timen akkurat passert (ringen ble
- * avsluttet 19:58 og hentes 20:01), brukes nå, så QSO-sjansen kommer med. Ellers avslutningstiden, uten QSO-sjanse.
+ * Radiovær regner QSO-sjansen (circuit reliability) bare fra nåværende halvtimessteg og framover, og godtar et tidspunkt
+ * høyst ca. 25 minutter tilbake (prøvd 2026-12-12: 09:05 gikk, 09:01 ga «Prognosen gjelder bare fra nå» kl. 09:34).
+ * Vinkler og MUF regnes også bakover. Innen SNAPSHOT_EXACT_MIN etter avslutningen spørres det for avslutningstiden,
+ * innen SNAPSHOT_LATE_MIN for nå (nærmeste tidspunkt QSO-sjansen finnes for), og senere for avslutningstiden uten QSO-sjanse.
  */
+const SNAPSHOT_EXACT_MIN = 20;
+const SNAPSHOT_LATE_MIN = 90;
+
+/** Tidspunktet som sendes til Radiovær, eller null for nå. Se SNAPSHOT_EXACT_MIN. */
 function snapshot_query_time(array $occ): ?string
 {
     $time = snapshot_time($occ);
     if ($time === null) {
         return null;
     }
-    $ended = strtotime($occ['ended_at'] . ' UTC');
-    if (gmdate('YmdH', $ended) < gmdate('YmdH') && time() - $ended <= SNAPSHOT_LATE_MIN * 60) {
+    $age = time() - strtotime($occ['ended_at'] . ' UTC');
+    if ($age > SNAPSHOT_EXACT_MIN * 60 && $age <= SNAPSHOT_LATE_MIN * 60) {
         return null;
     }
     return $time;
+}
+
+/** Om Radiovær svarte uten QSO-sjanse fordi tidspunktet var passert. */
+function snapshot_link_too_old($link): bool
+{
+    return is_array($link) && !is_numeric($link['reliability'] ?? null) && str_contains((string)($link['reason'] ?? ''), 'bare fra nå');
+}
+
+/** Om QSO-sjansen fortsatt kan hentes for ringen (innen SNAPSHOT_LATE_MIN etter avslutningen). */
+function snapshot_link_open(array $occ): bool
+{
+    return !empty($occ['ended_at']) && time() - strtotime($occ['ended_at'] . ' UTC') <= SNAPSHOT_LATE_MIN * 60;
+}
+
+/**
+ * Om det lagrede svaret skal hentes (på nytt): det mangler, eller QSO-sjansen mangler fordi Radiovær ikke regnet
+ * for tidspunktet, og den kan fortsatt hentes.
+ */
+function snapshot_needs_data(?array $data, array $occ): bool
+{
+    if ($data === null) {
+        return true;
+    }
+    return snapshot_link_too_old($data['link'] ?? null) && snapshot_link_open($occ);
 }
 
 /** Om Radiovær fortsatt kan regne for tidspunktet ringen ble avsluttet. */
@@ -214,7 +239,7 @@ function snapshot_missing(array $occ, array $snap): bool
         return false;
     }
     foreach ($snap as $s) {
-        if ($s['data'] === null && $s['km'] !== null && $s['km'] >= 10) {
+        if ($s['km'] !== null && $s['km'] >= 10 && snapshot_needs_data($s['data'], $occ)) {
             return true;
         }
     }
@@ -248,7 +273,7 @@ function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNA
         $snap = snapshot_for_user($ring, $occ, $user);
         $origin = null;
         foreach ($snap as $pid => $s) {
-            if ($s['data'] !== null || $s['km'] === null || $s['km'] < 10 || !isset($parts[$pid])) {
+            if ($s['km'] === null || $s['km'] < 10 || !isset($parts[$pid]) || !snapshot_needs_data($s['data'], $occ)) {
                 continue;
             }
             $origin ??= snapshot_viewer_origin($ring, $occ, $user, $parts);
@@ -274,21 +299,41 @@ function snapshot_fill(array $ring, array $occ, array $userIds, int $limit = SNA
                     $q += station_smeter_params($to['smeter'] ?? null, $ring['mode'], 'to_');
                 }
             }
-            $jobs[] = ['pid' => $pid, 'uid' => (int)$uid, 'url' => RADIOVAER_ANGLE_API . '?' . http_build_query($q)];
+            $jobs[] = ['pid' => $pid, 'uid' => (int)$uid, 'url' => RADIOVAER_ANGLE_API . '?' . http_build_query($q), 'had' => $s['data'] !== null];
             if (count($jobs) >= $limit) {
                 break 2;
             }
         }
     }
     $saved = 0;
-    foreach (radiovaer_fetch_many(array_column($jobs, 'url'), $deadline) as $i => $j) {
+    $results = radiovaer_fetch_many(array_column($jobs, 'url'), $deadline);
+    // Avviste Radiovær tidspunktet for QSO-sjansen («bare fra nå»), spørres det en gang til for nå.
+    $late = [];
+    foreach ($results as $i => $j) {
+        if ($queryTime !== null && is_array($j) && snapshot_link_too_old($j['link'] ?? null) && snapshot_link_open($occ)) {
+            $late[$i] = preg_replace('/&time=[^&]*/', '', $jobs[$i]['url']);
+        }
+    }
+    if ($late) {
+        foreach (array_combine(array_keys($late), radiovaer_fetch_many(array_values($late), $deadline)) as $i => $j) {
+            if (is_array($j) && isset($j['modes'])) {
+                $results[$i] = $j;
+            }
+        }
+    }
+    foreach ($results as $i => $j) {
         if (!is_array($j)) {
             continue; // ingen kontakt: prøves igjen senere
         }
         $keep = isset($j['modes']) && is_array($j['modes'])
             ? ['modes' => $j['modes'], 'best' => $j['best'] ?? null, 'link' => $j['link'] ?? null]
             : ['error' => (string)($j['error'] ?? 'Fikk ikke svar fra Radiovær')];
-        q('UPDATE session_propagation SET data = ?, computed_at = ? WHERE participant_id = ? AND user_id = ? AND data IS NULL',
+        // Et svar uten QSO-sjanse skal ikke erstatte et lagret svar (bare fylle et tomt).
+        $retry = $jobs[$i]['had'];
+        if ($retry && snapshot_link_too_old($keep['link'] ?? null)) {
+            continue;
+        }
+        q('UPDATE session_propagation SET data = ?, computed_at = ? WHERE participant_id = ? AND user_id = ?' . ($retry ? '' : ' AND data IS NULL'),
             [json_encode($keep, JSON_UNESCAPED_UNICODE), now_utc(), $jobs[$i]['pid'], $jobs[$i]['uid']]);
         $saved++;
     }
@@ -355,35 +400,38 @@ function radiovaer_fetch_many(array $urls, ?float $deadline = null): array
     return $out;
 }
 
-/** Så mange sekunder kan ringlederen måtte vente på «Avslutt ringen» når prognosen ikke kan hentes etter svaret. */
+/** Så mange sekunder kan ringlederen måtte vente på «Avslutt ringen» mens prognosen hentes. */
 const SNAPSHOT_INLINE_S = 8;
 
 /**
  * Når ringen avsluttes: lås posisjonene, og hent prognosen med QSO-sjansen for deltakerne som er brukere her med en gang.
- * Det må skje mens vi fortsatt er i timen ringen ble avsluttet: Radiovær regner ikke QSO-sjanse for timer som har passert.
- * Med PHP-FPM/LiteSpeed hentes den etter at svaret er sendt, så ringlederen ikke må vente. Ellers hentes det som rekkes
- * på noen sekunder før svaret, og resten når hver bruker åpner ringen.
+ * Det må skje straks: Radiovær regner ikke QSO-sjanse for tidspunkter som har passert (se SNAPSHOT_EXACT_MIN).
+ * Det hentes før svaret (høyst SNAPSHOT_INLINE_S sekunder), fordi arbeid etter svaret (fastcgi_finish_request) ikke er
+ * til å stole på hos webhotellet. Det som ikke rekkes, hentes etter svaret med PHP-FPM/LiteSpeed, og ellers når hver
+ * bruker åpner ringen.
  */
 function snapshot_on_end(array $ring, array $occ): void
 {
     snapshot_freeze($ring, $occ);
-    $run = function (?float $deadline) use ($ring, $occ) {
+    $run = function (?float $deadline) use ($ring, $occ): bool {
         try {
             $calls = array_values(array_unique(array_map('base_callsign', q('SELECT callsign FROM participants WHERE session_id = ?', [$occ['id']])->fetchAll(PDO::FETCH_COLUMN))));
             if (!$calls) {
-                return;
+                return true;
             }
             $ids = array_map('intval', q('SELECT id FROM users WHERE callsign IN (' . implode(',', array_fill(0, count($calls), '?')) . ')', $calls)->fetchAll(PDO::FETCH_COLUMN));
             $occ = find_session((int)$ring['id'], $occ['date']) ?: $occ;
             for ($i = 0; $i < 8 && ($deadline === null || microtime(true) < $deadline - 0.5)
                 && snapshot_fill($ring, $occ, $ids, SNAPSHOT_FILL_LIMIT, $deadline) > 0; $i++) {
             }
+            return $deadline === null || microtime(true) < $deadline - 0.5;
         } catch (Throwable $e) {
             error_log('RingQSO: øyeblikksbilde: ' . $e->getMessage());
+            return true;
         }
     };
-    if (!function_exists('fastcgi_finish_request') && !function_exists('litespeed_finish_request')) {
-        $run(microtime(true) + SNAPSHOT_INLINE_S);
+    $done = $run(microtime(true) + SNAPSHOT_INLINE_S);
+    if ($done || (!function_exists('fastcgi_finish_request') && !function_exists('litespeed_finish_request'))) {
         return;
     }
     register_shutdown_function(function () use ($run) {
