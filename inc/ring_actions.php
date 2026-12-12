@@ -36,7 +36,8 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         if (!$user) action_fail('Logg inn for å skrive rapporter.', 403);
         if ($ended) action_fail('Ringen er avsluttet.');
         if (!$participant) action_fail('Fant ikke deltakeren.', 404);
-        $clean = fn($v) => mb_substr(strtoupper(trim((string)$v)), 0, 8);
+        // Bare «+10», «+15» osv. betyr 59+10, 59+15 (som fmtRst i assets/ring.js, i tilfelle rapporten kommer fra et annet sted).
+        $clean = fn($v) => mb_substr(preg_replace('/^\+\s*(\d{1,2})$/', '59+$1', strtoupper(trim((string)$v))), 0, 8);
         $sent = $clean($in['sent'] ?? '');
         $before = q('SELECT rst_sent FROM reports WHERE participant_id = ? AND owner_key = ?', [$pid, 'u:' . $user['id']])->fetchColumn();
         q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)

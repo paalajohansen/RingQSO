@@ -178,7 +178,7 @@ page_head('Brukermanual', 'manual');
         <dt>Mottatt</dt><dd>Rapporten du fikk fra stasjonen.</dd>
         <dt>Notat</dt><dd>Fritt felt for det du vil huske mens ringen pågår.</dd>
       </dl>
-      <p>På ringer med modus SSB, AM eller FM blir for eksempel <b>5915</b> skrevet om til <b>59+15</b> og <b>595</b> til <b>59+5</b> når du går ut av feltet eller trykker Enter. Det gjelder 59 fulgt av 5 til 99. På CW, DMR og andre moduser står rapporten som du skrev den, for eksempel 599.</p>
+      <p>På ringer med modus SSB, AM eller FM blir for eksempel <b>5915</b> skrevet om til <b>59+15</b> og <b>595</b> til <b>59+5</b> når du går ut av feltet eller trykker Enter. Det gjelder 59 fulgt av 5 til 99. På CW, DMR og andre moduser står rapporten som du skrev den, for eksempel 599. Skriver du bare <b>+10</b>, <b>+15</b> og lignende, blir det <b>59+10</b> og <b>59+15</b> på alle moduser.</p>
       <p><b>Rapportene</b> krever innlogging. De lagres når du går ut av feltet, og raden blinker kort når det er gjort. Bare du ser rapportene dine, og de blir med i ADIF-loggen din.</p>
       <p>På ringer fra 160 til 6 m sendes <b>Sendt</b>-rapporten også til <a href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener">Radiovær</a> når du går ut av feltet. Den brukes der som en måling av forholdene akkurat nå, sammen med posisjonene (gridlokator), båndet, modusen og stasjonene dere har lagret i <b>Din stasjon</b>. Radiovær viser ikke kallesignaler eller lokatorer. Rapporten sendes bare når begge posisjonene er kjent.</p>
       <p><b>Notatene</b> kan alle bruke, også uten innlogging. De lagres aldri: de finnes bare i nettleserfanen og forsvinner når du lukker eller forlater siden.</p>

@@ -629,10 +629,14 @@
 
   // På tale-ringer (SSB, AM, FM) blir 5915 til 59+15 (og 595 til 59+5) når man forlater rapportfeltet eller trykker Enter.
   // Gjelder 59 fulgt av 5–99 dB.
-  // Andre moduser endres ikke, så 599 på CW og DMR blir stående. Gjelder både listen og Legg til-feltene.
+  // Andre moduser endres ikke, så 599 på CW og DMR blir stående (bortsett fra bare «+10», som blir 59+10 overalt). Gjelder både listen og Legg til-feltene.
   // Lytter i capture-fasen, så verdien er ferdig formatert før den lagres eller skjemaet sendes.
   function fmtRst(inp) {
-    if (!R.phone || !inp || !inp.classList.contains('rst')) return;
+    if (!inp || !inp.classList.contains('rst')) return;
+    // Bare «+10», «+15» osv. betyr 59+10, 59+15 (alle moduser).
+    const plus = inp.value.trim().match(/^\+\s*(\d{1,2})$/);
+    if (plus) inp.value = '59+' + plus[1];
+    if (!R.phone) return;
     const m = inp.value.trim().match(/^59\s*\+?\s*([5-9]|[1-9]\d)$/);
     if (m) inp.value = '59+' + m[1];
   }
