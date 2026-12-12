@@ -64,14 +64,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             snapshot_fill($ring, $occ, [(int)$user['id']]);
         }
     }
+    // Slett én feilregistrert Sendt-rapport fra listen over rapporter som er gitt (høyreklikk på Sendt-feltet).
+    // Svarer med status som vanlig, så listen og feltet oppdateres.
+    if ($action === 'report_delete') {
+        if (!$user) fail('Logg inn for å endre rapporter.', 403);
+        if ($occ['status'] === 'avsluttet') fail('Ringen er avsluttet.');
+        $pid = (int)($_POST['pid'] ?? 0);
+        if (!$occ['id'] || !q('SELECT 1 FROM participants WHERE id = ? AND session_id = ?', [$pid, $occ['id']])->fetchColumn()) fail('Fant ikke deltakeren.', 404);
+        require_once __DIR__ . '/inc/rapport_beste.php';
+        report_history_delete($pid, 'u:' . $user['id'], (int)($_POST['hid'] ?? 0));
+    }
     // Selve handlingene ligger i inc/ring_actions.php, felles med API-et for eksterne tjenester.
-    if ($action !== 'propagation') try {
+    if ($action !== 'propagation' && $action !== 'report_delete') try {
         $occ = ring_action($ring, $occ, $user, $action, $_POST);
     } catch (RingActionError $e) {
         fail($e->getMessage(), $e->getCode() === 409 ? 400 : $e->getCode());
     }
     if ($action === 'report') {
-        out(['ok' => true, 'radiovaer' => $GLOBALS['RADIOVAER_REPORT_STATUS'] ?? null]);
+        require_once __DIR__ . '/inc/rapport_beste.php';
+        $hist = report_history_for((int)$occ['id'], 'u:' . $user['id']);
+        out(['ok' => true, 'hist' => $hist[(int)($_POST['pid'] ?? 0)] ?? [], 'radiovaer' => $GLOBALS['RADIOVAER_REPORT_STATUS'] ?? null]);
     }
 }
 
@@ -228,6 +240,13 @@ $reports = [];
 $key = report_owner_key();
 foreach ($key === null ? [] : q('SELECT r.participant_id, r.rst_sent, r.rst_rcvd FROM reports r JOIN participants p ON p.id = r.participant_id WHERE p.session_id = ? AND r.owner_key = ?', [$sid, $key]) as $r) {
     $reports[$r['participant_id']] = ['sent' => $r['rst_sent'], 'rcvd' => $r['rst_rcvd']];
+}
+// Alle Sendt-rapportene man har gitt, eldste først: til pilen opp/ned og listen med sletting mens ringen går.
+if ($key !== null && $sid && !$ended) {
+    require_once __DIR__ . '/inc/rapport_beste.php';
+    foreach (report_history_for((int)$sid, $key) as $pid => $list) {
+        if (isset($reports[$pid])) $reports[$pid]['hist'] = $list;
+    }
 }
 $state['reports'] = (object)$reports;
 

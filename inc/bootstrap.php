@@ -53,10 +53,20 @@ function end_forgotten_sessions(PDO $pdo): void
     if ($hours <= 0) {
         return;
     }
+    $where = "status = 'aktiv' AND started_at IS NOT NULL AND started_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? HOUR)";
+    $st = $pdo->prepare("SELECT id FROM ring_sessions WHERE $where");
+    $st->execute([$hours]);
+    $ids = $st->fetchAll(PDO::FETCH_COLUMN);
+    if (!$ids) {
+        return;
+    }
     $pdo->prepare("UPDATE ring_sessions SET status = 'avsluttet', current_participant_id = NULL, message = NULL,
                      ended_at = DATE_ADD(started_at, INTERVAL ? HOUR)
-                   WHERE status = 'aktiv' AND started_at IS NOT NULL AND started_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? HOUR)")
+                   WHERE $where")
         ->execute([$hours, $hours]);
+    // Som ved «Avslutt ringen»: den beste Sendt-rapporten blir stående.
+    require_once __DIR__ . '/rapport_beste.php';
+    reports_keep_best($ids);
 }
 
 /**

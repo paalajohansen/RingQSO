@@ -43,6 +43,9 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE rst_sent = VALUES(rst_sent), rst_rcvd = VALUES(rst_rcvd), updated_at = VALUES(updated_at)',
             [$pid, 'u:' . $user['id'], $sent, $clean($in['rcvd'] ?? ''), now_utc()]);
+        // Hver ny Sendt-rapport huskes, så den beste kan lagres når ringen avsluttes (inc/rapport_beste.php).
+        require_once __DIR__ . '/rapport_beste.php';
+        report_history_add($pid, 'u:' . $user['id'], $sent);
         // Ny eller rettet Sendt-rapport går videre til Radiovær (det brukeren hørte av motstasjonen akkurat nå).
         // Statusen gis tilbake i svaret (api.php: radiovaer), så det synes i nettleseren om den kom fram.
         if ($sent !== '') {
@@ -102,6 +105,8 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             if (($sent !== '' || $rcvd !== '') && $user) {
                 q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)',
                     [$newPid, 'u:' . $user['id'], $sent, $rcvd, $now]);
+                require_once __DIR__ . '/rapport_beste.php';
+                report_history_add($newPid, 'u:' . $user['id'], $sent);
             }
             $occ['added_participant_id'] = $newPid;
             break;
@@ -216,6 +221,9 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
     // Øyeblikksbildet av avstand, vinkler, MUF og QSO-sjanse tas når ringen avsluttes, og forkastes hvis den åpnes igjen.
     require_once __DIR__ . '/propagasjon.php';
     if ($action === 'end') {
+        // Den beste Sendt-rapporten som ble gitt gjennom ringen, er den som lagres.
+        require_once __DIR__ . '/rapport_beste.php';
+        reports_keep_best([(int)$occ['id']]);
         snapshot_on_end($ring, $occ);
     } elseif ($occ['status'] !== 'avsluttet' && !empty($occ['frozen_at'])) {
         snapshot_unfreeze((int)$occ['id']);
