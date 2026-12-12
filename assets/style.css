@@ -221,6 +221,26 @@ table.plist button.hand.blink { animation: ropert 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { table.plist button.hand.blink { animation-duration: 2.5s; } }
 input.note { width: 14em; min-width: 9em; padding: 6px 8px; }
 input.rst { width: 5.5em; padding: 6px 8px; font-family: var(--f-mono); text-align: center; }
+table.plist td.rst-cell { white-space: nowrap; }
+/* Pil ved Sendt-feltet: ny rapport bedre (▲) eller dårligere (▼) enn forrige. Trykk viser alle rapportene. */
+button.trend { margin-left: 4px; padding: 2px 4px; border: 0; background: none; font-size: .8rem; line-height: 1; cursor: pointer; vertical-align: middle; }
+button.trend.up { color: var(--teal-deep); }
+button.trend.down { color: var(--accent); }
+.hist-pop { position: absolute; z-index: 50; min-width: 12em; max-width: 90vw; padding: 10px 12px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.hist-pop b { display: block; margin-bottom: 6px; }
+.hist-pop ul { list-style: none; margin: 0; padding: 0; }
+.hist-pop li { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
+.hist-pop li:first-child { border-top: 0; }
+.hist-pop li .rst-txt { font-family: var(--f-mono); min-width: 4.5em; }
+.hist-pop li small { color: var(--muted); }
+.hist-pop li button { margin-left: auto; }
+.hist-pop .tag-best { font-size: .75rem; padding: 1px 6px; border-radius: 999px; background: var(--teal-soft); color: var(--teal-deep); }
+.hist-pop .hint { margin: 6px 0 0; }
+table.plist td.rst-cell { white-space: nowrap; }
+.trend { display: inline-block; width: 1em; margin-left: 4px; font-size: .8rem; vertical-align: middle; }
+.trend.up { color: var(--teal-deep); }
+.trend.down { color: var(--accent); }
 form.edit-who { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 form.edit-who input[type="text"] { width: 9em; min-width: 7em; flex: 1 1 8em; padding: 6px 8px; }
 form.edit-who b { margin-right: 4px; }

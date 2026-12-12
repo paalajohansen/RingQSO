@@ -8,6 +8,8 @@
   let signature = '';
   let timer = null;
   const notes = new Map();
+  // Sendt-rapportene man har gitt hver deltaker i ringen, eldste først (api.php: reports[pid].hist).
+  const hist = new Map();
   let editing = null; // deltakeren ringlederen retter navn og QTH på nå
   // Tilfeldig nøkkel for denne fanen (fra topp.js), bare til seertellerne. Den knyttes ikke til hvem du er.
   const viewer = window.SEER || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -342,6 +344,11 @@
         const r = s.reports[inp.dataset.pid];
         inp.value = r ? r[inp.dataset.field] : '';
       });
+      table.querySelectorAll('input[data-field="sent"]').forEach((inp) => {
+        const r = s.reports[inp.dataset.pid];
+        hist.set(inp.dataset.pid, (r && r.hist) || []);
+        showTrend(inp);
+      });
     }
 
     if (!open && $('logHint')) {
@@ -516,7 +523,8 @@
       // Ingen rapport for seg selv, men notatfeltet finnes på alle rader.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
         ...(wide ? wideCells(s, p, self) : []),
-        canReport ? el('td', {}, self ? null : rstInput(p, 'sent')) : null,
+        canReport ? el('td', { class: 'rst-cell' }, self ? null : rstInput(p, 'sent'),
+          self ? null : el('button', { type: 'button', class: 'trend', 'data-trend': p.id, hidden: true })) : null,
         canReport ? el('td', {}, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd')) : null,
         el('td', {}, noteInput(p)));
       if (s.leader) {
@@ -620,6 +628,109 @@
     });
   }
 
+  // Poeng for en rapport, høyere er bedre: R, så S, så +dB, så T. Tåler 57, 59, 599, 59+10 og 5/9.
+  // Samme regning som rst_score() i inc/rapport_beste.php, der den beste rapporten lagres når ringen avsluttes.
+  function rstScore(v) {
+    const m = String(v || '').toUpperCase().replace(/[\s/]/g, '').match(/^([1-5])([0-9])([1-9])?(?:\+(\d{1,2}))?/);
+    if (!m) return null;
+    return Number(m[1]) * 10000 + Number(m[2]) * 1000 + Number(m[4] || 0) * 10 + Number(m[3] || 0);
+  }
+
+  // Liten pil ved Sendt-feltet når man har gitt samme deltaker en ny rapport:
+  // ▲ når den nye er bedre enn forrige, ▼ når den er dårligere. Trykk på pilen viser alle rapportene.
+  function showTrend(inp) {
+    const tag = table.querySelector('[data-trend="' + inp.dataset.pid + '"]');
+    if (!tag) return;
+    const list = hist.get(inp.dataset.pid) || [];
+    const last = list[list.length - 1];
+    const prev = list[list.length - 2];
+    const now = last && last.rst === inp.value ? rstScore(last.rst) : null;
+    const before = prev ? rstScore(prev.rst) : null;
+    const dir = now === null || before === null || now === before ? '' : (now > before ? 'up' : 'down');
+    tag.hidden = !dir;
+    tag.className = 'trend' + (dir ? ' ' + dir : '');
+    tag.textContent = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '';
+    tag.title = dir ? (dir === 'up' ? 'Bedre' : 'Dårligere') + ' enn forrige rapport (' + prev.rst + '). Trykk for å se alle.' : '';
+    tag.ariaLabel = tag.title;
+  }
+
+  // Høyreklikk (langt trykk på mobil) på Sendt-feltet: liste over alle rapportene man har gitt deltakeren,
+  // med ✕ for å slette en som ble feilregistrert. Den beste lagres når ringen avsluttes.
+  let histPop = null;
+  function closeHist() { if (histPop) { histPop.remove(); histPop = null; } }
+  function hhmm(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? '' : d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' });
+  }
+  function openHist(inp) {
+    closeHist();
+    const pid = inp.dataset.pid;
+    const list = hist.get(pid) || [];
+    const row = inp.closest('tr');
+    const call = row ? row.querySelector('th') : null;
+    const scores = list.map((h) => rstScore(h.rst));
+    const top = Math.max(...scores.filter((x) => x !== null), -1);
+    const bestIdx = scores.indexOf(top);
+    const ul = el('ul');
+    list.slice().reverse().forEach((h) => {
+      const best = list.indexOf(h) === bestIdx && list.length > 1;
+      ul.append(el('li', {}, el('span', { class: 'rst-txt' }, h.rst), el('small', {}, hhmm(h.at)),
+        best ? el('span', { class: 'tag-best', title: 'Denne lagres når ringen avsluttes' }, 'Beste') : null,
+        el('button', { type: 'button', class: 'mini ghost', 'data-hist-del': h.id, 'data-pid': pid, title: 'Slett rapporten', ariaLabel: 'Slett rapporten ' + h.rst }, '✕')));
+    });
+    histPop = el('div', { class: 'hist-pop', role: 'dialog', ariaLabel: 'Rapporter gitt' },
+      el('b', {}, 'Rapporter gitt' + (call && call.querySelector('a') ? ' til ' + call.querySelector('a').textContent : '')),
+      list.length ? ul : el('p', { class: 'hint' }, 'Ingen rapporter ennå.'),
+      list.length > 1 ? el('p', { class: 'hint' }, 'Den beste lagres når ringen avsluttes.') : null);
+    document.body.append(histPop);
+    const r = inp.getBoundingClientRect();
+    const w = histPop.offsetWidth;
+    histPop.style.top = (window.scrollY + r.bottom + 4) + 'px';
+    histPop.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - w - 8)) + 'px';
+  }
+  table.addEventListener('contextmenu', (e) => {
+    const inp = e.target.closest('input[data-field="sent"]');
+    if (!inp) return;
+    e.preventDefault();
+    openHist(inp);
+  });
+  // iOS gir ingen contextmenu ved langt trykk, så det måles selv.
+  let pressTimer = null;
+  table.addEventListener('touchstart', (e) => {
+    const inp = e.target.closest('input[data-field="sent"]');
+    if (!inp) return;
+    pressTimer = setTimeout(() => { pressTimer = null; openHist(inp); }, 600);
+  }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach((t) => table.addEventListener(t, () => { clearTimeout(pressTimer); pressTimer = null; }, { passive: true }));
+  table.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-trend]');
+    if (!b) return;
+    const inp = table.querySelector('input[data-field="sent"][data-pid="' + b.dataset.trend + '"]');
+    if (inp) openHist(inp);
+  });
+  document.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-hist-del]');
+    if (del) {
+      api('report_delete', { pid: del.dataset.pid, hid: del.dataset.histDel })
+        .then((s) => {
+          const inp = table.querySelector('input[data-field="sent"][data-pid="' + del.dataset.pid + '"]');
+          render(s);
+          if (inp && s.reports) {
+            const r = s.reports[del.dataset.pid];
+            inp.value = r ? r.sent : '';
+            delete inp.dataset.dirty;
+            hist.set(del.dataset.pid, (r && r.hist) || []);
+            showTrend(inp);
+            openHist(inp);
+          }
+        })
+        .catch((err) => alert(err.message));
+      return;
+    }
+    if (histPop && !histPop.contains(e.target) && !e.target.closest('button[data-trend]')) closeHist();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHist(); });
+
   function noteInput(p) {
     return el('input', {
       type: 'text', class: 'note', maxLength: 200, value: notes.get(p.id) || '',
@@ -659,6 +770,7 @@
         // Om Sendt-rapporten kom fram til Radiovær (se inc/radiovaer_rapport.php). Bare i konsollen.
         if (j.radiovaer) console.info('Radiovær:', j.radiovaer.sendt ? 'sendt' : 'ikke sendt', j.radiovaer.kode || '', j.radiovaer.melding || '');
         delete sent.dataset.dirty; delete rcvd.dataset.dirty;
+        if (j.hist) { hist.set(sent.dataset.pid, j.hist); showTrend(sent); }
         row.classList.add('saved'); setTimeout(() => row.classList.remove('saved'), 900);
       })
       .catch((err) => alert(err.message));
