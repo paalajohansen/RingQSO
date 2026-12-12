@@ -157,7 +157,7 @@ page_head('Min side', 'min_side');
       <label>QTH<input type="text" name="own_qth" value="<?= h($f['own_qth']) ?>" maxlength="80" autocomplete="off"></label>
       <?php if ($loc): ?>
       <label>Gridlokator<input type="text" name="locator" value="<?= h($f['locator']) ?>" maxlength="10" placeholder="f.eks. JO59jw" autocapitalize="characters" autocomplete="off" spellcheck="false">
-        <span class="hint">Brukes til å vise avstanden i km mellom deg og de andre deltakerne på ringsiden (bare for innloggede). Står feltet tomt, brukes postnummeret ditt i kallesignallista til Nkom.</span></label>
+        <span class="hint">Endrer ikke QTH i deltakerlisten. Gridlokatoren brukes til å beregne bølgeutbredelsen mellom deg og de andre deltakerne på ringsiden: avstand, retning, utstrålingsvinkel og QSO-sjanse. Står feltet tomt, brukes postnummeret ditt i kallesignallista til Nkom.</span></label>
       <?php endif; ?>
       <div class="row"><button type="submit" name="eget" value="1">Lagre</button></div>
     </form>

@@ -108,6 +108,9 @@ page_head($ring['name']);
       <label class="locator">Gridlokator<input type="text" name="locator" maxlength="10" value="<?= h($myLocator) ?>" placeholder="f.eks. JO59jw" autocapitalize="characters" spellcheck="false"<?= $myLocator !== '' ? ' readonly title="Hentet fra Min side. Endres der."' : ' title="Lagres på Min side første gang"' ?>></label>
       <?php endif; ?>
       <label class="gain"<?= $station['antenna'] === 'tilpasset' ? '' : ' hidden' ?>>Forsterkning<span class="unit-wrap"><input type="text" name="gain_dbi" inputmode="decimal" maxlength="5" value="<?= $station['gain_dbi'] === null ? '' : h(number_format($station['gain_dbi'], 1, ',', '')) ?>" placeholder="2,1"> <span class="unit">dBi</span></span></label>
+      <?php if ($myLocator !== null): ?>
+      <span class="hint">Gridlokatoren endrer ikke QTH i deltakerlisten. Den brukes til å beregne bølgeutbredelsen mellom deg og de andre deltakerne.</span>
+      <?php endif; ?>
     </form>
     <p class="err pad" id="stationErr" hidden></p>
   </section>
