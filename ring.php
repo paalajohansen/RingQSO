@@ -126,6 +126,8 @@ page_head($ring['name']);
         <a class="btn ghost" href="ring_rediger.php?id=<?= (int)$ring['id'] ?>">Endre</a>
       </div>
     </div>
+    <!-- Vises mens «Avslutt ringen» venter på QSO-sjansen fra Radiovær (inc/propagasjon.php), forsvinner når ringen er avsluttet. -->
+    <p class="busy pad" id="endBusy" role="status" hidden><span class="spinner" aria-hidden="true"></span>Ringen avsluttes … Venter på API-kall til Radiovær.</p>
     <?php if ($checkinOnly): ?>
     <!-- Kun innsjekk: kallesignal og rapport sendt/mottatt på første linje, navn og QTH på linja under. -->
     <form class="add checkin pad when-open" id="addForm" autocomplete="off">

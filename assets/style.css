@@ -348,3 +348,8 @@ pre.api { font-family: var(--f-mono); font-size: 0.82rem; background: var(--bg);
 table.api-ref { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 table.api-ref th, table.api-ref td { padding: 6px 8px; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
 table.api-ref td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+/* «Ringen avsluttes …» mens QSO-sjansen hentes fra Radiovær. */
+.busy { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.9rem; color: var(--muted); }
+.busy[hidden] { display: none; }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
