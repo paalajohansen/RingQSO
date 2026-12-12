@@ -797,7 +797,11 @@
       if (now < R.earliestStart) return leaderError(R.wrongDay);
     }
     leaderError('');
-    api(act, { pid: b.dataset.pid || '', dir: b.dataset.dir || '' }).then(render).catch((err) => leaderError(err.message));
+    // «Avslutt ringen» henter QSO-sjansen fra Radiovær før svaret, så det kan ta noen sekunder. Vis det mens vi venter.
+    const busy = act === 'end' ? $('endBusy') : null;
+    if (busy) { busy.hidden = false; b.disabled = true; }
+    api(act, { pid: b.dataset.pid || '', dir: b.dataset.dir || '' }).then(render).catch((err) => leaderError(err.message))
+      .finally(() => { if (busy) { busy.hidden = true; b.disabled = false; } });
   });
 
   const addForm = $('addForm');
