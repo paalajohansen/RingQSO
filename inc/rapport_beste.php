@@ -1,6 +1,6 @@
 <?php
-// Beste rapport gjennom ringen. Sendt-rapporten kan endres mange ganger mens ringen går, og hver av dem lagres i
-// report_history (migrering 025). reports.rst_sent er den siste; når ringen avsluttes, blir den beste stående.
+// Beste rapport gjennom ringen. Sendt- og Mottatt-rapporten kan endres mange ganger mens ringen går, og hver av dem
+// lagres i report_history (migrering 025/026). reports har den siste; når ringen avsluttes, blir den beste stående.
 // Samme poengregning som rstScore() i assets/ring.js.
 
 /**
@@ -35,45 +35,53 @@ function rst_best_of(array $list): string
     return $best;
 }
 
-/** Legg til en ny Sendt-rapport i listen, hvis den er forskjellig fra den siste. */
-function report_history_add(int $pid, string $owner, string $sent): void
+/** Feltet i reports for en rapporttype: sent → rst_sent, rcvd → rst_rcvd. */
+function report_column(string $field): string
 {
-    if ($sent === '') return;
-    $last = q('SELECT rst_sent FROM report_history WHERE participant_id = ? AND owner_key = ? ORDER BY id DESC LIMIT 1', [$pid, $owner])->fetchColumn();
-    if ($last === $sent) return;
-    q('INSERT INTO report_history (participant_id, owner_key, rst_sent, given_at) VALUES (?, ?, ?, ?)', [$pid, $owner, $sent, now_utc()]);
+    return $field === 'rcvd' ? 'rst_rcvd' : 'rst_sent';
+}
+
+/** Legg til en ny Sendt- eller Mottatt-rapport ($field sent/rcvd) i listen, hvis den er forskjellig fra den siste. */
+function report_history_add(int $pid, string $owner, string $field, string $rst): void
+{
+    if ($rst === '') return;
+    $last = q('SELECT rst FROM report_history WHERE participant_id = ? AND owner_key = ? AND field = ? ORDER BY id DESC LIMIT 1', [$pid, $owner, $field])->fetchColumn();
+    if ($last === $rst) return;
+    q('INSERT INTO report_history (participant_id, owner_key, field, rst, given_at) VALUES (?, ?, ?, ?, ?)', [$pid, $owner, $field, $rst, now_utc()]);
 }
 
 /**
- * Slett én feilregistrert rapport fra listen. Var det den siste, blir rapporten før den gjeldende (eller tom).
- * Gir den nye gjeldende Sendt-rapporten.
+ * Slett én feilregistrert rapport fra listen. Var det den siste, blir rapporten før den gjeldende (eller tom),
+ * i Sendt eller Mottatt etter hva den slettede var.
  */
-function report_history_delete(int $pid, string $owner, int $hid): string
+function report_history_delete(int $pid, string $owner, int $hid): void
 {
-    q('DELETE FROM report_history WHERE id = ? AND participant_id = ? AND owner_key = ?', [$hid, $pid, $owner]);
-    $last = (string)q('SELECT rst_sent FROM report_history WHERE participant_id = ? AND owner_key = ? ORDER BY id DESC LIMIT 1', [$pid, $owner])->fetchColumn();
-    q('UPDATE reports SET rst_sent = ?, updated_at = ? WHERE participant_id = ? AND owner_key = ?', [$last, now_utc(), $pid, $owner]);
-    return $last;
+    $field = q('SELECT field FROM report_history WHERE id = ? AND participant_id = ? AND owner_key = ?', [$hid, $pid, $owner])->fetchColumn();
+    if ($field === false) return;
+    q('DELETE FROM report_history WHERE id = ?', [$hid]);
+    $last = (string)q('SELECT rst FROM report_history WHERE participant_id = ? AND owner_key = ? AND field = ? ORDER BY id DESC LIMIT 1', [$pid, $owner, $field])->fetchColumn();
+    q('UPDATE reports SET ' . report_column($field) . ' = ?, updated_at = ? WHERE participant_id = ? AND owner_key = ?', [$last, now_utc(), $pid, $owner]);
 }
 
-/** Listene for én bruker i én gjennomføring: [participant_id => [[id, rst, at], ...]], eldste først. */
+/** Listene for én bruker i én gjennomføring: [participant_id => ['sent' => [[id, rst, at], ...], 'rcvd' => [...]]], eldste først. */
 function report_history_for(int $sid, string $owner): array
 {
     $out = [];
     try {
-        foreach (q('SELECT h.id, h.participant_id, h.rst_sent, h.given_at FROM report_history h JOIN participants p ON p.id = h.participant_id
+        foreach (q('SELECT h.id, h.participant_id, h.field, h.rst, h.given_at FROM report_history h JOIN participants p ON p.id = h.participant_id
                     WHERE p.session_id = ? AND h.owner_key = ? ORDER BY h.id', [$sid, $owner]) as $h) {
-            $out[$h['participant_id']][] = ['id' => (int)$h['id'], 'rst' => $h['rst_sent'], 'at' => $h['given_at'] . 'Z'];
+            $out[$h['participant_id']] ??= ['sent' => [], 'rcvd' => []];
+            $out[$h['participant_id']][$h['field']][] = ['id' => (int)$h['id'], 'rst' => $h['rst'], 'at' => $h['given_at'] . 'Z'];
         }
     } catch (PDOException $e) {
-        // Migrering 025 ikke kjørt: ingen liste.
+        // Migreringene 025/026 ikke kjørt: ingen liste.
     }
     return $out;
 }
 
 /**
- * Når ringene avsluttes: Sendt-rapporten blir den beste som ble gitt. Kalles fra «Avslutt ringen» og fra
- * end_forgotten_sessions().
+ * Når ringene avsluttes: Sendt- og Mottatt-rapporten blir den beste som ble gitt og mottatt gjennom ringen.
+ * Kalles fra «Avslutt ringen» og fra end_forgotten_sessions(). ADIF-loggen bruker deretter de lagrede.
  */
 function reports_keep_best(array $sessionIds): void
 {
@@ -82,14 +90,15 @@ function reports_keep_best(array $sessionIds): void
     try {
         $in = implode(',', array_fill(0, count($ids), '?'));
         $lists = [];
-        foreach (q("SELECT h.participant_id, h.owner_key, h.rst_sent FROM report_history h JOIN participants p ON p.id = h.participant_id
+        foreach (q("SELECT h.participant_id, h.owner_key, h.field, h.rst FROM report_history h JOIN participants p ON p.id = h.participant_id
                     WHERE p.session_id IN ($in) ORDER BY h.id", $ids) as $h) {
-            $lists[$h['participant_id'] . "\n" . $h['owner_key']][] = $h['rst_sent'];
+            $lists[$h['field'] . "\n" . $h['participant_id'] . "\n" . $h['owner_key']][] = $h['rst'];
         }
         foreach ($lists as $k => $list) {
-            [$pid, $owner] = explode("\n", $k, 2);
+            [$field, $pid, $owner] = explode("\n", $k, 3);
+            $col = report_column($field);
             // Et tømt felt betyr ingen rapport, og blir stående tomt.
-            q("UPDATE reports SET rst_sent = ? WHERE participant_id = ? AND owner_key = ? AND rst_sent <> ''", [rst_best_of($list), (int)$pid, $owner]);
+            q("UPDATE reports SET $col = ? WHERE participant_id = ? AND owner_key = ? AND $col <> ''", [rst_best_of($list), (int)$pid, $owner]);
         }
     } catch (PDOException $e) {
         error_log('reports_keep_best: ' . $e->getMessage());
