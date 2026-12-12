@@ -39,20 +39,25 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         // Bare «+10», «+15» osv. betyr 59+10, 59+15 (som fmtRst i assets/ring.js, i tilfelle rapporten kommer fra et annet sted).
         $clean = fn($v) => mb_substr(preg_replace('/^\+\s*(\d{1,2})$/', '59+$1', strtoupper(trim((string)$v))), 0, 8);
         $sent = $clean($in['sent'] ?? '');
-        $before = q('SELECT rst_sent FROM reports WHERE participant_id = ? AND owner_key = ?', [$pid, 'u:' . $user['id']])->fetchColumn();
+        $rcvd = $clean($in['rcvd'] ?? '');
+        $before = q('SELECT rst_sent, rst_rcvd FROM reports WHERE participant_id = ? AND owner_key = ?', [$pid, 'u:' . $user['id']])->fetch();
         q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE rst_sent = VALUES(rst_sent), rst_rcvd = VALUES(rst_rcvd), updated_at = VALUES(updated_at)',
-            [$pid, 'u:' . $user['id'], $sent, $clean($in['rcvd'] ?? ''), now_utc()]);
+            [$pid, 'u:' . $user['id'], $sent, $rcvd, now_utc()]);
         // Hver ny Sendt- og Mottatt-rapport huskes, så den beste kan lagres når ringen avsluttes (inc/rapport_beste.php).
         require_once __DIR__ . '/rapport_beste.php';
         report_history_add($pid, 'u:' . $user['id'], 'sent', $sent);
-        report_history_add($pid, 'u:' . $user['id'], 'rcvd', $clean($in['rcvd'] ?? ''));
-        // Ny eller rettet Sendt-rapport går videre til Radiovær (det brukeren hørte av motstasjonen akkurat nå).
-        // Statusen gis tilbake i svaret (api.php: radiovaer), så det synes i nettleseren om den kom fram.
-        if ($sent !== '') {
-            require_once __DIR__ . '/radiovaer_rapport.php';
-            $GLOBALS['RADIOVAER_REPORT_STATUS'] = radiovaer_report_handle($ring, $occ, $user, $participant, $sent, $before);
+        report_history_add($pid, 'u:' . $user['id'], 'rcvd', $rcvd);
+        // Nye eller rettede rapporter går videre til Radiovær: Sendt er det brukeren hørte av motstasjonen,
+        // Mottatt det motstasjonen hørte av brukeren. Statusen gis tilbake i svaret (api.php: radiovaer).
+        require_once __DIR__ . '/radiovaer_rapport.php';
+        $status = [];
+        foreach (['sent' => [$sent, 'rst_sent', false], 'rcvd' => [$rcvd, 'rst_rcvd', true]] as $k => [$val, $col, $received]) {
+            if ($val !== '' && $val !== ($before[$col] ?? false)) {
+                $status[$k] = radiovaer_report_handle($ring, $occ, $user, $participant, $val, $before[$col] ?? false, $received);
+            }
         }
+        $GLOBALS['RADIOVAER_REPORT_STATUS'] = $status ?: null;
         return $occ;
     }
 

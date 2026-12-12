@@ -16,9 +16,11 @@ function radiovaer_report_enabled(): bool
 /**
  * Lager rapporten slik Radiovær vil ha den, eller null når den ikke kan sendes
  * (ingen rapport, frekvensen er ikke på et HF-bånd 160–6 m, eller posisjonen til en av stasjonene mangler).
- * $sent er rapporten brukeren ga motstasjonen, altså det brukeren leste av på S-meteret.
+ * I Radiovær er loc/antenna/noise mottakeren (den som leste av S-meteret) og to_* senderen.
+ * Sendt ($received = false): brukeren hørte motstasjonen, så brukeren er mottaker og motstasjonen sender.
+ * Mottatt ($received = true): motstasjonen hørte brukeren, så motstasjonen er mottaker og brukeren sender.
  */
-function radiovaer_report_payload(array $ring, array $occ, array $user, array $participant, string $sent, ?string &$why = null): ?array
+function radiovaer_report_payload(array $ring, array $occ, array $user, array $participant, string $sent, ?string &$why = null, bool $received = false): ?array
 {
     $sent = trim($sent);
     if ($sent === '') {
@@ -43,25 +45,27 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
         $why = 'ukjent posisjon for ' . implode(' og ', $missing) . ' (gridlokator på Min side eller postnummer i Nkom-lista mangler)';
         return null;
     }
+    [$rx, $tx] = $received ? [$other, $me] : [$me, $other];
     $r = [
-        'id' => 'p' . (int)$participant['id'] . 'u' . (int)$user['id'],
+        'id' => 'p' . (int)$participant['id'] . 'u' . (int)$user['id'] . ($received ? 'r' : ''),
         // Posisjonen er gridlokatoren fra Min side, ellers postnummeret i Nkom-lista (som avstanden i deltakerlisten).
-        'loc' => position_locator($pos[$me]),
-        'to_loc' => position_locator($pos[$other]),
+        'loc' => position_locator($pos[$rx]),
+        'to_loc' => position_locator($pos[$tx]),
         // Plusstegn på slutten (59+, 59++, 59+20+) tas bort, så Radiovær får 59 og 59+20. Det lagrede endres ikke.
         'report' => rtrim($sent, '+ ') ?: $sent,
         'mhz' => round($mhz, 4),
         'time' => gmdate('Y-m-d\TH:i:s\Z'),
-        'call' => $me,
-        'to_call' => $other,
+        'call' => $rx,
+        'to_call' => $tx,
     ];
     if ($mode = station_api_mode((string)$ring['mode'])) {
         $r['mode'] = $mode;
     }
 
-    // Egen stasjon på båndet (effekt, antenne og støygulv) og motstasjonens, når de er lagret i «Din stasjon».
+    // Stasjonene på båndet fra «Din stasjon», når de er lagret: mottakerens antenne, effekt og støygulv,
+    // og senderens antenne og effekt (to_*).
     foreach (radiovaer_report_stations([$me, $other], $band) as $cs => $s) {
-        $p = $cs === base_callsign($me) ? '' : 'to_';
+        $p = $cs === base_callsign($rx) ? '' : 'to_';
         $r[$p . 'power'] = $s['power'];
         if ($s['antenna'] !== null) {
             $r[$p . 'antenna'] = $s['antenna'];
@@ -98,18 +102,18 @@ function radiovaer_report_stations(array $callsigns, string $band): array
 }
 
 /**
- * Sender en ny eller rettet Sendt-rapport til Radiovær og gir status til nettleseren:
+ * Sender en ny eller rettet Sendt- eller Mottatt-rapport ($received) til Radiovær og gir status til nettleseren:
  * ['sendt' => bool, 'kode' => HTTP-kode (0 = ingen forbindelse), 'melding' => tekst]. Kaster aldri.
  * Hvert forsøk, også de som ikke sendes, skrives i data/radiovaer_rapporter.log og PHP-feilloggen.
  */
-function radiovaer_report_handle(array $ring, array $occ, array $user, array $participant, string $sent, string|false $before): array
+function radiovaer_report_handle(array $ring, array $occ, array $user, array $participant, string $sent, string|false $before, bool $received = false): array
 {
     try {
         if (!radiovaer_report_enabled()) {
             $st = ['sendt' => false, 'kode' => 0, 'melding' => 'radiovaer_report_token mangler i config.php'];
         } elseif ($sent === $before) {
             $st = ['sendt' => false, 'kode' => 0, 'melding' => 'rapporten er ikke endret'];
-        } elseif (!($r = radiovaer_report_payload($ring, $occ, $user, $participant, $sent, $why))) {
+        } elseif (!($r = radiovaer_report_payload($ring, $occ, $user, $participant, $sent, $why, $received))) {
             $st = ['sendt' => false, 'kode' => 0, 'melding' => (string)$why];
         } else {
             [$code, $resp, $url] = radiovaer_report_post($r);
@@ -118,7 +122,8 @@ function radiovaer_report_handle(array $ring, array $occ, array $user, array $pa
     } catch (Throwable $e) {
         $st = ['sendt' => false, 'kode' => 0, 'melding' => 'feil i RingQSO: ' . $e->getMessage()];
     }
-    radiovaer_report_log($user['callsign'] . ' -> ' . $participant['callsign'] . ' "' . $sent . '": '
+    radiovaer_report_log(($received ? 'mottatt ' . $participant['callsign'] . ' hørte ' . $user['callsign'] : 'sendt ' . $user['callsign'] . ' hørte ' . $participant['callsign'])
+        . ' "' . $sent . '": '
         . ($st['sendt'] ? 'sendt' : 'ikke sendt') . ' ' . $st['kode'] . ' ' . ($st['url'] ?? '') . ' ' . $st['melding']);
     return $st;
 }
