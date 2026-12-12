@@ -51,8 +51,9 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
         // Posisjonen er gridlokatoren fra Min side, ellers postnummeret i Nkom-lista (som avstanden i deltakerlisten).
         'loc' => position_locator($pos[$rx]),
         'to_loc' => position_locator($pos[$tx]),
-        // Plusstegn på slutten (59+, 59++, 59+20+) tas bort, så Radiovær får 59 og 59+20. Det lagrede endres ikke.
-        'report' => rtrim($sent, '+ ') ?: $sent,
+        // Skråstreker (5/8 → 58) og plusstegn på slutten (59+, 59++, 59+20+) tas bort, så Radiovær får 58, 59 og 59+20.
+        // Det lagrede endres ikke.
+        'report' => radiovaer_report_text($sent),
         'mhz' => round($mhz, 4),
         'time' => gmdate('Y-m-d\TH:i:s\Z'),
         'call' => $rx,
@@ -77,6 +78,13 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
         }
     }
     return $r;
+}
+
+/** Rapporten slik den sendes til Radiovær: uten skråstreker og uten plusstegn på slutten. */
+function radiovaer_report_text(string $rst): string
+{
+    $t = rtrim(preg_replace('#\s*/\s*#', '', $rst), '+ ');
+    return $t !== '' ? $t : $rst;
 }
 
 /**
