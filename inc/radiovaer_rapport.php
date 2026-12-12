@@ -48,7 +48,8 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
         // Posisjonen er gridlokatoren fra Min side, ellers postnummeret i Nkom-lista (som avstanden i deltakerlisten).
         'loc' => position_locator($pos[$me]),
         'to_loc' => position_locator($pos[$other]),
-        'report' => $sent,
+        // Plusstegn på slutten (59+, 59++, 59+20+) tas bort, så Radiovær får 59 og 59+20. Det lagrede endres ikke.
+        'report' => rtrim($sent, '+ ') ?: $sent,
         'mhz' => round($mhz, 4),
         'time' => gmdate('Y-m-d\TH:i:s\Z'),
         'call' => $me,
