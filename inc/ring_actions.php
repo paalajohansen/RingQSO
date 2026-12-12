@@ -44,9 +44,10 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE rst_sent = VALUES(rst_sent), rst_rcvd = VALUES(rst_rcvd), updated_at = VALUES(updated_at)',
             [$pid, 'u:' . $user['id'], $sent, $rcvd, now_utc()]);
-        // Hver ny Sendt-rapport huskes, så den beste kan lagres når ringen avsluttes (inc/rapport_beste.php).
+        // Hver ny Sendt- og Mottatt-rapport huskes, så den beste kan lagres når ringen avsluttes (inc/rapport_beste.php).
         require_once __DIR__ . '/rapport_beste.php';
-        report_history_add($pid, 'u:' . $user['id'], $sent);
+        report_history_add($pid, 'u:' . $user['id'], 'sent', $sent);
+        report_history_add($pid, 'u:' . $user['id'], 'rcvd', $rcvd);
         // Nye eller rettede rapporter går videre til Radiovær: Sendt er det brukeren hørte av motstasjonen,
         // Mottatt det motstasjonen hørte av brukeren. Statusen gis tilbake i svaret (api.php: radiovaer).
         require_once __DIR__ . '/radiovaer_rapport.php';
@@ -111,7 +112,8 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
                 q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)',
                     [$newPid, 'u:' . $user['id'], $sent, $rcvd, $now]);
                 require_once __DIR__ . '/rapport_beste.php';
-                report_history_add($newPid, 'u:' . $user['id'], $sent);
+                report_history_add($newPid, 'u:' . $user['id'], 'sent', $sent);
+                report_history_add($newPid, 'u:' . $user['id'], 'rcvd', $rcvd);
             }
             $occ['added_participant_id'] = $newPid;
             break;
@@ -226,7 +228,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
     // Øyeblikksbildet av avstand, vinkler, MUF og QSO-sjanse tas når ringen avsluttes, og forkastes hvis den åpnes igjen.
     require_once __DIR__ . '/propagasjon.php';
     if ($action === 'end') {
-        // Den beste Sendt-rapporten som ble gitt gjennom ringen, er den som lagres.
+        // Den beste Sendt- og Mottatt-rapporten gjennom ringen er den som lagres.
         require_once __DIR__ . '/rapport_beste.php';
         reports_keep_best([(int)$occ['id']]);
         snapshot_on_end($ring, $occ);
