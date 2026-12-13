@@ -66,6 +66,10 @@
   const angleQueue = [];
   let angleBusy = 0;
   const hourStamp = () => new Date().toISOString().slice(0, 13);
+  // Mens ringen pågår, hentes ferske tall fra Radiovær for den som blir prater: tidspunktet stasjonen ble prater
+  // går inn i nøkkelen i stedet for timen, så svaret ikke tas fra hurtigbufferen. Før start brukes starttiden.
+  const freshAt = new Map();
+  let lastSpeaker = null;
   // Stasjonsparametrene til QSO-sjansen (link.reliability): din stasjon fra «Din stasjon», modusen til ringen og
   // motstasjonens lagrede stasjon på båndet (p.st). Uten lagret motstasjon regner Radiovær med 100 W og 2 dBi.
   function stationParams(p) {
@@ -86,7 +90,7 @@
     return q;
   }
   function angleKey(s, p) {
-    return [s.from.lat, s.from.lon, p.km, p.az, s.mhz, s.angleTime || hourStamp(), new URLSearchParams(stationParams(p))].join('|');
+    return [s.from.lat, s.from.lon, p.km, p.az, s.mhz, s.angleTime || freshAt.get(p.id) || hourStamp(), new URLSearchParams(stationParams(p))].join('|');
   }
   // Avsluttet ring (s.snap): svaret fra Radiovær for tidspunktet ringen ble avsluttet, lagret i databasen (p.ang).
   // Det som mangler, hentes av serveren (fillSnapshot) så lenge Radiovær kan regne for det tidspunktet (72 timer).
@@ -349,6 +353,12 @@
     table.querySelectorAll('tr[data-id]').forEach((tr) => {
       tr.classList.toggle('speaking', open && Number(tr.dataset.id) === s.current);
     });
+    // Ny prater i en ring som pågår: hent vinkler, MUF og QSO-sjanse på nytt for nå.
+    if (s.status === 'aktiv' && !s.snap && cur && s.current !== lastSpeaker) {
+      freshAt.set(cur.id, new Date().toISOString().slice(0, 16));
+      fillAngles();
+    }
+    lastSpeaker = s.status === 'aktiv' ? s.current : null;
 
     // Fyll inn egne rapporter uten å overskrive det man holder på å skrive.
     if (open && s.reports) {
@@ -373,7 +383,8 @@
     fillSnapshot(s);
     if ($('wideWhen')) {
       $('wideWhen').textContent = s.snap ? 'med lagene i ionosfæren da ringen ble avsluttet, og lagret'
-        : s.angleTime ? 'med lagene i ionosfæren slik de ventes ved starttiden ' + angleTimeText() + ', ikke nå' : 'med lagene i ionosfæren nå';
+        : s.angleTime ? 'med lagene i ionosfæren slik de ventes ved starttiden ' + angleTimeText() + ', ikke nå'
+          : s.status === 'aktiv' ? 'med lagene i ionosfæren nå, hentet på nytt hver gang en stasjon blir prater' : 'med lagene i ionosfæren nå';
     }
 
     // Avsluttet ring endrer seg ikke, så vi slutter å spørre.
