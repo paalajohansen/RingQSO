@@ -780,6 +780,9 @@
     // Bare «+10», «+15» osv. betyr 59+10, 59+15 (alle moduser).
     const plus = inp.value.trim().match(/^\+\s*(\d{1,2})$/);
     if (plus) inp.value = '59+' + plus[1];
+    // Bare ett siffer, med eller uten pluss bak: «8» blir 58, «9+10» blir 59+10 (alle moduser).
+    const one = inp.value.trim().match(/^([1-9])(?:\s*\+\s*(\d{0,2}))?$/);
+    if (one) inp.value = '5' + one[1] + (one[2] !== undefined ? '+' + one[2] : '');
     if (!R.phone) return;
     const m = inp.value.trim().match(/^59\s*\+?\s*([5-9]|[1-9]\d)$/);
     if (m) inp.value = '59+' + m[1];

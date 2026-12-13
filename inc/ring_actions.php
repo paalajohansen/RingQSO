@@ -37,7 +37,9 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         if ($ended) action_fail('Ringen er avsluttet.');
         if (!$participant) action_fail('Fant ikke deltakeren.', 404);
         // Bare «+10», «+15» osv. betyr 59+10, 59+15 (som fmtRst i assets/ring.js, i tilfelle rapporten kommer fra et annet sted).
-        $clean = fn($v) => mb_substr(preg_replace('/^\+\s*(\d{1,2})$/', '59+$1', strtoupper(trim((string)$v))), 0, 8);
+        // Bare ett siffer, med eller uten pluss bak, får 5 foran: «8» blir 58, «9+10» blir 59+10.
+        $clean = fn($v) => mb_substr(preg_replace(['/^\+\s*(\d{1,2})$/', '/^([1-9])\s*(?:\+\s*(\d{0,2}))?$/'], ['59+$1', '5$1'],
+            preg_replace('/^([1-9])\s*\+\s*(\d{0,2})$/', '5$1+$2', strtoupper(trim((string)$v)))), 0, 8);
         $sent = $clean($in['sent'] ?? '');
         $rcvd = $clean($in['rcvd'] ?? '');
         $before = q('SELECT rst_sent, rst_rcvd FROM reports WHERE participant_id = ? AND owner_key = ?', [$pid, 'u:' . $user['id']])->fetch();
