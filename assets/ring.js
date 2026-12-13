@@ -155,7 +155,9 @@
   function mufText(v) {
     if (!v || !v.modes) return ['', ''];
     const m = v.modes.filter((x) => typeof x.muf === 'number').sort((x, y) => y.muf - x.muf)[0];
-    return m ? [num(m.muf, 1), 'Høyeste brukbare frekvens på strekningen (' + m.layer + '-laget, ' + m.hops + ' hopp)'] : ['', ''];
+    if (!m) return ['', ''];
+    const when = state && state.snap ? snapNote() : state && state.angleTime ? 'Ventet ved starttiden ' + angleTimeText() + ' (ikke nå)' : 'Nå';
+    return [num(m.muf, 1), 'Høyeste brukbare frekvens på strekningen (' + m.layer + '-laget, ' + m.hops + ' hopp)\n' + when];
   }
   // Ekstra kolonner i bred tabell. Vinkel og MUF fylles inn når svaret fra Radiovær kommer.
   function wideHead() {
@@ -292,6 +294,14 @@
     } catch (e) { /* gammel nettleser */ }
     return 'Fra da ringen ble avsluttet (' + when + ')';
   }
+  // Planlagt ring: vinkler, MUF og QSO-sjanse regnes for starttiden, ikke nå. Gir f.eks. «kl. 16:00» i norsk tid.
+  function angleTimeText() {
+    const t = state && state.angleTime;
+    if (!t) return '';
+    try {
+      return 'kl. ' + new Intl.DateTimeFormat('nb-NO', { timeZone: R.tz, hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+    } catch (e) { return t; }
+  }
   // Ber serveren hente det som mangler i øyeblikksbildet fra Radiovær og lagre det. Høyst noen runder per sidevisning.
   let snapRounds = 0;
   let snapBusy = false;
@@ -361,7 +371,10 @@
     }
 
     fillSnapshot(s);
-    if ($('wideWhen')) $('wideWhen').textContent = s.snap ? 'med lagene i ionosfæren da ringen ble avsluttet, og lagret' : 'med lagene i ionosfæren nå';
+    if ($('wideWhen')) {
+      $('wideWhen').textContent = s.snap ? 'med lagene i ionosfæren da ringen ble avsluttet, og lagret'
+        : s.angleTime ? 'med lagene i ionosfæren slik de ventes ved starttiden ' + angleTimeText() + ', ikke nå' : 'med lagene i ionosfæren nå';
+    }
 
     // Avsluttet ring endrer seg ikke, så vi slutter å spørre.
     if (!open) stop(); else if (!timer) startPolling();
