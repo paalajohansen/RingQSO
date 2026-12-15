@@ -40,11 +40,12 @@ $buttons = function (array $d) use ($dl): void {
 };
 $left = fn(array $n, string $what) => $n['left'] . ' ' . ($n['left'] === 1 ? 'innsjekking' : 'innsjekkinger') . ' igjen til ' . $what . ' ' . $n['goal'];
 
-page_head('Diplomer', 'diplom');
+page_head('Diplomer', 'statistikk');
 ?>
   <section class="place">
     <h2>Diplomer</h2>
     <span class="meta">Skriv et kallesignal og last ned diplomene det har fått for innsjekkinger i ringene. Diplomene bygger bare på deltakerlistene. LA1ABC/P regnes som LA1ABC.</span>
+    <a class="btn ghost" href="statistikk.php">Til statistikken</a>
   </section>
 
   <form class="row diplom-form" method="get" action="diplom.php">

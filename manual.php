@@ -222,7 +222,7 @@ page_head('Brukermanual', 'manual');
   <section class="panel" id="diplomer">
     <div class="panel-head"><h2>Diplomer</h2></div>
     <div class="pad prose">
-      <p><b>Diplomer</b> i menyen er åpen for alle. Skriv et kallesignal og trykk <b>Vis diplomer</b>, så får du en oversikt over diplomene det har fått, med dato for når hvert ble oppnådd. <b>Last ned PDF</b> gir diplomet som en PDF i A4 liggende, klar til å skrive ut, og <b>Vis</b> åpner det i nettleseren.</p>
+      <p>Knappen <b>Diplomer</b> øverst på statistikksiden (og på statistikken for hver ring) er åpen for alle. Skriv et kallesignal og trykk <b>Vis diplomer</b>, så får du en oversikt over diplomene det har fått, med dato for når hvert ble oppnådd. <b>Last ned PDF</b> gir diplomet som en PDF i A4 liggende, klar til å skrive ut, og <b>Vis</b> åpner det i nettleseren.</p>
       <p>Det finnes fire slags diplomer:</p>
       <ul>
         <li><b>Per ring</b>: første innsjekking og 10, 25, 50, 100, 250, 500 og 1000 innsjekkinger i samme ring.</li>
