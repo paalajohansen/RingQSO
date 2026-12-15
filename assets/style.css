@@ -221,6 +221,8 @@ table.plist button.hand.blink { animation: ropert 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { table.plist button.hand.blink { animation-duration: 2.5s; } }
 input.note { width: 14em; min-width: 9em; padding: 6px 8px; }
 input.rst { width: 5.5em; padding: 6px 8px; font-family: var(--f-mono); text-align: center; }
+/* Svak «59» i tomme rapportfelt viser hvordan rapporten skrives. Bare et eksempel, feltet er tomt til man skriver selv. */
+input.rst::placeholder { color: var(--muted); opacity: 0.4; font-style: italic; }
 table.plist td.rst-cell { white-space: nowrap; }
 /* Pil ved Sendt-feltet: ny rapport bedre (▲) eller dårligere (▼) enn forrige. Trykk viser alle rapportene. */
 button.trend { margin-left: 4px; padding: 2px 4px; border: 0; background: none; font-size: .8rem; line-height: 1; cursor: pointer; vertical-align: middle; }
