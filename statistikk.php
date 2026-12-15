@@ -42,7 +42,8 @@ function qrz_link(string $callsign): string
         . h($base) . ' på QRZ.com"><b>' . h($callsign) . '</b></a>';
 }
 
-function top_list(array $rows, string $empty, string $one = 'gang', string $many = 'ganger'): void
+/** $extra: tillegg etter antallet per kallesignal, f.eks. hvilken måned rekorden ble satt. */
+function top_list(array $rows, string $empty, string $one = 'gang', string $many = 'ganger', array $extra = []): void
 {
     if (!$rows) {
         echo '<p class="empty pad">' . h($empty) . '</p>';
@@ -51,10 +52,55 @@ function top_list(array $rows, string $empty, string $one = 'gang', string $many
     echo '<ol class="top3">';
     foreach ($rows as $r) {
         echo '<li class="place-' . $r['rank'] . '"><span class="rank">' . $r['rank'] . '</span>' . qrz_link($r['callsign']) . '<span class="meta">'
-            . $r['n'] . ' ' . ($r['n'] === 1 ? $one : $many) . '</span></li>';
+            . $r['n'] . ' ' . ($r['n'] === 1 ? $one : $many) . (isset($extra[$r['callsign']]) ? ' · ' . h($extra[$r['callsign']]) : '')
+            . '</span></li>';
     }
     echo '</ol>';
 }
+
+function month_label(string $ym, bool $short = false): string
+{
+    $m = MONTHS[(int)substr($ym, 5, 2) - 1];
+    return ($short && strlen($m) > 4 ? substr($m, 0, 3) . '.' : $m) . ' ' . substr($ym, 0, 4);
+}
+
+/** Lengste rekke ringer på rad per kallesignal. $byRing: ring => [dato => [kallesignal => true]] sortert på dato. */
+function streaks(array $byRing): array
+{
+    $best = [];
+    foreach ($byRing as $dates) {
+        $run = [];
+        foreach ($dates as $calls) {
+            $next = [];
+            foreach ($calls as $cs => $_) {
+                $next[$cs] = ($run[$cs] ?? 0) + 1;
+                $best[$cs] = max($best[$cs] ?? 0, $next[$cs]);
+            }
+            $run = $next;
+        }
+    }
+    return $best;
+}
+
+/** Rekord per kallesignal: flest innsjekkinger på én kalendermåned (den første måneden ved likt).
+ *  $months: 'ÅÅÅÅ-MM' => [kallesignal => antall]. Gir [antall per kallesignal, måned per kallesignal]. */
+function month_record(array $months): array
+{
+    ksort($months);
+    $rec = $when = [];
+    foreach ($months as $ym => $counts) {
+        foreach ($counts as $cs => $n) {
+            if ($n > ($rec[$cs] ?? 0)) {
+                $rec[$cs] = $n;
+                $when[$cs] = month_label($ym, true);
+            }
+        }
+    }
+    return [$rec, $when];
+}
+
+$thisMonth = substr($today, 0, 7);
+$prevMonth = (new DateTimeImmutable($thisMonth . '-01'))->modify('-1 month')->format('Y-m');
 
 $ring = isset($_GET['id']) ? find_ring((int)$_GET['id']) : null;
 
@@ -77,9 +123,37 @@ if (!$ring) {
     // Totaltall for alle ringer. En innsjekking er én QSO; /P, /M o.l. regnes som samme kallesignal.
     $sess = [];
     foreach (q('SELECT s.id, s.ring_id, s.date, p.callsign FROM ring_sessions s JOIN participants p ON p.session_id = s.id
-                WHERE s.date <= ?', [$today]) as $row) {
+                WHERE s.date <= ? ORDER BY s.ring_id, s.date', [$today]) as $row) {
         $sess[$row['id']] ??= ['ring' => (int)$row['ring_id'], 'date' => $row['date'], 'calls' => []];
         $sess[$row['id']]['calls'][base_callsign($row['callsign'])] = true;
+    }
+    $byRing = [];
+    $months = [];  // 'ÅÅÅÅ-MM' => [kallesignal => antall]
+    $bigRows = [];
+    foreach ($sess as $S) {
+        $byRing[$S['ring']][$S['date']] = $S['calls'];
+        $ym = substr($S['date'], 0, 7);
+        foreach ($S['calls'] as $cs => $_) {
+            $months[$ym][$cs] = ($months[$ym][$cs] ?? 0) + 1;
+        }
+    }
+    [$monthRec, $monthRecWhen] = month_record($months);
+    // Største ringer: de fem gjennomføringene med flest deltakere (ved likt antall vises de nyeste).
+    $big = $sess;
+    uasort($big, fn($a, $b) => [count($b['calls']), $b['date']] <=> [count($a['calls']), $a['date']]);
+    $rank = 0;
+    $prev = null;
+    foreach ($big as $S) {
+        $i = count($bigRows) + 1;
+        $n = count($S['calls']);
+        if ($n !== $prev) {
+            $rank = $i;
+            $prev = $n;
+        }
+        if ($i > 5) {
+            break;
+        }
+        $bigRows[] = ['rank' => $rank, 'n' => $n] + $S;
     }
     $ringNames = array_column($rows, 'name', 'id');
     $tot = ['checkins' => 0, 'held' => count($sess), 'calls' => [], 'rings' => [], 'max' => null,
@@ -166,6 +240,30 @@ if (!$ring) {
       <?php top_list(top_callsigns(array_map('count', $callRings), 5), '', 'ring', 'ringer'); ?>
     </section>
     <?php endif; ?>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest innsjekk i <?= h(month_label($thisMonth)) ?></h2></div>
+      <?php top_list(top_callsigns($months[$thisMonth] ?? [], 5), 'Ingen innsjekkinger i ' . month_label($thisMonth) . ' ennå.'); ?>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest innsjekk i <?= h(month_label($prevMonth)) ?></h2></div>
+      <?php top_list(top_callsigns($months[$prevMonth] ?? [], 5), 'Ingen innsjekkinger i ' . month_label($prevMonth) . '.'); ?>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest innsjekk på én måned</h2></div>
+      <?php top_list(top_callsigns($monthRec, 5), '', 'gang', 'ganger', $monthRecWhen); ?>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest ringer på rad</h2></div>
+      <?php top_list(top_callsigns(streaks($byRing), 5), '', 'ring', 'ringer'); ?>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Største ringer</h2></div>
+      <ol class="top3">
+        <?php foreach ($bigRows as $r): ?>
+        <li class="place-<?= $r['rank'] ?>"><span class="rank"><?= $r['rank'] ?></span><span><a href="ring.php?id=<?= $r['ring'] ?>&amp;dato=<?= h($r['date']) ?>"><?= h($ringNames[$r['ring']] ?? 'Ring') ?></a><span class="when"><?= h(format_day(new DateTimeImmutable($r['date']))) ?> <?= substr($r['date'], 0, 4) ?></span></span><span class="meta"><?= $r['n'] ?> deltakere</span></li>
+        <?php endforeach; ?>
+      </ol>
+    </section>
   </div>
   <?php endif; ?>
   <section class="panel">
@@ -218,6 +316,14 @@ foreach ($sessions as $date => $calls) {
     unset($Y);
 }
 krsort($years);
+
+$ringMonths = [];
+foreach ($sessions as $date => $calls) {
+    foreach ($calls as $cs => $_) {
+        $ringMonths[substr($date, 0, 7)][$cs] = ($ringMonths[substr($date, 0, 7)][$cs] ?? 0) + 1;
+    }
+}
+[$ringMonthRec, $ringMonthRecWhen] = month_record($ringMonths);
 
 $year = (int)($_GET['ar'] ?? $thisYear);
 if ($year !== $thisYear && !isset($years[$year])) {
@@ -299,6 +405,20 @@ page_head('Statistikk · ' . $ring['name'], 'statistikk');
     <section class="panel">
       <div class="panel-head"><h2>Flest ganger med totalt</h2></div>
       <?php top_list(top_callsigns($allCounts), ''); ?>
+    </section>
+    <?php if ($year === $thisYear): ?>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest ganger med i <?= h(month_label($thisMonth)) ?></h2></div>
+      <?php top_list(top_callsigns($ringMonths[$thisMonth] ?? []), 'Ingen innsjekkinger i ' . month_label($thisMonth) . ' ennå.'); ?>
+    </section>
+    <?php endif; ?>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest ganger på én måned</h2></div>
+      <?php top_list(top_callsigns($ringMonthRec), '', 'gang', 'ganger', $ringMonthRecWhen); ?>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest ringer på rad</h2></div>
+      <?php top_list(top_callsigns(streaks([$sessions])), '', 'ring', 'ringer'); ?>
     </section>
   </div>
 
