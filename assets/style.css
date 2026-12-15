@@ -289,6 +289,8 @@ table.series tr.total th, table.series tr.total td { font-weight: 600; border-to
 .tile .sub { font-family: var(--f-mono); font-size: 0.8rem; color: var(--muted); }
 .tile.hero { border-top: 4px solid var(--accent); }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.stat-grid .panel { align-content: start; }
+ol.top3 .when { display: block; font-size: 0.85rem; color: var(--muted); }
 ol.top3 { list-style: none; margin: 0; padding: 0 14px; display: grid; gap: 8px; }
 ol.top3 li { display: flex; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 ol.top3 li:first-child { border-top: 0; padding-top: 0; }
