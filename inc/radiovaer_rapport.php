@@ -52,8 +52,8 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
         'loc' => position_locator($pos[$rx]),
         'to_loc' => position_locator($pos[$tx]),
         // Skråstreker (5/8 → 58) og plusstegn på slutten (59+, 59++, 59+20+) tas bort, så Radiovær får 58, 59 og 59+20.
-        // Det lagrede endres ikke.
-        'report' => radiovaer_report_text($sent),
+        // På SSB-ringer blir RST med tredje siffer (591, 592) til RS (59). Det lagrede endres ikke.
+        'report' => radiovaer_report_text($sent, (string)$ring['mode']),
         'mhz' => round($mhz, 4),
         'time' => gmdate('Y-m-d\TH:i:s\Z'),
         'call' => $rx,
@@ -80,10 +80,16 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
     return $r;
 }
 
-/** Rapporten slik den sendes til Radiovær: uten skråstreker og uten plusstegn på slutten. */
-function radiovaer_report_text(string $rst): string
+/**
+ * Rapporten slik den sendes til Radiovær: uten skråstreker og uten plusstegn på slutten.
+ * På SSB-ringer har et tredje siffer (tone) ingen mening, så 591 og 592 blir 59 (Påls ønske).
+ */
+function radiovaer_report_text(string $rst, string $mode = ''): string
 {
     $t = rtrim(preg_replace('#\s*/\s*#', '', $rst), '+ ');
+    if (strtoupper($mode) === 'SSB' && preg_match('/^([1-5][1-9])\d$/', $t, $m)) {
+        $t = $m[1];
+    }
     return $t !== '' ? $t : $rst;
 }
 
