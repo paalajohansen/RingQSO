@@ -187,6 +187,7 @@ if (!$ring) {
   <section class="place">
     <h2>Statistikk</h2>
     <span class="meta">Alle ringer samlet og innsjekkinger per ring. Velg en ring for å se mer.</span>
+    <a class="btn" href="diplom.php">Diplomer</a>
   </section>
   <?php if (!$rows): ?>
     <p class="empty">Ingen ringer ennå.</p>
@@ -350,6 +351,7 @@ page_head('Statistikk · ' . $ring['name'], 'statistikk');
     <h2><?= h($ring['name']) ?></h2>
     <span class="meta">Statistikk · <?= h(format_freq($ring['freq_mhz'])) ?> · <?= h($ring['mode']) ?></span>
     <a class="btn ghost" href="ring.php?id=<?= (int)$ring['id'] ?>">Til ringen</a>
+    <a class="btn ghost" href="diplom.php">Diplomer</a>
   </section>
 
   <?php if (!$sessions): ?>
