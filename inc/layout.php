@@ -8,6 +8,7 @@ function page_head(string $title, string $active = ''): void
         'index' => ['index.php', 'I dag'],
         'kalender' => ['kalender.php', 'Kalender'],
         'statistikk' => ['statistikk.php', 'Statistikk'],
+        'diplom' => ['diplom.php', 'Diplomer'],
     ];
     if ($u) {
         $nav['mine'] = ['mine.php', 'Mine ringer'];

@@ -35,6 +35,7 @@ page_head('Brukermanual', 'manual');
           <li><a href="#adif">Last ned loggen (ADIF)</a></li>
           <li><a href="#tidligere">Tidligere ringer</a></li>
           <li><a href="#statistikk">Statistikk</a></li>
+          <li><a href="#diplomer">Diplomer</a></li>
         </ul>
       </div>
       <div>
@@ -215,6 +216,21 @@ page_head('Brukermanual', 'manual');
     <div class="pad prose">
       <p><b>Statistikk</b> i menyen viser først totaltall for alle ringene samlet: QSO-er (innsjekkinger), ringer holdt med snitt per ring, ulike ringer, ulike kallesignaler, rekorden for flest deltakere og travleste ukedag. Under står de fem mest aktive kallesignalene totalt og i år, de som har vært med i flest ulike ringer, flest innsjekkinger denne og forrige måned, rekorden for flest innsjekkinger på én måned, flest ringer på rad (holdte ringer i samme ring uten å stå over) og de fem største ringene. Står flere likt, deler de plassen. Så følger alle ringene med antall ringer og innsjekkinger i år og totalt. Trykk på en ring for å se mer: innsjekkinger og antall ringer i år og i fjor, ulike kallesignaler, flest, færrest og gjennomsnittlig antall deltakere, de tre som har vært med flest ganger i året og totalt, flest ganger denne måneden, flest ganger på én måned og flest ringer på rad, innsjekkinger per måned og en tabell år for år. Trykk på et år for å se det året.</p>
       <p>Statistikken er åpen for alle og bygger bare på deltakerlistene, aldri på rapportene. LA1ABC/P og LA1ABC regnes som samme kallesignal.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="diplomer">
+    <div class="panel-head"><h2>Diplomer</h2></div>
+    <div class="pad prose">
+      <p><b>Diplomer</b> i menyen er åpen for alle. Skriv et kallesignal og trykk <b>Vis diplomer</b>, så får du en oversikt over diplomene det har fått, med dato for når hvert ble oppnådd. <b>Last ned PDF</b> gir diplomet som en PDF i A4 liggende, klar til å skrive ut, og <b>Vis</b> åpner det i nettleseren.</p>
+      <p>Det finnes fire slags diplomer:</p>
+      <ul>
+        <li><b>Per ring</b>: første innsjekking og 10, 25, 50, 100, 250, 500 og 1000 innsjekkinger i samme ring.</li>
+        <li><b>Totalt</b>: 10, 25, 50, 100, 250, 500, 1000 og 2500 innsjekkinger i alle ringene til sammen.</li>
+        <li><b>Ulike ringer</b>: innsjekking i 3, 5, 10 og 20 forskjellige ringer.</li>
+        <li><b>Mest aktive i året</b>: 1., 2. eller 3. plass for flest innsjekkinger i en ring et år, når året er omme. Står flere likt, deler de plassen.</li>
+      </ul>
+      <p>Oversikten viser også hvor mange innsjekkinger som gjenstår til neste diplom. Diplomene bygger bare på deltakerlistene, som statistikken, og regnes ut på nytt hver gang, så de stemmer selv om en ringleder retter listen i ettertid. LA1ABC/P og LA1ABC regnes som samme kallesignal. Navn og QTH på diplomet hentes fra deltakerlisten.</p>
     </div>
   </section>
 

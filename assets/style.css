@@ -355,3 +355,8 @@ table.api-ref td:first-child { font-family: var(--f-mono); white-space: nowrap; 
 .busy[hidden] { display: none; }
 .spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Diplomer */
+form.diplom-form input[type="text"] { flex: 0 1 220px; font-family: var(--f-mono); text-transform: uppercase; }
+table.diplomer td { vertical-align: top; }
+table.diplomer.grouped tbody tr:not(.first) td { border-top-color: transparent; }
+table.diplomer td b { font-weight: 600; }
