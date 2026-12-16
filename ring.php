@@ -50,6 +50,11 @@ page_head($ring['name']);
       <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekly($ring)) ?><?= ($pause = format_pause($ring)) ? ' · ' . h(lcfirst($pause)) : '' ?><?= $checkinOnly ? ' · kun innsjekk' : '' ?></span></div>
       <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge(array_filter([$ring['owner_callsign']]), $leaders))) ?></span></div>
       <div><span class="lbl">Statistikk</span><span class="sub"><a href="statistikk.php?id=<?= (int)$ring['id'] ?>">Se tallene</a></span></div>
+      <div class="listen" id="listen" hidden>
+        <span class="lbl">RingSDR</span>
+        <span class="listen-row"><button type="button" class="ghost mini" id="listenBtn" aria-pressed="false" hidden title="Hør ringen live fra RingSDR">Lytt</button><span class="listen-status" id="listenStatus" aria-live="polite"></span></span>
+        <audio id="lyd" preload="none"></audio>
+      </div>
     </div>
     <?php if ($ring['notes'] !== '' && $occ['status'] !== 'avsluttet'): ?><p class="ring-notes"><?= nl2br(h($ring['notes'])) ?></p><?php endif; ?>
   </section>
@@ -211,6 +216,9 @@ window.RING = <?= json_encode([
     'earliestStart' => earliest_start($occ)->getTimestamp() * 1000,
     'wrongDay' => wrong_day_message($occ),
     'pastDay' => 'Ringen var satt opp for ' . format_day($day) . ' kl. ' . hm($occ['start_time']) . ' og kan ikke startes nå.',
+    // Planlagt start (millisekunder). RingSDR-strømmen går fra 5 minutter før, til Lytt-knappen.
+    'startAt' => (new DateTimeImmutable($occ['date'] . ' ' . $occ['start_time'], local_tz()))->getTimestamp() * 1000,
+    'mhz' => (float)$freq,
     'tz' => local_tz()->getName(),
     'csrf' => csrf_token(),
     'status' => $occ['status'],
@@ -230,4 +238,4 @@ window.RING = <?= json_encode([
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <?php
-page_foot(['assets/frekvens.js', 'assets/ring.js']);
+page_foot(['assets/frekvens.js', 'assets/ring.js', 'assets/lytt.js']);
