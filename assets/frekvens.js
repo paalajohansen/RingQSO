@@ -51,7 +51,8 @@
       + `Velg gjerne en frekvens minst ${fmtKhz(reach)} kHz innenfor.`;
   }
 
-  const format = (f) => f.toFixed(4).replace(/\.?0+$/, '').replace('.', ',');
+  // Alltid tre desimaler (28,550), en fjerde bare når den er brukt (7,0455). Samme regel som freq_input() i PHP.
+  const format = (f) => f.toFixed(4).replace(/(\.\d{3})0$/, '$1').replace('.', ',');
 
   document.querySelectorAll('input[data-freq]').forEach((inp) => {
     const warnEl = inp.dataset.warn ? document.getElementById(inp.dataset.warn) : null;

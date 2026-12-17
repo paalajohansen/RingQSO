@@ -21,7 +21,7 @@ $held = $ring && $owner ? q('SELECT COUNT(DISTINCT s.id) AS sessions, COUNT(p.id
 $fromDay = valid_ymd($_GET['dato'] ?? null) && $_GET['dato'] >= today_local() ? $_GET['dato'] : today_local();
 $f = [
     'name' => $ring['name'] ?? '',
-    'freq' => $ring ? rtrim(rtrim((string)$ring['freq_mhz'], '0'), '.') : '',
+    'freq' => $ring ? freq_input($ring['freq_mhz']) : '',
     'mode' => $ring['mode'] ?? 'SSB',
     'notes' => $ring['notes'] ?? '',
     'time' => $ring ? hm($ring['start_time']) : '20:00',
