@@ -1,12 +1,15 @@
 <?php
 // Liten PDF-skriver uten eksterne biblioteker: én side, de innebygde standardfontene (WinAnsi, så æøå virker),
-// tekst, linjer, rektangler og sirkler. Brukes til diplomene (diplom.php).
+// tekst, linjer, rektangler, sirkler, ellipser, mangekanter, gjennomsiktighet og klipping. Brukes til diplomene (diplom.php).
 
 final class SimplePdf
 {
     private const FONTS = ['F1' => 'Helvetica', 'F2' => 'Helvetica-Bold', 'F3' => 'Times-Italic', 'F4' => 'Times-BoldItalic'];
     private static ?array $widths = null;
     private string $ops = '';
+    /** Gjennomsiktighet (0–1) for det som males nå, og alle verdiene som er brukt (blir ExtGState-ressurser). */
+    private ?float $alpha = null;
+    private array $alphas = [];
 
     /** Sidestørrelse i punkt (1/72 tomme). Standard: A4 liggende. */
     public function __construct(public readonly float $w = 841.89, public readonly float $h = 595.28)
@@ -107,9 +110,73 @@ final class SimplePdf
         $this->ops .= $this->paint($path, $fill, $stroke, $lineWidth);
     }
 
+    /** Ellipse med sentrum ($cx, $cy), halvakser $rx/$ry, dreid $deg grader med klokka. */
+    public function ellipse(float $cx, float $cy, float $rx, float $ry, float $deg = 0, ?string $fill = null, ?string $stroke = null, float $lineWidth = 1): void
+    {
+        $a = deg2rad($deg);
+        [$c, $s] = [cos($a), sin($a)];
+        $kx = 0.5523 * $rx;
+        $ky = 0.5523 * $ry;
+        // Punktene regnes i ellipsens eget system og dreies; Bézier-kurver tåler det.
+        $pt = function (float $x, float $y) use ($cx, $cy, $c, $s): string {
+            return self::num($cx + $x * $c - $y * $s) . ' ' . self::num($this->h - ($cy + $x * $s + $y * $c));
+        };
+        $path = $pt($rx, 0) . ' m '
+            . $pt($rx, $ky) . ' ' . $pt($kx, $ry) . ' ' . $pt(0, $ry) . ' c '
+            . $pt(-$kx, $ry) . ' ' . $pt(-$rx, $ky) . ' ' . $pt(-$rx, 0) . ' c '
+            . $pt(-$rx, -$ky) . ' ' . $pt(-$kx, -$ry) . ' ' . $pt(0, -$ry) . ' c '
+            . $pt($kx, -$ry) . ' ' . $pt($rx, -$ky) . ' ' . $pt($rx, 0) . ' c h';
+        $this->ops .= $this->paint($path, $fill, $stroke, $lineWidth);
+    }
+
+    /** Lukket mangekant gjennom punktene [[x, y], ...]. */
+    public function polygon(array $points, ?string $fill = null, ?string $stroke = null, float $lineWidth = 1): void
+    {
+        $path = '';
+        foreach (array_values($points) as $i => [$x, $y]) {
+            $path .= self::num($x) . ' ' . self::num($this->h - $y) . ($i === 0 ? ' m ' : ' l ');
+        }
+        $this->ops .= $this->paint($path . 'h', $fill, $stroke, $lineWidth);
+    }
+
+    /** Stjerne med $n tagger: ytre radius $r, indre $ri, første tagg rett opp (dreid $deg grader). */
+    public function star(float $cx, float $cy, int $n, float $r, float $ri, ?string $fill = null, ?string $stroke = null, float $lineWidth = 1, float $deg = 0): void
+    {
+        $pts = [];
+        for ($i = 0; $i < 2 * $n; $i++) {
+            $a = deg2rad($deg - 90 + $i * 180 / $n);
+            $rr = $i % 2 ? $ri : $r;
+            $pts[] = [$cx + $rr * cos($a), $cy + $rr * sin($a)];
+        }
+        $this->polygon($pts, $fill, $stroke, $lineWidth);
+    }
+
+    /** Gjennomsiktighet for det som tegnes etterpå (null = helt dekkende). Gjelder ikke tekst. */
+    public function setAlpha(?float $alpha): void
+    {
+        $this->alpha = $alpha === null ? null : max(0, min(1, $alpha));
+        if ($this->alpha !== null) {
+            $this->alphas[self::num($this->alpha)] = true;
+        }
+    }
+
+    /** Alt som tegnes til unclip() holdes innenfor rektangelet. */
+    public function clip(float $x, float $y, float $w, float $h): void
+    {
+        $this->ops .= sprintf("q %s %s %s %s re W n\n", self::num($x), self::num($this->h - $y - $h), self::num($w), self::num($h));
+    }
+
+    public function unclip(): void
+    {
+        $this->ops .= "Q\n";
+    }
+
     private function paint(string $path, ?string $fill, ?string $stroke, float $lineWidth): string
     {
         $out = 'q ';
+        if ($this->alpha !== null) {
+            $out .= '/GA' . str_replace('.', '_', self::num($this->alpha)) . ' gs ';
+        }
         if ($fill !== null) {
             [$r, $g, $b] = self::rgb($fill);
             $out .= sprintf('%s %s %s rg ', self::num($r), self::num($g), self::num($b));
@@ -138,8 +205,13 @@ final class SimplePdf
             $fontRefs .= "/$key $n 0 R ";
             $n++;
         }
-        $objs[3] = sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << %s>> >> /Contents 4 0 R >>',
-            self::num($this->w), self::num($this->h), $fontRefs);
+        $gs = '';
+        foreach (array_keys($this->alphas) as $a) {
+            $a = (string)$a;
+            $gs .= '/GA' . str_replace('.', '_', $a) . " << /Type /ExtGState /ca $a /CA $a >> ";
+        }
+        $objs[3] = sprintf('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /Font << %s>>%s >> /Contents 4 0 R >>',
+            self::num($this->w), self::num($this->h), $fontRefs, $gs !== '' ? " /ExtGState << $gs>>" : '');
         $objs[4] = '<< ' . $filter . '/Length ' . strlen($content) . " >>\nstream\n" . $content . "\nendstream";
         // Dokumenttittelen er PDFDocEncoding, som bare er lik Latin-1 for vanlige tegn (æøå går, tankestrek ikke).
         $titleEnc = strtr(self::enc($title), ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']);
