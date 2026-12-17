@@ -13,6 +13,10 @@
   const SDR = 'https://sdr.ringqso.no/';
   const EARLY = 5 * 60 * 1000;       // strømmen går fra 5 minutter før planlagt start
   const CHECK_EVERY = 30 * 1000;     // status-json.xsl høyst hvert 30. sekund per besøkende
+  // Når ringen startes (eller frekvensen endres) mens siden er åpen, tar det litt tid før RingSDR har strømmen
+  // oppe. Så lenge vises knappen med «Venter på strømmen …», og spilleren prøver igjen til den kommer, i stedet
+  // for at knappen først dukker opp ved neste statussjekk (opptil 30 sekunder senere).
+  const WAIT = 2 * 60 * 1000;
   const btn = document.getElementById('listenBtn');
   const out = document.getElementById('listenStatus');
   const audio = document.getElementById('lyd');
@@ -28,6 +32,9 @@
   let scriptState = '';  // '', 'laster', 'ok', 'feil'
   let lagTimer = null;
   let note = '';         // siste melding etter stopp (frakoblet osv.)
+  let waitUntil = 0;     // til da regnes «ikke live» som «ikke live ennå»
+  let wasEligible = null;
+  let lastKhz = null;
 
   const khz = () => Math.round(mhz * 1000);
   const streamUrl = (k) => SDR + k + '.mp3';
@@ -65,6 +72,7 @@
         live = src.some((s) => {
           try { return new URL(s.listenurl).pathname === path; } catch (e) { return false; }
         });
+        if (live) waitUntil = 0; // er strømmen først oppe, betyr «ikke live» senere at den er borte
       })
       // Kan vi ikke lese statusen, viser vi knappen likevel og lar spilleren prøve.
       .catch(() => { live = null; })
@@ -135,7 +143,15 @@
   });
 
   function update() {
-    if (!eligible()) {
+    const el = eligible();
+    // Ringen ble aktuell (startet, eller 5 minutter før start) eller flyttet mens siden var åpen: vent på strømmen.
+    if (el && wasEligible !== null && (!wasEligible || khz() !== lastKhz)) { waitUntil = now() + WAIT; if (khz() !== lastKhz) live = null; }
+    // Første gang: en planlagt ring innen 5 minutter har kanskje ikke fått strømmen ennå.
+    if (el && wasEligible === null && status === 'planlagt') waitUntil = now() + WAIT;
+    wasEligible = el;
+    lastKhz = khz();
+    const waiting = live === false && now() < waitUntil;
+    if (!el) {
       if (player) stop(status === 'avsluttet' ? 'Frakoblet, ringen er avsluttet' : 'Frakoblet');
       box.hidden = !note;
       btn.hidden = true;
@@ -146,14 +162,14 @@
     checkLive();
     if (player) {
       if (khz() !== playingKhz) stop('Frakoblet, ringen flyttet til ny frekvens. Trykk Lytt igjen.');
-      else if (live === false) stop('Frakoblet, strømmen er borte');
+      else if (live === false && !waiting) stop('Frakoblet, strømmen er borte');
       if (player) return;
     }
-    const show = scriptState === 'ok' && live !== false;
+    const show = scriptState === 'ok' && (live !== false || waiting);
     box.hidden = !show && !note;
     btn.hidden = !show;
-    if (note) setStatus(note);
-    else setStatus(show ? (live ? 'Live fra RingSDR' : '') : '');
+    if (note && !(waiting && /^Frakoblet/.test(note))) setStatus(note);
+    else setStatus(show ? (live ? 'Live fra RingSDR' : waiting ? 'Venter på strømmen …' : '') : '');
   }
 
   btn.addEventListener('click', () => { if (player) stop(''); else start(); });
@@ -165,8 +181,9 @@
     if (typeof s.mhz === 'number' && s.mhz > 0) mhz = s.mhz;
     update();
   });
-  // Planlagte ringer: knappen dukker opp 5 minutter før start selv om ingenting annet endrer seg.
-  setInterval(() => { if (!document.hidden) update(); }, 10000);
+  // Planlagte ringer: knappen dukker opp 5 minutter før start selv om ingenting annet endrer seg. Statussjekken
+  // skjer fortsatt høyst hvert 30. sekund (checkLive), men oppdateres her hvert 5., så den kommer i tide.
+  setInterval(() => { if (!document.hidden) update(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
   audio.addEventListener('playing', () => { if (player && !out.classList.contains('on')) setStatus('Spiller', 'on'); });
   update();
