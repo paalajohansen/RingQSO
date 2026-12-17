@@ -322,6 +322,7 @@
     if (!s || s.error) return;
     const prevStatus = state && state.status;
     state = s;
+    document.dispatchEvent(new CustomEvent('ring:state', { detail: s })); // til Lytt-knappen (lytt.js)
     document.body.dataset.status = s.status;
     const badge = $('status');
     badge.textContent = s.statusLabel;
