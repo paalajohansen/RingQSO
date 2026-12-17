@@ -1,7 +1,7 @@
 // Lytt-knappen på ringsiden: spiller live lyd fra RingSDR (https://sdr.ringqso.no/<frekvens i kHz>.mp3).
 // RingSDR lager en strøm for ringer mellom 1 og 30 MHz, fra 5 minutter før planlagt start (eller når ringen
-// startes) til ringen avsluttes. Knappen vises bare da, og bare når status-json.xsl sier at strømmen er live
-// (sjekkes høyst hvert 30. sekund). RingSDR-spilleren holder forsinkelsen på rundt 1 sekund med fetch og
+// startes) til ringen avsluttes. Knappen vises når status-json.xsl sier at strømmen er live (sjekkes høyst hvert
+// 30. sekund, fra en time før start). Strømmen kan komme tidligere enn 5 minutter før; da vises knappen også. RingSDR-spilleren holder forsinkelsen på rundt 1 sekund med fetch og
 // Media Source Extensions; på iPhone uten MSE spiller den adressen direkte og ligger lenger bak.
 // Bare én ring spilles om gangen, også på tvers av faner: starter du en ny, stoppes den forrige.
 (function () {
@@ -11,7 +11,8 @@
   if (!R || !box) return;
 
   const SDR = 'https://sdr.ringqso.no/';
-  const EARLY = 5 * 60 * 1000;       // strømmen går fra 5 minutter før planlagt start
+  const EARLY = 5 * 60 * 1000;       // strømmen skal gå fra 5 minutter før planlagt start
+  const LOOK = 60 * 60 * 1000;       // men sjekk fra en time før, i tilfelle RingSDR starter den tidligere
   const CHECK_EVERY = 30 * 1000;     // status-json.xsl høyst hvert 30. sekund per besøkende
   // Når ringen startes (eller frekvensen endres) mens siden er åpen, tar det litt tid før RingSDR har strømmen
   // oppe. Så lenge vises knappen med «Venter på strømmen …», og spilleren prøver igjen til den kommer, i stedet
@@ -33,19 +34,21 @@
   let lagTimer = null;
   let note = '';         // siste melding etter stopp (frakoblet osv.)
   let waitUntil = 0;     // til da regnes «ikke live» som «ikke live ennå»
-  let wasEligible = null;
+  let wasInWindow = null;
   let lastKhz = null;
 
   const khz = () => Math.round(mhz * 1000);
   const streamUrl = (k) => SDR + k + '.mp3';
 
-  // Kan ringen ha en strøm nå? (1–30 MHz, ikke avsluttet, startet eller starter innen 5 minutter.)
-  function eligible() {
+  // Kan ringen ha en strøm nå? (1–30 MHz, ikke avsluttet, startet eller starter innen `before` ms.)
+  function eligible(before) {
     if (!(mhz >= 1 && mhz <= 30)) return false;
     if (status === 'avsluttet') return false;
     if (status === 'aktiv') return true;
-    return now() >= R.startAt - EARLY;
+    return now() >= R.startAt - (before || LOOK);
   }
+  // Skal strømmen være der nå? (startet, eller starter innen 5 minutter)
+  const inWindow = () => eligible(EARLY);
 
   function loadScript() {
     if (scriptState) return;
@@ -144,11 +147,12 @@
 
   function update() {
     const el = eligible();
+    const win = inWindow();
     // Ringen ble aktuell (startet, eller 5 minutter før start) eller flyttet mens siden var åpen: vent på strømmen.
-    if (el && wasEligible !== null && (!wasEligible || khz() !== lastKhz)) { waitUntil = now() + WAIT; if (khz() !== lastKhz) live = null; }
+    if (win && wasInWindow !== null && (!wasInWindow || khz() !== lastKhz)) { waitUntil = now() + WAIT; if (khz() !== lastKhz) live = null; }
     // Første gang: en planlagt ring innen 5 minutter har kanskje ikke fått strømmen ennå.
-    if (el && wasEligible === null && status === 'planlagt') waitUntil = now() + WAIT;
-    wasEligible = el;
+    if (win && wasInWindow === null && status === 'planlagt') waitUntil = now() + WAIT;
+    wasInWindow = win;
     lastKhz = khz();
     const waiting = live === false && now() < waitUntil;
     if (!el) {
@@ -165,7 +169,8 @@
       else if (live === false && !waiting) stop('Frakoblet, strømmen er borte');
       if (player) return;
     }
-    const show = scriptState === 'ok' && (live !== false || waiting);
+    // Før vinduet på 5 minutter vises knappen bare når strømmen faktisk er live.
+    const show = scriptState === 'ok' && (live === true || (win && (live === null || waiting)));
     box.hidden = !show && !note;
     btn.hidden = !show;
     if (note && !(waiting && /^Frakoblet/.test(note))) setStatus(note);
