@@ -51,8 +51,9 @@ page_head($ring['name']);
       <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge(array_filter([$ring['owner_callsign']]), $leaders))) ?></span></div>
       <div><span class="lbl">Statistikk</span><span class="sub"><a href="statistikk.php?id=<?= (int)$ring['id'] ?>">Se tallene</a></span></div>
       <div class="listen" id="listen" hidden>
-        <span class="lbl">RingSDR</span>
-        <span class="listen-row"><button type="button" class="ghost mini" id="listenBtn" aria-pressed="false" hidden title="Hør ringen live fra RingSDR">Lytt</button><span class="listen-status" id="listenStatus" aria-live="polite"></span></span>
+        <span class="lbl">Live SDR</span>
+        <button type="button" class="ghost mini" id="listenBtn" aria-pressed="false" hidden title="Hør ringen live fra RingSDR">Lytt</button>
+        <span class="listen-status" id="listenStatus" aria-live="polite"></span>
         <audio id="lyd" preload="none"></audio>
       </div>
     </div>
