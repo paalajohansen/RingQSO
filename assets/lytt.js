@@ -82,8 +82,12 @@
       .finally(() => { checking = false; update(); });
   }
 
-  function setStatus(text, cls) {
-    out.textContent = text;
+  // Statusen står under knappen og skal være kort, så boksen får plass på samme linje som resten av ringinformasjonen.
+  // Bare det før første komma eller parentes vises; hele teksten ligger i title (holder musen over).
+  function setStatus(text, cls, title) {
+    const m = text.match(/^(.*?)(?:, | \()/);
+    out.textContent = m ? m[1] : text;
+    out.title = title || (m ? text : '');
     out.className = 'listen-status' + (cls ? ' ' + cls : '');
   }
 
@@ -174,7 +178,8 @@
     box.hidden = !show && !note;
     btn.hidden = !show;
     if (note && !(waiting && /^Frakoblet/.test(note))) setStatus(note);
-    else setStatus(show ? (live ? 'Live fra RingSDR' : waiting ? 'Venter på strømmen …' : '') : '');
+    else if (show && !live && waiting) setStatus('Venter …', '', 'Venter på strømmen fra RingSDR');
+    else setStatus('');
   }
 
   btn.addEventListener('click', () => { if (player) stop(''); else start(); });
