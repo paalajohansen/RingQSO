@@ -51,7 +51,10 @@ jobs:
           FTP_PORT: ${{ secrets.DEPLOY_PORT || vars.DEPLOY_PORT || '21' }}
           VERIFY: ${{ secrets.DEPLOY_FTP_VERIFY_CERT || vars.DEPLOY_FTP_VERIFY_CERT || 'yes' }}
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null
+          # En ødelagt tredjepartskilde på GitHub-maskinen (f.eks. packages.microsoft.com) skal ikke stoppe
+          # opplastingen: lftp kommer fra Ubuntus egne kilder, så feil fra apt-get update tåles.
+          sudo apt-get update -qq || echo "apt-get update feilet for en av kildene, prøver likevel"
+          sudo apt-get install -y -qq lftp > /dev/null
           lftp -c "
             set ftp:ssl-allow yes
             set ssl:verify-certificate $VERIFY
