@@ -444,8 +444,7 @@ function diploma_pdf(array $who, array $d): string
     $pdf->line(110, $by, 330, $by, $tier === 1 ? $muted : $metal, 0.6);
     $pdf->text(220, $by + 16, $d['kind'] === 'aar' ? 'Året ' . $d['year'] : 'Oppnådd ' . diplom_dato($d['date']), 'Helvetica', 11, $ink, 'center');
     $pdf->text(220, $by + 30, 'Utstedt ' . diplom_dato(today_local()), 'Helvetica', 9, $muted, 'center');
-    $pdf->text($cx + 20, $by + 16, 'Bygger på deltakerlistene på RingQSO.no', 'Helvetica', 9, $muted, 'center');
-    $pdf->text($cx + 20, $by + 30, preg_replace('#^https?://#', '', site_url('diplom.php?kallesignal=' . rawurlencode($who['callsign']))), 'Helvetica', 9, $muted, 'center');
+    $pdf->text($cx + 20, $by + 22, 'Bygger på deltakerlistene på RingQSO.no', 'Helvetica', 9, $muted, 'center');
 
     return $pdf->output('Diplom ' . $who['callsign'] . ' - ' . $d['title']);
 }
