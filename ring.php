@@ -52,7 +52,11 @@ page_head($ring['name']);
       <div><span class="lbl">Statistikk</span><span class="sub"><a href="statistikk.php?id=<?= (int)$ring['id'] ?>">Se tallene</a></span></div>
       <div class="listen" id="listen" hidden>
         <span class="lbl">Live SDR</span>
-        <button type="button" class="ghost mini" id="listenBtn" aria-pressed="false" hidden title="Hør ringen live fra RingSDR">Lytt</button>
+        <span class="listen-btns">
+          <button type="button" class="ghost mini" id="listenBtn" aria-pressed="false" hidden title="Hør ringen live fra RingSDR">Lytt</button>
+          <button type="button" class="ghost mini pick" id="listenPick" aria-haspopup="menu" aria-expanded="false" aria-label="Velg mottaker" hidden>▾</button>
+          <span class="listen-menu" id="listenMenu" role="menu" hidden></span>
+        </span>
         <span class="listen-status" id="listenStatus" aria-live="polite"></span>
         <audio id="lyd" preload="none"></audio>
       </div>
