@@ -195,7 +195,7 @@ function valid_callsign(string $cs): bool
 
 function format_freq($mhz): string
 {
-    return rtrim(rtrim(number_format((float)$mhz, 4, ',', ''), '0'), ',') . ' MHz';
+    return freq_input($mhz) . ' MHz';
 }
 
 const MODES = ['SSB', 'FM', 'AM', 'CW', 'DMR', 'D-STAR', 'C4FM', 'FT8', 'RTTY'];
@@ -533,10 +533,13 @@ function freq_moved(array $ring, ?array $occ): bool
     return abs(occurrence_freq($ring, $occ) - (float)$ring['freq_mhz']) > 1e-6;
 }
 
-/** Frekvensen slik den skrives i et skjemafelt, f.eks. «3,655». */
+/**
+ * Frekvensen med komma og alltid tre desimaler (kHz), f.eks. «28,550» og «3,650». En fjerde desimal
+ * (100 Hz) tas med bare når den er brukt, f.eks. «7,0455». Samme regel i assets/frekvens.js.
+ */
 function freq_input($mhz): string
 {
-    return str_replace('.', ',', rtrim(rtrim(number_format((float)$mhz, 4, '.', ''), '0'), '.'));
+    return str_replace('.', ',', preg_replace('/(\.\d{3})0$/', '$1', number_format((float)$mhz, 4, '.', '')));
 }
 
 /** Amatørbånd (og PMR/CB) i MHz, brukt til å gjette om en frekvens er skrevet i kHz eller Hz. */
@@ -559,7 +562,7 @@ function in_freq_band(float $mhz): bool
 
 /**
  * Leser en frekvens i MHz og retter vanlige skrivefeil: punktum eller komma som desimaltegn, «MHz» bak,
- * mellomrom, og frekvens skrevet i kHz eller Hz (3725 blir 3,725 og 145500 blir 145,5) når det bare
+ * mellomrom, og frekvens skrevet i kHz eller Hz (3725 blir 3,725 og 145500 blir 145,500) når det bare
  * passer med et bånd slik. Gir null hvis den ikke er gyldig. Samme regler i assets/frekvens.js.
  */
 function parse_freq(string $text): ?float
