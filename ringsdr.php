@@ -20,12 +20,11 @@ foreach (occurrences_range($today->modify('-1 day')->format('Y-m-d'), $today->mo
     }
 }
 
-page_head('RingSDR', 'statistikk');
+page_head('RingSDR', 'ringsdr');
 ?>
   <section class="place">
     <h2>RingSDR</h2>
     <span class="meta">Mottakerne som lytter på ringene akkurat nå. Oppdateres hvert 5. sekund.</span>
-    <a class="btn ghost" href="statistikk.php">Til statistikken</a>
   </section>
 
   <p class="meta sdr-updated" id="sdrUpdated" aria-live="polite">Henter status …</p>
