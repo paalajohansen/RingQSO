@@ -197,6 +197,7 @@ page_head($ring['name']);
       <input type="hidden" name="id" value="<?= (int)$ring['id'] ?>">
       <input type="hidden" name="dato" value="<?= h($date) ?>">
       <button type="submit">Last ned ADIF</button>
+      <button type="submit" formaction="deltakerliste.php">Last ned deltakerliste</button>
       <span class="hint" id="logHint">Loggen inneholder alle deltakerne, med rapportene du skrev. Uten rapport blir feltene blanke.</span>
     </form>
     <?php else: ?>

@@ -200,6 +200,7 @@ page_head('Brukermanual', 'manual');
         <li>Hver QSO får ringens frekvens, bånd og modus, stasjonens navn og QTH hvis ringlederen skrev det inn, og kallesignalet ditt som egen stasjon.</li>
         <li>Tidspunktet er når stasjonen fikk ordet første gang (eller ble lagt til, hvis den aldri fikk ordet), i UTC.</li>
       </ul>
+      <p>Til høyre for ADIF-knappen ligger <b>Last ned deltakerliste</b>. Den gir en tekstfil (.txt) med ringens navn, dato, tid, frekvens og modus øverst, og under den alle på listen i samme rekkefølge som på ringsiden, også deg selv, merket «(deg)». Hver linje har kallesignalet, tidspunktet i norsk tid, rapporten du sendte og rapporten du mottok, og navn og QTH.</p>
     </div>
   </section>
 
