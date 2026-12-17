@@ -38,6 +38,7 @@ $dl = fn(array $d, bool $view = false) => 'diplom.php?' . http_build_query(['kal
 $buttons = function (array $d) use ($dl): void {
     echo '<a class="btn mini" href="' . h($dl($d)) . '" download>Last ned PDF</a> <a class="btn mini ghost" href="' . h($dl($d, true)) . '" target="_blank" rel="noopener">Vis</a>';
 };
+$chip = fn(array $d) => $d['tier_name'] !== '' ? ' <span class="niva niva-' . (int)$d['tier'] . ' niva-' . h(strtolower(strtr($d['tier_name'], ['ø' => 'o']))) . '">' . h($d['tier_name']) . '</span>' : '';
 $left = fn(array $n, string $what) => $n['left'] . ' ' . ($n['left'] === 1 ? 'innsjekking' : 'innsjekkinger') . ' igjen til ' . $what . ' ' . $n['goal'];
 
 page_head('Diplomer', 'statistikk');
@@ -94,7 +95,7 @@ page_head('Diplomer', 'statistikk');
             foreach ($mine as $i => $d): ?>
           <tr<?= $i === 0 ? ' class="first"' : '' ?>>
             <td><?php if ($i === 0): ?><a class="name" href="statistikk.php?id=<?= (int)$rid ?>"><?= h($r['name']) ?></a><small><?= (int)$r['count'] ?> innsjekkinger<?= $next ? ' · ' . h($left($next, 'diplom for')) : '' ?></small><?php endif; ?></td>
-            <td><b><?= h($d['title']) ?></b></td>
+            <td><b><?= h($d['title']) ?></b><?= $chip($d) ?></td>
             <td><?= h(diplom_dato($d['date'])) ?></td>
             <td class="act"><?php $buttons($d); ?></td>
           </tr>
@@ -115,7 +116,7 @@ page_head('Diplomer', 'statistikk');
         foreach ($byKind['aar'] as $d): ?>
           <tr>
             <td><a class="name" href="statistikk.php?id=<?= (int)$d['ring_id'] ?>"><?= h($d['line2']) ?></a></td>
-            <td><b><?= h($d['title']) ?></b></td>
+            <td><b><?= h($d['title']) ?></b><?= $chip($d) ?></td>
             <td class="act"><?php $buttons($d); ?></td>
           </tr>
         <?php endforeach; ?>
@@ -138,7 +139,7 @@ page_head('Diplomer', 'statistikk');
         <tbody>
         <?php foreach ($all as $d): ?>
           <tr>
-            <td><b><?= h($d['title']) ?></b></td>
+            <td><b><?= h($d['title']) ?></b><?= $chip($d) ?></td>
             <td><?= h(diplom_dato($d['date'])) ?></td>
             <td class="act"><?php $buttons($d); ?></td>
           </tr>

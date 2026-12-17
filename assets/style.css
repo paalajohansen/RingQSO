@@ -375,6 +375,12 @@ form.diplom-form input[type="text"] { flex: 0 1 220px; font-family: var(--f-mono
 table.diplomer td { vertical-align: top; }
 table.diplomer.grouped tbody tr:not(.first) td { border-top-color: transparent; }
 table.diplomer td b { font-weight: 600; }
+.niva { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px; border: 1px solid; }
+.niva-bronse { color: #7a4620; background: #f6e6d6; border-color: #c98e5c; }
+.niva-solv { color: #4b565d; background: #eef1f3; border-color: #a9b3b9; }
+.niva-gull { color: #6e5207; background: linear-gradient(135deg, #fbf1cc, #f0d77a); border-color: #c39a1e; }
+.niva-diamant { color: #f3d36b; background: linear-gradient(135deg, #13222c, #24404f); border-color: #c39a1e; }
+.niva-diamant::before { content: "\2666\FE0E  "; color: #9fd6e8; }
 /* RingSDR-status (ringsdr.php) */
 .sdr-updated { margin: 0; }
 .sdr-rings { display: grid; gap: 16px; }
