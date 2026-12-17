@@ -367,3 +367,43 @@ form.diplom-form input[type="text"] { flex: 0 1 220px; font-family: var(--f-mono
 table.diplomer td { vertical-align: top; }
 table.diplomer.grouped tbody tr:not(.first) td { border-top-color: transparent; }
 table.diplomer td b { font-weight: 600; }
+/* RingSDR-status (ringsdr.php) */
+.sdr-updated { margin: 0; }
+.sdr-rings { display: grid; gap: 16px; }
+.sdr-ring .panel-head { align-items: start; flex-wrap: nowrap; }
+.sdr-title { display: grid; gap: 2px; min-width: 0; }
+.sdr-title h2 { font-size: 1.6rem; line-height: 1.1; overflow-wrap: anywhere; }
+.sdr-title h2 a { text-decoration: none; }
+.sdr-title h2 a:hover { text-decoration: underline; }
+.sdr-play { flex: none; }
+.sdr-facts { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.sdr-facts > div { display: grid; gap: 2px; }
+.sdr-facts .big { font-family: var(--f-mono); font-size: 1.05rem; }
+.sdr-note { flex-basis: 100%; margin: 0; color: var(--accent); font-size: 0.9rem; }
+table.sdr-recv th:first-child { padding-left: 14px; }
+table.sdr-recv th:last-child, table.sdr-recv td:last-child { padding-right: 14px; }
+table.sdr-recv tr.in-use { background: color-mix(in srgb, var(--teal) 12%, transparent); }
+table.sdr-recv tr.stuck th b, table.sdr-recv tr.stuck td { color: var(--muted); }
+table.sdr-recv tr.stuck { background: color-mix(in srgb, var(--muted) 10%, transparent); }
+table.sdr-recv .tag-use, table.sdr-recv .tag-warn { margin-left: 8px; font-family: var(--f-mono); font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+table.sdr-recv .short { display: none; }
+table.sdr-recv .tag-use { background: var(--teal-deep); color: var(--on-teal); }
+table.sdr-recv .tag-warn { border: 1px solid var(--line); color: var(--muted); }
+td.snr { white-space: nowrap; }
+.snr-bar { display: inline-block; width: 80px; height: 8px; margin-right: 8px; vertical-align: middle; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.snr-bar > span { display: block; height: 100%; }
+.snr-bar.low > span { background: #c62828; }
+.snr-bar.mid > span { background: #e0a800; }
+.snr-bar.high > span { background: #2e9d4f; }
+@media (max-width: 520px) {
+  .snr-bar { width: 56px; display: block; margin: 0 0 2px; }
+  .snr-v { font-size: 0.8rem; }
+  table.sdr-recv th, table.sdr-recv td { padding-inline: 5px; }
+  table.sdr-recv thead th { letter-spacing: 0.02em; font-size: 0.66rem; }
+  table.sdr-recv th:first-child { padding-left: 12px; }
+  table.sdr-recv th:last-child, table.sdr-recv td:last-child { padding-right: 12px; }
+  table.sdr-recv .tag-use, table.sdr-recv .tag-warn { display: inline-block; margin: 2px 4px 0 0; white-space: normal; }
+  table.sdr-recv .long { display: none; }
+  table.sdr-recv .short { display: inline; }
+  table.sdr-recv tbody th b { display: block; }
+}

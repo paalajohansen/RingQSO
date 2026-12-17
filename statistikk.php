@@ -188,6 +188,7 @@ if (!$ring) {
     <h2>Statistikk</h2>
     <span class="meta">Alle ringer samlet og innsjekkinger per ring. Velg en ring for å se mer.</span>
     <a class="btn" href="diplom.php">Diplomer</a>
+    <a class="btn ghost" href="ringsdr.php">RingSDR-status</a>
   </section>
   <?php if (!$rows): ?>
     <p class="empty">Ingen ringer ennå.</p>
