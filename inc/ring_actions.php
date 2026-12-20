@@ -20,6 +20,33 @@ const SELF_ACTIONS = ['qrt', 'edit', 'hand'];
 const RING_ACTIONS = ['report', 'start', 'end', 'reopen', 'add', 'remove', 'speak', 'next', 'qrt', 'hand', 'edit', 'message', 'freq', 'silence', 'move'];
 
 /**
+ * Rydder en rapport slik den lagres. Bare «+10», «+15» osv. betyr 59+10, 59+15 (som fmtRst i assets/ring.js,
+ * i tilfelle rapporten kommer fra et annet sted). Bare ett siffer, med eller uten pluss bak, får 5 foran: «8» blir 58, «9+10» blir 59+10.
+ */
+function report_clean($v): string
+{
+    return mb_substr(preg_replace(['/^\+\s*(\d{1,2})$/', '/^([1-9])\s*(?:\+\s*(\d{0,2}))?$/'], ['59+$1', '5$1'],
+        preg_replace('/^([1-9])\s*\+\s*(\d{0,2})$/', '5$1+$2', strtoupper(trim((string)$v)))), 0, 8);
+}
+
+/**
+ * Sender nye eller rettede rapporter videre til Radiovær: Sendt er det brukeren hørte av motstasjonen,
+ * Mottatt det motstasjonen hørte av brukeren. $before er raden fra reports før endringen (tom for en ny deltaker).
+ * Gir statusen per rapport (api.php: radiovaer), eller null hvis ingenting skulle sendes.
+ */
+function radiovaer_report_send_new(array $ring, array $occ, array $user, array $participant, string $sent, string $rcvd, array $before): ?array
+{
+    require_once __DIR__ . '/radiovaer_rapport.php';
+    $status = [];
+    foreach (['sent' => [$sent, 'rst_sent', false], 'rcvd' => [$rcvd, 'rst_rcvd', true]] as $k => [$val, $col, $received]) {
+        if ($val !== '' && $val !== ($before[$col] ?? false)) {
+            $status[$k] = radiovaer_report_handle($ring, $occ, $user, $participant, $val, $before[$col] ?? false, $received);
+        }
+    }
+    return $status ?: null;
+}
+
+/**
  * Utfører en handling på gjennomføringen $occ av $ring som $user.
  * $in er feltene fra skjemaet: pid, callsign, name, qth, qrt, sent, rcvd, message, freq, dir.
  * Gir gjennomføringen slik den er etterpå (null hvis den fortsatt bare er planlagt).
@@ -36,12 +63,8 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         if (!$user) action_fail('Logg inn for å skrive rapporter.', 403);
         if ($ended) action_fail('Ringen er avsluttet.');
         if (!$participant) action_fail('Fant ikke deltakeren.', 404);
-        // Bare «+10», «+15» osv. betyr 59+10, 59+15 (som fmtRst i assets/ring.js, i tilfelle rapporten kommer fra et annet sted).
-        // Bare ett siffer, med eller uten pluss bak, får 5 foran: «8» blir 58, «9+10» blir 59+10.
-        $clean = fn($v) => mb_substr(preg_replace(['/^\+\s*(\d{1,2})$/', '/^([1-9])\s*(?:\+\s*(\d{0,2}))?$/'], ['59+$1', '5$1'],
-            preg_replace('/^([1-9])\s*\+\s*(\d{0,2})$/', '5$1+$2', strtoupper(trim((string)$v)))), 0, 8);
-        $sent = $clean($in['sent'] ?? '');
-        $rcvd = $clean($in['rcvd'] ?? '');
+        $sent = report_clean($in['sent'] ?? '');
+        $rcvd = report_clean($in['rcvd'] ?? '');
         $before = q('SELECT rst_sent, rst_rcvd FROM reports WHERE participant_id = ? AND owner_key = ?', [$pid, 'u:' . $user['id']])->fetch();
         q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE rst_sent = VALUES(rst_sent), rst_rcvd = VALUES(rst_rcvd), updated_at = VALUES(updated_at)',
@@ -52,14 +75,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         report_history_add($pid, 'u:' . $user['id'], 'rcvd', $rcvd);
         // Nye eller rettede rapporter går videre til Radiovær: Sendt er det brukeren hørte av motstasjonen,
         // Mottatt det motstasjonen hørte av brukeren. Statusen gis tilbake i svaret (api.php: radiovaer).
-        require_once __DIR__ . '/radiovaer_rapport.php';
-        $status = [];
-        foreach (['sent' => [$sent, 'rst_sent', false], 'rcvd' => [$rcvd, 'rst_rcvd', true]] as $k => [$val, $col, $received]) {
-            if ($val !== '' && $val !== ($before[$col] ?? false)) {
-                $status[$k] = radiovaer_report_handle($ring, $occ, $user, $participant, $val, $before[$col] ?? false, $received);
-            }
-        }
-        $GLOBALS['RADIOVAER_REPORT_STATUS'] = $status ?: null;
+        $GLOBALS['RADIOVAER_REPORT_STATUS'] = radiovaer_report_send_new($ring, $occ, $user, $participant, $sent, $rcvd, $before ?: []);
         return $occ;
     }
 
@@ -108,14 +124,17 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
                 throw $e;
             }
             // Kun innsjekk: rapporten ringlederen skrev ved kallesignalet, lagres som ringlederens egen (private) rapport.
-            $sent = mb_substr(strtoupper(trim((string)($in['sent'] ?? ''))), 0, 8);
-            $rcvd = mb_substr(strtoupper(trim((string)($in['rcvd'] ?? ''))), 0, 8);
+            // Den går også til Radiovær, akkurat som en rapport skrevet i listen etterpå.
+            $sent = report_clean($in['sent'] ?? '');
+            $rcvd = report_clean($in['rcvd'] ?? '');
             if (($sent !== '' || $rcvd !== '') && $user) {
                 q('INSERT INTO reports (participant_id, owner_key, rst_sent, rst_rcvd, updated_at) VALUES (?, ?, ?, ?, ?)',
                     [$newPid, 'u:' . $user['id'], $sent, $rcvd, $now]);
                 require_once __DIR__ . '/rapport_beste.php';
                 report_history_add($newPid, 'u:' . $user['id'], 'sent', $sent);
                 report_history_add($newPid, 'u:' . $user['id'], 'rcvd', $rcvd);
+                $newRow = q('SELECT * FROM participants WHERE id = ?', [$newPid])->fetch();
+                $GLOBALS['RADIOVAER_REPORT_STATUS'] = radiovaer_report_send_new($ring, $occ, $user, $newRow, $sent, $rcvd, []);
             }
             $occ['added_participant_id'] = $newPid;
             break;
