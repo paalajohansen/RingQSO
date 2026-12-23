@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 44">
+  <!-- Slede med nisse og to reinsdyr, kjører mot høyre -->
+  <defs>
+    <g id="rein">
+      <path d="M2 14 L-3 26 M6 14 L4 26 M20 14 L23 26 M24 13 L29 25" stroke="#6b4423" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <ellipse cx="13" cy="10" rx="13" ry="6" fill="#8b5a2b"/>
+      <path d="M0 8 C-3 6 -4 3 -2 2" stroke="#8b5a2b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M22 7 L28 -3 L32 -2 L28 9 Z" fill="#8b5a2b"/>
+      <ellipse cx="33" cy="-3" rx="6" ry="3.6" fill="#8b5a2b" transform="rotate(12 33 -3)"/>
+      <circle cx="31" cy="-5" r="0.9" fill="#1a1a1a"/>
+      <path d="M28 -6 C27 -11 24 -13 22 -15 M26 -9 L22 -10 M28 -6 C30 -11 29 -14 31 -17 M29.5 -11 L33 -13" stroke="#5a3a1a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <!-- reiper -->
+  <path d="M40 22 C52 18 62 22 72 22 L100 21" stroke="#5a3a1a" stroke-width="0.9" fill="none"/>
+  <!-- reinsdyr -->
+  <use href="#rein" transform="translate(66 19) scale(0.82)"/>
+  <use href="#rein" transform="translate(98 17) scale(0.82)"/>
+  <circle cx="127.5" cy="14" r="2" fill="#e01e1e"/>
+  <!-- nisse -->
+  <path d="M16 22 C15 12 18 6 25 6 C31 6 34 12 33 22 Z" fill="#d62828"/>
+  <circle cx="25" cy="5" r="4.2" fill="#f2c9a0"/>
+  <path d="M20.5 6 C21 12 29 12 29.5 6 C28 9 22 9 20.5 6 Z" fill="#fff"/>
+  <path d="M20.5 3.5 C21 -2 26 -4 31 -1 L34 2 C30 0 27 1 29.5 3.5 Z" fill="#d62828"/>
+  <circle cx="34.5" cy="2.5" r="1.7" fill="#fff"/>
+  <rect x="20" y="2.5" width="10" height="2.4" rx="1.2" fill="#fff"/>
+  <path d="M30 14 C35 15 38 18 40 22" stroke="#d62828" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- slede -->
+  <path d="M6 18 L44 18 C46 18 46 30 40 32 L12 32 C8 32 6 28 6 18 Z" fill="#b5161b"/>
+  <path d="M6 18 L44 18" stroke="#f0b429" stroke-width="2" stroke-linecap="round"/>
+  <path d="M8 32 L8 37 M38 32 L38 37" stroke="#7a5520" stroke-width="1.6"/>
+  <path d="M2 36 C1 39 3 40 6 40 L46 40 C51 40 53 37 51 33" stroke="#f0b429" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

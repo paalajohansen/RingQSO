@@ -1,7 +1,7 @@
 <?php
 // Felles topp og bunn for alle sider.
 
-// Nisselue på Q-en i logoen og snø på knapperaden fra 20. desember til og med 1. januar (lokal tid).
+// Nisselue på Q-en i logoen snø og slede på knapperaden fra 20. desember til og med 1. januar (lokal tid).
 function is_christmas(?DateTimeInterface $d = null): bool
 {
     $d ??= new DateTimeImmutable('now', local_tz());
@@ -69,6 +69,7 @@ function page_head(string $title, string $active = ''): void
       <?php else: ?>
         <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
       <?php endif; ?>
+      <?php if (is_christmas()): ?><img class="sleigh" src="assets/slede.svg" alt="" aria-hidden="true"><?php endif; ?>
     </nav>
   </header>
 <?php
