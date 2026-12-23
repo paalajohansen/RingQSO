@@ -1,6 +1,14 @@
 <?php
 // Felles topp og bunn for alle sider.
 
+// Nisselue på Q-en i logoen fra 20. desember til og med 1. januar (lokal tid).
+function is_christmas(?DateTimeInterface $d = null): bool
+{
+    $d ??= new DateTimeImmutable('now', local_tz());
+    $md = (int) $d->format('md');
+    return $md >= 1220 || $md <= 101;
+}
+
 function page_head(string $title, string $active = ''): void
 {
     $u = current_user();
@@ -32,7 +40,7 @@ function page_head(string $title, string $active = ''): void
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <a href="index.php" class="logo"><h1><img class="logo-icon" src="assets/favicon.svg" alt="">RingQSO.no</h1></a>
+      <a href="index.php" class="logo"><h1><img class="logo-icon" src="assets/favicon.svg" alt="">Ring<?php if (is_christmas()): ?><span class="q-hat">Q<svg class="santa-hat" viewBox="0 0 64 52" aria-hidden="true"><path d="M8 42 C14 22 26 8 44 6 C52 6 58 14 60 26 C56 20 50 18 46 20 C44 30 46 36 50 40 Z" fill="#d62828"/><path d="M44 8 C50 8 56 14 58 22" fill="none" stroke="#a51d1d" stroke-width="2" stroke-linecap="round" opacity=".5"/><circle cx="59" cy="30" r="5.5" fill="#fff" stroke="#e3e3e3"/><rect x="2" y="38" width="52" height="11" rx="5.5" fill="#fff" stroke="#e3e3e3"/></svg></span><?php else: ?>Q<?php endif; ?>SO.no</h1></a>
       <small>Ringer for radioamatører: kalender, deltakere og logg</small>
       <a class="brand-link" href="manual.php"<?= $active === 'manual' ? ' aria-current="page"' : '' ?>>Brukermanual</a>
     </div>

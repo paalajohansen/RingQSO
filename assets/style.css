@@ -50,6 +50,8 @@ h2 { font-size: 1.45rem; }
 .top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: start; justify-content: space-between; }
 .top-nav { flex-basis: 100%; }
 .logo { text-decoration: none; }
+.q-hat { position: relative; display: inline-block; }
+.santa-hat { position: absolute; left: 50%; top: -0.19em; width: 0.66em; height: auto; transform: translateX(-42%) rotate(16deg); transform-origin: 30% 90%; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
 .logo-icon { height: 0.7em; width: auto; vertical-align: baseline; margin-right: 0.2em; }
 .brand small { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .brand-link { display: block; width: fit-content; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
