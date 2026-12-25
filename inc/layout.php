@@ -17,6 +17,24 @@ function is_snow_season(?DateTimeInterface $d = null): bool
     return $md >= 1201 || $md <= 301;
 }
 
+// Påskehare som hopper over knapperaden fra palmesøndag til og med 2. påskedag (lokal tid).
+function is_easter(?DateTimeInterface $d = null): bool
+{
+    $d ??= new DateTimeImmutable('now', local_tz());
+    $y = (int) $d->format('Y');
+    // Påskedag etter den gregorianske regelen (Meeus/Jones/Butcher).
+    $a = $y % 19; $b = intdiv($y, 100); $c = $y % 100;
+    $e = (19 * $a + $b - intdiv($b, 4) - intdiv($b - intdiv($b + 8, 25) + 1, 3) + 15) % 30;
+    $l = (32 + 2 * ($b % 4) + 2 * intdiv($c, 4) - $e - $c % 4) % 7;
+    $m = intdiv($a + 11 * $e + 22 * $l, 451);
+    $month = intdiv($e + $l - 7 * $m + 114, 31);
+    $day = ($e + $l - 7 * $m + 114) % 31 + 1;
+    $easter = new DateTimeImmutable(sprintf('%04d-%02d-%02d', $y, $month, $day), $d->getTimezone());
+    $today = $d->format('Y-m-d');
+    return $today >= $easter->modify('-7 days')->format('Y-m-d')
+        && $today <= $easter->modify('+1 day')->format('Y-m-d');
+}
+
 function page_head(string $title, string $active = ''): void
 {
     $u = current_user();
@@ -67,7 +85,7 @@ function page_head(string $title, string $active = ''): void
     </div>
     <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
-    <nav class="nav top-nav<?= is_snow_season() ? ' snow' : '' ?><?= is_christmas() ? ' sleigh-on' : '' ?>" aria-label="Hovedmeny">
+    <nav class="nav top-nav<?= is_snow_season() ? ' snow' : '' ?><?= is_christmas() || is_easter() ? ' sleigh-on' : '' ?>" aria-label="Hovedmeny">
       <?php foreach ($nav as $key => [$href, $label]): ?>
         <a href="<?= $href ?>"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
       <?php endforeach; ?>
@@ -77,7 +95,7 @@ function page_head(string $title, string $active = ''): void
       <?php else: ?>
         <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
       <?php endif; ?>
-      <?php if (is_christmas()): ?><img class="sleigh" src="assets/slede.svg" alt="" aria-hidden="true"><?php endif; ?>
+      <?php if (is_christmas()): ?><img class="sleigh" src="assets/slede.svg" alt="" aria-hidden="true"><?php elseif (is_easter()): ?><img class="sleigh hare" src="assets/paaskehare.svg" alt="" aria-hidden="true"><?php endif; ?>
     </nav>
   </header>
 <?php
