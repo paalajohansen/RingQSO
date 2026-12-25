@@ -1,12 +1,20 @@
 <?php
 // Felles topp og bunn for alle sider.
 
-// Nisselue på Q-en i logoen snø og slede på knapperaden fra 20. desember til og med 1. januar (lokal tid).
+// Nisselue på Q-en i logoen og slede på knapperaden fra 20. desember til og med 1. januar (lokal tid).
 function is_christmas(?DateTimeInterface $d = null): bool
 {
     $d ??= new DateTimeImmutable('now', local_tz());
     $md = (int) $d->format('md');
     return $md >= 1220 || $md <= 101;
+}
+
+// Snø på knappene i menyen fra 1. desember til og med 1. mars (lokal tid).
+function is_snow_season(?DateTimeInterface $d = null): bool
+{
+    $d ??= new DateTimeImmutable('now', local_tz());
+    $md = (int) $d->format('md');
+    return $md >= 1201 || $md <= 301;
 }
 
 function page_head(string $title, string $active = ''): void
@@ -59,7 +67,7 @@ function page_head(string $title, string $active = ''): void
     </div>
     <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
-    <nav class="nav top-nav<?= is_christmas() ? ' snow' : '' ?>" aria-label="Hovedmeny">
+    <nav class="nav top-nav<?= is_snow_season() ? ' snow' : '' ?><?= is_christmas() ? ' sleigh-on' : '' ?>" aria-label="Hovedmeny">
       <?php foreach ($nav as $key => [$href, $label]): ?>
         <a href="<?= $href ?>"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
       <?php endforeach; ?>
