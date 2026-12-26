@@ -35,6 +35,13 @@ function is_easter(?DateTimeInterface $d = null): bool
         && $today <= $easter->modify('+1 day')->format('Y-m-d');
 }
 
+// 17. mai-tog med traktor og flagg på grønt gress over knapperaden 17. mai (lokal tid).
+function is_may17(?DateTimeInterface $d = null): bool
+{
+    $d ??= new DateTimeImmutable('now', local_tz());
+    return $d->format('md') === '0517';
+}
+
 function page_head(string $title, string $active = ''): void
 {
     $u = current_user();
@@ -85,7 +92,7 @@ function page_head(string $title, string $active = ''): void
     </div>
     <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
-    <nav class="nav top-nav<?= is_snow_season() ? ' snow' : '' ?><?= is_christmas() || is_easter() ? ' sleigh-on' : '' ?>" aria-label="Hovedmeny">
+    <nav class="nav top-nav<?= is_snow_season() ? ' snow' : '' ?><?= is_christmas() || is_easter() || is_may17() ? ' sleigh-on' : '' ?><?= is_may17() ? ' grass' : '' ?>" aria-label="Hovedmeny">
       <?php foreach ($nav as $key => [$href, $label]): ?>
         <a href="<?= $href ?>"<?= $key === $active ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
       <?php endforeach; ?>
@@ -95,7 +102,7 @@ function page_head(string $title, string $active = ''): void
       <?php else: ?>
         <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
       <?php endif; ?>
-      <?php if (is_christmas()): ?><img class="sleigh" src="assets/slede.svg" alt="" aria-hidden="true"><?php elseif (is_easter()): ?><img class="sleigh hare" src="assets/paaskehare.svg" alt="" aria-hidden="true"><?php endif; ?>
+      <?php if (is_christmas()): ?><img class="sleigh" src="assets/slede.svg" alt="" aria-hidden="true"><?php elseif (is_easter()): ?><img class="sleigh hare" src="assets/paaskehare.svg" alt="" aria-hidden="true"><?php elseif (is_may17()): ?><img class="sleigh parade" src="assets/17mai-tog.svg" alt="" aria-hidden="true"><?php endif; ?>
     </nav>
   </header>
 <?php
