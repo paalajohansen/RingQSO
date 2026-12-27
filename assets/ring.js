@@ -79,7 +79,8 @@
     q.link = '1';
     if (R.apiMode) q.mode = R.apiMode;
     q.power = st.power_w;
-    if (st.antenna === 'tilpasset') { if (st.gain_dbi !== null) q.gain = st.gain_dbi; } else q.antenna = st.antenna;
+    // Antenner Radiovær ikke kjenner (tilpasset, windom, 80 m loop) sendes som forsterkning i dBi.
+    if (st.api_antenna) q.antenna = st.api_antenna; else if (st.dbi !== null && st.dbi !== undefined) q.gain = st.dbi;
     // Støygulvet på S-meteret (S1–S9), hvis det er oppgitt i «Din stasjon». CW-ringer leses av i CW-filter.
     if (st.smeter) { q.smeter = 'S' + st.smeter; if (R.smeterBw) q.smeter_bw = R.smeterBw; }
     if (p.st) {

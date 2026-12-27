@@ -141,8 +141,8 @@ function radiovaer_report_stations(array $callsigns, string $band): array
         $custom = $row['antenna'] === 'tilpasset';
         $out[base_callsign($row['callsign'])] = [
             'power' => (int)$row['power_w'],
-            'antenna' => $custom ? null : $row['antenna'],
-            'gain' => $custom && $row['gain_dbi'] !== null ? (float)$row['gain_dbi'] : null,
+            'antenna' => station_api_antenna($row['antenna']),
+            'gain' => $custom ? ($row['gain_dbi'] !== null ? (float)$row['gain_dbi'] : null) : (STATION_ANTENNAS[$row['antenna']][1] ?? null),
             'smeter' => isset($row['smeter']) ? (int)$row['smeter'] : null,
         ];
     }
