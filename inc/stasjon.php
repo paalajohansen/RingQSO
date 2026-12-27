@@ -11,7 +11,7 @@ const STATION_ANTENNAS = [
     'dipole' => ['Dipol / inverted V', 2.0],
     'endfed' => ['Endematet (EFHW)', 2.0],
     'windom' => ['Windom (OCF-dipol)', 2.0],
-    'loop80' => ['80 m loop (fullbølge)', 3.0],
+    'loop80' => ['Fullbølge loop', 3.0],
     'vertical' => ['Vertikal med radialer', 0.0],
     'short_vertical' => ['Kort vertikal', -4.0],
     'mobile' => ['Mobilantenne', -10.0],
@@ -21,6 +21,7 @@ const STATION_ANTENNAS = [
     'yagi3' => ['Yagi, 3 element', 7.0],
     'yagi5' => ['Yagi, 5 element eller mer', 10.0],
 ];
+// Nøkkelen loop80 beholdes fordi den kan være lagret i user_stations, selv om valget nå heter «Fullbølge loop».
 const STATION_LOCAL_ANTENNAS = ['windom', 'loop80'];
 const STATION_DEFAULT = ['power_w' => 100, 'antenna' => 'dipole', 'gain_dbi' => null, 'smeter' => null];
 const STATION_MAX_W = 1500;
