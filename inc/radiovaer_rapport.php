@@ -87,16 +87,44 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
 function radiovaer_report_text(string $rst, string $mode = ''): string
 {
     $t = rtrim(preg_replace('#\s*/\s*#', '', $rst), '+ ');
-    // Et spenn betyr at signalet varierer, og det sterkeste sendes: 59+10-20 blir 59+20, 57-59 blir 59.
-    if (preg_match('/^59\s*\+\s*(\d{1,2})\s*[-–]\s*\+?\s*(\d{1,2})$/u', $t, $m)) {
-        $t = '59+' . max((int)$m[1], (int)$m[2]);
-    } elseif (preg_match('/^([1-5][1-9]\d?)\s*[-–]\s*([1-5][1-9]\d?)$/u', $t, $m)) {
-        $t = (int)$m[1] >= (int)$m[2] ? $m[1] : $m[2];
+    // Et spenn betyr at signalet varierer, og det sterkeste sendes: 59+10-20 → 59+20, 57-59 → 59, 55-59+5 → 59+5, 49-59 → 59.
+    if (preg_match('/\d\s*[-–]\s*[+\d]/u', $t)) {
+        $t = radiovaer_report_strongest($t);
     }
     if (strtoupper($mode) === 'SSB' && preg_match('/^([1-5][1-9])\d$/', $t, $m)) {
         $t = $m[1];
     }
     return $t !== '' ? $t : $rst;
+}
+
+/**
+ * Den sterkeste delen av et spenn (59+10-20, 57-59, 55-59+5, 49-59), eller teksten uendret hvis en del ikke kan leses.
+ * Et tall etter en del med pluss (eller med pluss foran) er dB over S9: 59+10-20 er 59+10 til 59+20.
+ * Sammenligner S-verdien, så dB over S9, så lesbarheten (49-59 gir 59).
+ */
+function radiovaer_report_strongest(string $t): string
+{
+    $best = null;
+    $bestKey = null;
+    $plus = false;
+    foreach (preg_split('/\s*[-–]\s*/u', $t) as $part) {
+        $part = str_replace(' ', '', $part);
+        if (preg_match('/^([1-5])([1-9])(\d?)(?:\+(\d{1,2}))?$/', $part, $m) && !($plus && strlen($part) <= 2 && !isset($m[4]))) {
+            $key = [(int)$m[2], (int)($m[4] ?? 0), (int)$m[1]];
+            $text = $m[1] . $m[2] . $m[3] . (isset($m[4]) ? '+' . $m[4] : '');
+            $plus = $plus || isset($m[4]);
+        } elseif (preg_match('/^\+?(\d{1,2})$/', $part, $m) && ($plus || $part[0] === '+')) {
+            $key = [9, (int)$m[1], 5];
+            $text = '59+' . $m[1];
+            $plus = true;
+        } else {
+            return $t;
+        }
+        if ($bestKey === null || ($key <=> $bestKey) > 0) {
+            [$best, $bestKey] = [$text, $key];
+        }
+    }
+    return $best ?? $t;
 }
 
 /**
