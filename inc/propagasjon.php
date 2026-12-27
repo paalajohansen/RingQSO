@@ -87,8 +87,7 @@ function snapshot_link(array $ring, array $occ): ?array
 /** Stasjonen slik den lagres i participants.station og brukes i kallet: effekt, antenne (eller null), dBi, om den var lagret. */
 function snapshot_station_json(array $st): array
 {
-    $custom = $st['antenna'] === 'tilpasset';
-    return ['power' => (int)$st['power_w'], 'antenna' => $custom ? null : $st['antenna'], 'gain' => (float)($st['dbi'] ?? 2.0),
+    return ['power' => (int)$st['power_w'], 'antenna' => station_api_antenna($st['antenna']), 'gain' => (float)($st['dbi'] ?? 2.0),
         'smeter' => $st['smeter'] ?? null, 'saved' => (bool)$st['saved']];
 }
 

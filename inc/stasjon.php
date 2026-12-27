@@ -5,10 +5,13 @@ require_once __DIR__ . '/adif.php';
 /**
  * Standardantenner. Nøklene er antennetypene Radiovær-API-et kjenner (antenna=…), med forsterkningen Radiovær regner med.
  * 'tilpasset' betyr at brukeren skriver dBi selv (gain=…, −20 til 20 i API-et).
+ * Antennene i STATION_LOCAL_ANTENNAS kjenner ikke Radiovær; for dem sendes forsterkningen som gain=… i stedet.
  */
 const STATION_ANTENNAS = [
     'dipole' => ['Dipol / inverted V', 2.0],
     'endfed' => ['Endematet (EFHW)', 2.0],
+    'windom' => ['Windom (OCF-dipol)', 2.0],
+    'loop80' => ['80 m loop (fullbølge)', 3.0],
     'vertical' => ['Vertikal med radialer', 0.0],
     'short_vertical' => ['Kort vertikal', -4.0],
     'mobile' => ['Mobilantenne', -10.0],
@@ -18,6 +21,7 @@ const STATION_ANTENNAS = [
     'yagi3' => ['Yagi, 3 element', 7.0],
     'yagi5' => ['Yagi, 5 element eller mer', 10.0],
 ];
+const STATION_LOCAL_ANTENNAS = ['windom', 'loop80'];
 const STATION_DEFAULT = ['power_w' => 100, 'antenna' => 'dipole', 'gain_dbi' => null, 'smeter' => null];
 const STATION_MAX_W = 1500;
 
@@ -30,7 +34,14 @@ function station_for(int $userId, string $band): array
     $s['band'] = $band;
     $s['saved'] = (bool)$row;
     $s['dbi'] = station_dbi($s);
+    $s['api_antenna'] = station_api_antenna($s['antenna']);
     return $s;
+}
+
+/** Antennetypen slik den sendes til Radiovær (antenna=…), eller null når forsterkningen må sendes som gain=… i stedet. */
+function station_api_antenna(string $antenna): ?string
+{
+    return ($antenna === 'tilpasset' || in_array($antenna, STATION_LOCAL_ANTENNAS, true)) ? null : $antenna;
 }
 
 /** Forsterkningen i dBi: egen verdi for tilpasset antenne, ellers verdien til standardantennen. */
@@ -106,7 +117,7 @@ function stations_for_callsigns(array $callsigns, string $band): array
         $custom = $r['antenna'] === 'tilpasset';
         $out[base_callsign($r['callsign'])] = [
             'power' => (int)$r['power_w'],
-            'antenna' => $custom ? null : $r['antenna'],
+            'antenna' => station_api_antenna($r['antenna']),
             'gain' => $custom ? (float)$r['gain_dbi'] : (STATION_ANTENNAS[$r['antenna']][1] ?? 2.0),
             'smeter' => $r['smeter'] === null ? null : (int)$r['smeter'],
         ];
