@@ -81,12 +81,18 @@ function radiovaer_report_payload(array $ring, array $occ, array $user, array $p
 }
 
 /**
- * Rapporten slik den sendes til Radiovær: uten skråstreker og uten plusstegn på slutten.
+ * Rapporten slik den sendes til Radiovær: uten skråstreker og uten plusstegn på slutten, og et spenn blir det sterkeste.
  * På SSB-ringer har et tredje siffer (tone) ingen mening, så 591 og 592 blir 59 (Påls ønske).
  */
 function radiovaer_report_text(string $rst, string $mode = ''): string
 {
     $t = rtrim(preg_replace('#\s*/\s*#', '', $rst), '+ ');
+    // Et spenn betyr at signalet varierer, og det sterkeste sendes: 59+10-20 blir 59+20, 57-59 blir 59.
+    if (preg_match('/^59\s*\+\s*(\d{1,2})\s*[-–]\s*\+?\s*(\d{1,2})$/u', $t, $m)) {
+        $t = '59+' . max((int)$m[1], (int)$m[2]);
+    } elseif (preg_match('/^([1-5][1-9]\d?)\s*[-–]\s*([1-5][1-9]\d?)$/u', $t, $m)) {
+        $t = (int)$m[1] >= (int)$m[2] ? $m[1] : $m[2];
+    }
     if (strtoupper($mode) === 'SSB' && preg_match('/^([1-5][1-9])\d$/', $t, $m)) {
         $t = $m[1];
     }
