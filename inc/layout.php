@@ -90,7 +90,6 @@ function page_head(string $title, string $active = ''): void
     <div class="clocks meta" id="skewLine" hidden title="Hvor mye klokka på maskinen din går foran (+) eller etter (−) serveren. Tallet i parentes er målingens usikkerhet. Klokkene over er rettet for dette.">
       <span><span class="lbl">Din klokke</span> <span class="time" id="skew"></span></span>
     </div>
-    <a class="radio-link" href="https://johansenutvikling.no/radiovaer" target="_blank" rel="noopener">Radioværmelding</a>
     </div>
     <nav class="nav top-nav<?= is_snow_season() ? ' snow' : '' ?><?= is_christmas() || is_easter() || is_may17() ? ' sleigh-on' : '' ?><?= is_may17() ? ' grass' : '' ?>" aria-label="Hovedmeny">
       <?php foreach ($nav as $key => [$href, $label]): ?>
@@ -102,6 +101,7 @@ function page_head(string $title, string $active = ''): void
       <?php else: ?>
         <a href="logginn.php"<?= $active === 'logginn' ? ' aria-current="page"' : '' ?>>Logg inn</a>
       <?php endif; ?>
+      <a class="radio-btn" href="https://johansenutvikling.no/radiovaer/" target="_blank" rel="noopener" title="Radioværmelding: bølgeutbredelse og forhold på båndene (åpnes i ny fane)">Radioværmelding <span aria-hidden="true">↗</span></a>
       <?php if (is_christmas()): ?><img class="sleigh" src="assets/slede.svg" alt="" aria-hidden="true"><?php elseif (is_easter()): ?><img class="sleigh hare" src="assets/paaskehare.svg" alt="" aria-hidden="true"><?php elseif (is_may17()): ?><img class="sleigh parade" src="assets/17mai-tog.svg" alt="" aria-hidden="true"><?php endif; ?>
     </nav>
   </header>
