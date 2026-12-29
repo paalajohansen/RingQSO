@@ -17,7 +17,7 @@ function action_fail(string $msg, int $code = 400): never
 const SELF_ACTIONS = ['qrt', 'edit', 'hand'];
 
 /** Alle handlinger som finnes. */
-const RING_ACTIONS = ['report', 'start', 'end', 'reopen', 'add', 'remove', 'speak', 'next', 'qrt', 'hand', 'edit', 'message', 'freq', 'silence', 'move'];
+const RING_ACTIONS = ['report', 'start', 'end', 'reopen', 'add', 'remove', 'speak', 'next', 'qrt', 'hand', 'edit', 'message', 'freq', 'silence', 'move', 'kopa', 'recruit'];
 
 /**
  * Rydder en rapport slik den lagres. Bare «+10», «+15» osv. betyr 59+10, 59+15 (som fmtRst i assets/ring.js,
@@ -88,6 +88,10 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
     if (($action === 'start' && $occ['status'] !== 'aktiv') || ($action === 'speak' && $occ['status'] === 'planlagt')) {
         if (!can_start_now($occ)) action_fail(wrong_day_message($occ));
     }
+    require_once __DIR__ . '/kopa.php';
+    $kopa = is_kopa($ring);
+    // En KOPA er en loggeaktivitet: ingen prater, neste, QRT eller ropert.
+    if ($kopa && in_array($action, ['speak', 'next', 'silence', 'qrt', 'hand'], true)) action_fail('Det brukes ikke i en KOPA.');
     $occ = ensure_session($ring, $occ);
     $sid = (int)$occ['id'];
 
@@ -108,6 +112,16 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             $cs = normalize_callsign((string)($in['callsign'] ?? ''));
             if (!valid_callsign($cs)) action_fail('Skriv et gyldig kallesignal.');
             $pos = (int)q('SELECT COALESCE(MAX(position), 0) + 1 FROM participants WHERE session_id = ?', [$sid])->fetchColumn();
+            // I en KOPA kan samme kallesignal logges mange ganger (én gang per rekrutt). Ellers bare én gang.
+            if ($kopa) {
+                kopa_allow_duplicates();
+            } elseif (q('SELECT 1 FROM participants WHERE session_id = ? AND callsign = ?', [$sid, $cs])->fetchColumn()) {
+                action_fail("$cs står allerede på listen.", 409);
+            }
+            // Første loggede kontakt starter en KOPA, hvis det er dagen den holdes.
+            if ($kopa && $occ['status'] === 'planlagt' && can_start_now($occ)) {
+                q("UPDATE ring_sessions SET status = 'aktiv', started_at = COALESCE(started_at, ?), ended_at = NULL WHERE id = ?", [now_utc(), $sid]);
+            }
             try {
                 // «Inn/ut» (qrt=1): legges til og markeres QRT med en gang.
                 $now = now_utc();
@@ -119,6 +133,11 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
                     !empty($in['qrt']) ? $now : null,
                 ]);
                 $newPid = (int)db()->lastInsertId();
+                if ($kopa) {
+                    // Rekrutten som kjører nå (fra «Din stasjon»), og avstanden fra klubbstasjonen til poengene.
+                    q('UPDATE participants SET kopa_recruit = ? WHERE id = ?', [$occ['kopa_recruit'] ?? null, $newPid]);
+                    kopa_fill_km($occ, $user);
+                }
             } catch (PDOException $e) {
                 if ($e->errorInfo[1] === 1062) action_fail("$cs står allerede på listen.", 409);
                 throw $e;
@@ -228,6 +247,35 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             if ($freq !== null && abs($freq - (float)$ring['freq_mhz']) < 1e-6) $freq = null;
             q('UPDATE ring_sessions SET freq_mhz = ? WHERE id = ?', [$freq, $sid]);
             break;
+        case 'kopa':
+            // Klubbkallesignal, ansvarlig operatør og rekrutten som kjører nå («Din stasjon» i en KOPA).
+            // Bare feltene som er sendt, endres. Kan rettes etter at aktiviteten er avsluttet; poengene regnes da på nytt.
+            if (!$kopa) action_fail('Dette gjelder bare KOPA.');
+            $set = [];
+            foreach (['club' => 'kopa_club', 'operator' => 'kopa_operator'] as $k => $col) {
+                if (!array_key_exists($k, $in)) continue;
+                $v = normalize_callsign((string)$in[$k]);
+                if ($v !== '' && !valid_callsign($v)) action_fail('«' . $v . '» ser ikke ut som et kallesignal.');
+                $set[$col] = $v === '' ? null : $v;
+            }
+            if (array_key_exists('recruit', $in)) {
+                $v = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$in['recruit'])), 0, 80);
+                $set['kopa_recruit'] = $v === '' ? null : $v;
+            }
+            foreach ($set as $col => $v) {
+                q("UPDATE ring_sessions SET $col = ? WHERE id = ?", [$v, $sid]);
+            }
+            if (array_key_exists('kopa_club', $set) || array_key_exists('kopa_operator', $set)) {
+                kopa_fill_km(find_session((int)$ring['id'], $occ['date']), $user, true);
+            }
+            break;
+        case 'recruit':
+            // Navnet på rekrutten ved én kontakt. Bare ringledere (operatører), også etter at aktiviteten er avsluttet.
+            if (!$kopa) action_fail('Dette gjelder bare KOPA.');
+            if (!$participant) action_fail('Fant ikke deltakeren.', 404);
+            $v = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($in['recruit'] ?? ''))), 0, 80);
+            q('UPDATE participants SET kopa_recruit = ? WHERE id = ?', [$v === '' ? null : $v, $pid]);
+            break;
         case 'silence':
             q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ?', [$sid]);
             break;
@@ -252,9 +300,18 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         // Den beste Sendt- og Mottatt-rapporten gjennom ringen er den som lagres.
         require_once __DIR__ . '/rapport_beste.php';
         reports_keep_best([(int)$occ['id']]);
+        if ($kopa) {
+            // Avstandene som fortsatt mangler, prøves én gang til før poengene lagres.
+            kopa_fill_km($occ, $user);
+            kopa_store_scores([(int)$occ['id']]);
+        }
         snapshot_on_end($ring, $occ);
     } elseif ($occ['status'] !== 'avsluttet' && !empty($occ['frozen_at'])) {
         snapshot_unfreeze((int)$occ['id']);
+    }
+    if ($kopa && $action !== 'end') {
+        // Åpnes aktiviteten igjen, fjernes poengene til den avsluttes på nytt. Rettes noe etterpå, regnes de ut på nytt.
+        kopa_store_scores([(int)$occ['id']]);
     }
     if ($added !== null) {
         $occ['added_participant_id'] = $added;

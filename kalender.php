@@ -63,7 +63,7 @@ page_head('Kalender', 'kalender');
     <div class="panel subscribe">
       <div class="panel-head"><h2>Abonner i kalender</h2></div>
       <div class="pad">
-        <p>Få alle kommende ringer inn i din egen kalender. Navn, frekvens, modus og lenke til ringen følger med, og endringer kommer av seg selv.</p>
+        <p>Få alle kommende aktiviteter inn i din egen kalender. Navn, frekvens, modus og lenke til aktiviteten følger med, og endringer kommer av seg selv.</p>
         <div class="sub-btns">
           <a class="btn" href="<?= h($webcal) ?>">Abonner i kalender</a>
           <a class="btn ghost" href="https://calendar.google.com/calendar/render?cid=<?= h(rawurlencode($webcal)) ?>" target="_blank" rel="noopener">Google Kalender</a>
@@ -77,14 +77,14 @@ page_head('Kalender', 'kalender');
 
     <div class="day">
       <div class="place"><h2><?= h(ucfirst(format_day(new DateTimeImmutable($day, $tz)))) ?></h2>
-        <?php if (current_user()): ?><a class="btn" href="ring_rediger.php?dato=<?= h($day) ?>">Ny ring denne dagen</a><?php endif; ?>
+        <?php if (current_user()): ?><a class="btn" href="ring_rediger.php?dato=<?= h($day) ?>">Ny aktivitet denne dagen</a><?php endif; ?>
       </div>
       <?php if ($rings): ?>
         <div class="cards one">
           <?php foreach ($rings as $r) ring_card($r); ?>
         </div>
       <?php else: ?>
-        <p class="empty">Ingen ringer denne dagen.</p>
+        <p class="empty">Ingen aktiviteter denne dagen.</p>
       <?php endif; ?>
     </div>
   </section>

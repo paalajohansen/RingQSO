@@ -110,7 +110,13 @@ if ($action === 'seere') {
 // ---------- Status ----------
 $ended = $occ['status'] === 'avsluttet';
 $sid = (int)($occ['id'] ?? 0);
-$rows = $sid ? q('SELECT id, callsign, name, qth, qrt_at IS NOT NULL AS qrt, hand_at IS NOT NULL AS hand FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
+// KOPA: avstander som mangler, prøves fylt inn mens aktiviteten pågår (posisjonene kan komme litt etter).
+require_once __DIR__ . '/inc/kopa.php';
+$kopa = is_kopa($ring);
+if ($kopa && $leader && $sid && !$ended) {
+    kopa_fill_km($occ, $user);
+}
+$rows = $sid ? q('SELECT id, callsign, name, qth, qrt_at IS NOT NULL AS qrt, hand_at IS NOT NULL AS hand, kopa_recruit, kopa_km FROM participants WHERE session_id = ? ORDER BY position, id', [$sid])->fetchAll() : [];
 
 // En avsluttet ring viser øyeblikksbildet fra da den ble avsluttet: avstand og azimut fra posisjonene da, og svaret
 // fra Radiovær for det tidspunktet (lagret i databasen), ikke live. Se inc/propagasjon.php.
@@ -148,7 +154,12 @@ if ($user && $rows && $snap === null) {
     }
 }
 $snapParts = $snap !== null ? snapshot_participants((int)$occ['id']) : [];
-$withKm = function (array $row, array $p) use ($km, $stations, $snap, $snapParts) {
+$withKm = function (array $row, array $p) use ($km, $stations, $snap, $snapParts, $kopa) {
+    if ($kopa) {
+        // Poengene for kontakten og rekrutten som kjørte den.
+        $pkm = $p['kopa_km'] === null ? null : (int)$p['kopa_km'];
+        $row += ['points' => kopa_points($p['callsign'], $pkm), 'pointsInfo' => kopa_points_explain($p['callsign'], $pkm), 'recruit' => (string)($p['kopa_recruit'] ?? '')];
+    }
     if ($snap !== null) {
         // Øyeblikksbildet: avstand/azimut og svaret fra Radiovær lagret for denne brukeren, og motstasjonen slik den var.
         $s = $snap[(int)$p['id']] ?? null;
@@ -206,6 +217,14 @@ $state = [
     'from' => $from,
     'angleTime' => $angleTime,
 ];
+if ($kopa) {
+    // Klubbkallesignal, ansvarlig operatør og rekrutten som kjører nå, og poengene så langt.
+    $state['kopa'] = [
+        'club' => (string)($occ['kopa_club'] ?? ''),
+        'operator' => (string)($occ['kopa_operator'] ?? ''),
+        'recruit' => (string)($occ['kopa_recruit'] ?? ''),
+    ];
+}
 if ($snap !== null) {
     // time: tidspunktet øyeblikksbildet gjelder for. fill: noe mangler og kan fortsatt hentes fra Radiovær (innen 72 timer).
     // station: egen stasjon slik den ble brukt (den du hadde da, hvis du var med i ringen).

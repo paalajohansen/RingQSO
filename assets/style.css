@@ -121,6 +121,7 @@ form.inline { display: inline; }
 .place h2 { font-size: 2rem; }
 .place .btn { margin-left: auto; align-self: center; }
 .place .btn + .btn { margin-left: 0; }
+.place .btns { margin-left: auto; align-self: center; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .empty { color: var(--muted); margin: 0; }
 .legend { font-size: 0.8rem; color: var(--muted); }
 
@@ -207,6 +208,11 @@ form.station-form .unit-wrap { display: flex; align-items: center; gap: 6px; }
 form.station-form input[name="power_w"] { width: 6em; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--f-mono); }
 form.add.station-form input[name="gain_dbi"] { flex: 0 0 auto; width: 5em; font-family: var(--f-mono); }
 form.add.station-form input[name="locator"] { flex: 0 0 auto; width: 8em; font-family: var(--f-mono); }
+form.add.station-form input[name="club"], form.add.station-form input[name="operator"] { flex: 0 0 auto; width: 9em; font-family: var(--f-mono); text-transform: uppercase; }
+form.add.station-form label.recruit { flex: 1 1 14em; }
+/* KOPA-statistikk: navnet til en rekrutt skal ikke bli store bokstaver. */
+form.diplom-form input#hvem { text-transform: none; min-width: 18em; }
+form.kopa-form .hint { flex-basis: 100%; }
 form.add.station-form input[name="locator"][readonly] { background: transparent; border-style: dashed; cursor: default; }
 form.station-form .unit { font-family: var(--f-mono); text-transform: none; letter-spacing: normal; }
 #stationStatus.ok { color: var(--teal-deep); }
@@ -298,6 +304,10 @@ fieldset.days legend { font-size: 0.85rem; font-weight: 500; padding: 0; margin-
 /* Ny ring: «Hver uke» viser ukedager og «Gjelder fra», «Bare én dag» viser bare datoen. */
 form:has(input[name="repeat"][value="en"]:checked) .weekly-only,
 form:not(:has(input[name="repeat"][value="en"]:checked)) .one-day-only { display: none; }
+/* KOPA: én dag, så faste dager, gjentakelse, pause og «Kun innsjekk» forsvinner, og feltet for sted vises. */
+form:has(input[name="kopa"]:checked) .weekly-only,
+form:has(input[name="kopa"]:checked) .no-kopa,
+form:not(:has(input[name="kopa"]:checked)) .kopa-only { display: none; }
 /* Pause: datoene vises bare når det er krysset av for pause. */
 .option.pause:not(:has(input[name="paused"]:checked)) .pause-dates { display: none; }
 .pause-dates { margin-top: 8px; }

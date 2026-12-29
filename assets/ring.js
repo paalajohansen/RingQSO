@@ -333,7 +333,7 @@
     $('noParticipants').hidden = s.participants.length > 0;
 
     const open = s.status !== 'avsluttet';
-    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '') + ':' + (p.st ? p.st.power + '/' + (p.st.antenna || p.st.gain) + '/' + (p.st.smeter || '') : '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '') + '|' + (s.snap ? 's' + (s.snap.fill ? 'f' : '') + s.participants.map((p) => (p.ang ? 1 : 0)).join('') : '');
+    const sig = s.status + '|' + s.leader + '|' + s.participants.map((p) => p.id + ':' + p.callsign + ':' + (p.name || '') + ':' + (p.qth || '') + ':' + (p.qrt ? 1 : 0) + ':' + (p.hand ? 1 : 0) + ':' + (p.km ?? '') + ':' + (p.az ?? '') + ':' + (p.st ? p.st.power + '/' + (p.st.antenna || p.st.gain) + '/' + (p.st.smeter || '') : '') + ':' + (p.points ?? '') + ':' + (p.recruit ?? '')).join(',') + '|' + baseCall(ownCall()) + '|' + (isWide() ? 'w' : '') + '|' + (s.mhz || '') + '|' + (s.from ? s.from.lat + ',' + s.from.lon : '') + '|' + (s.angleTime || '') + '|' + (s.snap ? 's' + (s.snap.fill ? 'f' : '') + s.participants.map((p) => (p.ang ? 1 : 0)).join('') : '');
     // Mens ringlederen retter navn og QTH, bygges ikke tabellen om; det skjer når man lagrer eller avbryter.
     if (editing !== null && !s.participants.some((p) => p.id === editing)) editing = null;
     if (sig !== signature && editing === null) {
@@ -343,6 +343,7 @@
     }
 
     showMessage(s.message || '', open);
+    showKopa(s);
     showFreq(s);
 
     // Hvem prater nå
@@ -516,8 +517,8 @@
       const wide = isWide();
       if (wide && s.snap) table.append(el('caption', { class: 'snap-note' }, snapNote() + '. Avstand, azimut, vinkler, MUF og QSO-sjanse er lagret og endres ikke.'));
       if (showReports || actCol || wide) {
-        table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), ...(wide ? wideHead() : []),
-          showReports ? el('th', {}, 'Sendt') : null, showReports ? el('th', {}, 'Mottatt') : null,
+        table.append(el('thead', {}, el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), pointsHead(), ...(wide ? wideHead() : []),
+          showReports ? el('th', {}, 'Sendt') : null, showReports ? el('th', {}, 'Mottatt') : null, recruitHead(),
           actCol ? el('th', { class: 'act' }, '') : null)));
       }
       const tb = el('tbody');
@@ -527,9 +528,10 @@
         const cell = (v) => el('td', { class: 'rst-txt' }, v || '–');
         tb.append(el('tr', { 'data-id': p.id }, el('td', { class: 'n' }, String(i + 1)),
           editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), wide ? null : kmTag(p), (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null),
-          ...(wide ? wideCells(s, p, self) : []),
+          pointsCell(p), ...(wide ? wideCells(s, p, self) : []),
           showReports ? (self ? el('td', {}) : cell(r.sent)) : null,
           showReports ? (self ? el('td', {}, el('span', { class: 'hint' }, 'Deg')) : cell(r.rcvd)) : null,
+          recruitCell(p, s.leader),
           actCol ? el('td', { class: 'act' }, (s.leader || self) ? editButton(p) : null) : null));
       });
       table.append(tb);
@@ -538,27 +540,27 @@
     // Bare innloggede skriver rapporter; gjester får bare notatfeltet.
     const canReport = Boolean(R.me);
     const wide = isWide();
-    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), ...(wide ? wideHead() : []),
-      canReport ? el('th', {}, 'Sendt') : null, canReport ? el('th', {}, 'Mottatt') : null, el('th', {}, 'Notat'));
+    const head = el('tr', {}, el('th', { class: 'n' }, '#'), el('th', {}, 'Deltaker'), pointsHead(), ...(wide ? wideHead() : []),
+      canReport ? el('th', {}, 'Sendt') : null, canReport ? el('th', {}, 'Mottatt') : null, R.kopa ? recruitHead() : el('th', {}, 'Notat'));
     // Ringlederen styrer alle rader. En innlogget deltaker får QRT og Navn/QTH på sin egen rad.
-    const actCol = s.leader || s.participants.some((p) => isSelf(p, me));
+    const actCol = s.leader || (!R.kopa && s.participants.some((p) => isSelf(p, me)));
     if (actCol) head.append(el('th', { class: 'act' }, ''));
     table.append(el('thead', {}, head));
     const tb = el('tbody');
     s.participants.forEach((p, i) => {
       const self = isSelf(p, me);
-      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), wide ? null : kmTag(p), handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
+      const who = editing === p.id ? editCell(p) : el('th', {}, qrzLink(p.callsign), wide ? null : kmTag(p), R.kopa ? null : handButton(p, self), p.qrt ? el('span', { class: 'tag-qrt' }, 'QRT') : null,
         (p.name || p.qth) ? el('small', {}, [p.name, p.qth].filter(Boolean).join(' · ')) : null);
       // Ingen rapport for seg selv, men notatfeltet finnes på alle rader.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
-        ...(wide ? wideCells(s, p, self) : []),
+        pointsCell(p), ...(wide ? wideCells(s, p, self) : []),
         canReport ? el('td', { class: 'rst-cell' }, self ? null : rstInput(p, 'sent'), self ? null : trendButton(p, 'sent')) : null,
         canReport ? el('td', { class: 'rst-cell' }, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd'), self ? null : trendButton(p, 'rcvd')) : null,
-        el('td', {}, noteInput(p)));
+        R.kopa ? recruitCell(p, s.leader) : el('td', {}, noteInput(p)));
       if (s.leader) {
         tr.append(el('td', { class: 'act' },
-          p.qrt ? null : el('button', { type: 'button', class: 'mini', 'data-act': 'speak', 'data-pid': p.id, title: 'Sett som den som prater nå' }, 'Prater'),
-          qrtButton(p),
+          p.qrt || R.kopa ? null : el('button', { type: 'button', class: 'mini', 'data-act': 'speak', 'data-pid': p.id, title: 'Sett som den som prater nå' }, 'Prater'),
+          R.kopa ? null : qrtButton(p),
           editButton(p),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'up', 'data-pid': p.id, title: 'Flytt opp', ariaLabel: 'Flytt opp' }, '↑'),
           el('button', { type: 'button', class: 'mini ghost', 'data-act': 'move', 'data-dir': 'down', 'data-pid': p.id, title: 'Flytt ned', ariaLabel: 'Flytt ned' }, '↓'),
@@ -569,6 +571,48 @@
       tb.append(tr);
     });
     table.append(tb);
+  }
+
+  // KOPA: poeng for hver kontakt etter kallesignalet, og rekrutten som kjørte den i stedet for notatet.
+  // Bare ringledere (operatører) kan endre rekrutten.
+  const pointsHead = () => (R.kopa ? el('th', { class: 'num', title: 'Poeng for kontakten: 1 per 10 km fra klubbstasjonen (minst 1) ganger 1, 2 (/M), 3 (/P, /MM) eller 4 (/AM)' }, 'Poeng') : null);
+  const pointsCell = (p) => (R.kopa ? el('td', { class: 'num mono', title: p.pointsInfo || '' }, String(p.points ?? '')) : null);
+  const recruitHead = () => (R.kopa ? el('th', {}, 'Rekrutt') : null);
+  function recruitCell(p, leader) {
+    if (!R.kopa) return null;
+    if (!leader) return el('td', {}, p.recruit || '–');
+    return el('td', {}, el('input', { type: 'text', class: 'note recruit', maxLength: 80, value: p.recruit || '', placeholder: 'Rekrutt',
+      ariaLabel: 'Rekrutt ved kontakten med ' + p.callsign, 'data-recruit': p.id }));
+  }
+  table.addEventListener('change', (e) => {
+    const inp = e.target.closest('input[data-recruit]');
+    if (!inp) return;
+    api('recruit', { pid: inp.dataset.recruit, recruit: inp.value })
+      .then((s) => { const row = inp.closest('tr'); row.classList.add('saved'); setTimeout(() => row.classList.remove('saved'), 900); render(s); })
+      .catch((err) => leaderError(err.message));
+  });
+
+  // KOPA: klubbkallesignal, ansvarlig operatør og rekrutten som kjører nå («Din stasjon»). Lagres når et felt endres.
+  const kopaForm = $('kopaForm');
+  function showKopa(s) {
+    if (!kopaForm || !s.kopa) return;
+    ['club', 'operator', 'recruit'].forEach((k) => {
+      const inp = kopaForm[k];
+      if (inp !== document.activeElement && !inp.dataset.dirty) inp.value = s.kopa[k] || '';
+    });
+  }
+  if (kopaForm) {
+    kopaForm.addEventListener('input', (e) => { if (e.target.name) e.target.dataset.dirty = '1'; });
+    kopaForm.addEventListener('change', (e) => {
+      const inp = e.target;
+      if (!inp.name) return;
+      if (inp.name !== 'recruit') inp.value = inp.value.replace(/\s+/g, '').toUpperCase();
+      $('kopaErr').hidden = true;
+      api('kopa', { [inp.name]: inp.value })
+        .then((s) => { delete inp.dataset.dirty; render(s); })
+        .catch((err) => { $('kopaErr').textContent = err.message; $('kopaErr').hidden = false; });
+    });
+    kopaForm.addEventListener('submit', (e) => e.preventDefault());
   }
 
   function isSelf(p, me) {
@@ -827,7 +871,7 @@
     if (!b) return;
     const act = b.dataset.act;
     if (act === 'edit') return startEdit(Number(b.dataset.pid));
-    if (act === 'end' && !confirm('Avslutte ringen? Etterpå vises bare kallesignalene, og alle kan laste ned loggen sin.')) return;
+    if (act === 'end' && !confirm(R.kopa ? 'Avslutte aktiviteten? Poengene lagres, og du kan starte den igjen senere.' : 'Avslutte ringen? Etterpå vises bare kallesignalene, og alle kan laste ned loggen sin.')) return;
     if (act === 'remove' && !confirm('Fjerne deltakeren fra listen?')) return;
     // En ring kan bare startes på dagen den holdes, eller fra en time før starttid. «Prater» starter også en planlagt ring.
     if (act === 'start' || (act === 'speak' && state && state.status === 'planlagt')) {

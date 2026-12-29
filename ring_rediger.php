@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/kopa.php';
 
 $u = require_login();
 
@@ -29,6 +30,7 @@ $f = [
     'one_day' => (bool)($ring['one_day'] ?? false),
     'every_weeks' => $ring ? every_weeks($ring) : 1,
     'checkin_only' => (bool)($ring['checkin_only'] ?? false),
+    'kopa' => is_kopa($ring),
     'valid_from' => $ring['valid_from'] ?? $fromDay,
     // En pause som er over, vises ikke lenger.
     'paused' => format_pause($ring ?? []) !== null,
@@ -60,6 +62,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $f['one_day'] = ($_POST['repeat'] ?? '') === 'en';
     $f['checkin_only'] = !empty($_POST['checkin_only']);
+    // KOPA holdes én dag og logges som «Kun innsjekk» (det følger av KOPA, så krysset lagres ikke).
+    $f['kopa'] = !empty($_POST['kopa']);
+    if ($f['kopa']) {
+        $f['one_day'] = true;
+        $f['checkin_only'] = false;
+        if ($f['notes'] === '') $f['notes'] = KOPA_NOTES;
+    }
     $f['paused'] = !empty($_POST['paused']);
     $f['every_weeks'] = (int)($_POST['every_weeks'] ?? 1);
     if ($f['every_weeks'] < 1 || $f['every_weeks'] > 4) $f['every_weeks'] = 1;
@@ -72,15 +81,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Retter vanlige skrivefeil, f.eks. 3.725 eller 3725 (kHz) til 3,725 MHz.
     $freq = parse_freq($f['freq']) ?? 0.0;
     if ($freq > 0) $f['freq'] = freq_input($freq);
-    if ($f['name'] === '' || mb_strlen($f['name']) > 100) $errors[] = 'Ringen må ha et navn (høyst 100 tegn).';
+    if ($f['name'] === '' || mb_strlen($f['name']) > 100) $errors[] = 'Aktiviteten må ha et navn (høyst 100 tegn).';
     if ($freq <= 0 || $freq > 300000) $errors[] = 'Skriv frekvensen i MHz, for eksempel 3,650 eller 145,500.';
     if (!in_array($f['mode'], MODES, true)) $errors[] = 'Velg et gyldig modus.';
     if (mb_strlen($f['notes']) > 500) $errors[] = 'Notatet kan være høyst 500 tegn.';
     if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $f['time'])) $errors[] = 'Velg klokkeslett.';
     if (!valid_ymd($f['valid_from'])) {
-        $errors[] = $f['one_day'] ? 'Velg hvilken dag ringen holdes.' : 'Velg hvilken dag ringen gjelder fra.';
+        $errors[] = $f['one_day'] ? 'Velg hvilken dag aktiviteten holdes.' : 'Velg hvilken dag ringen gjelder fra.';
     } elseif ($f['one_day'] && $f['valid_from'] < today_local() && $f['valid_from'] !== ($ring['valid_from'] ?? null)) {
-        $errors[] = 'En engangsring kan ikke legges til en dag som har vært.';
+        $errors[] = $f['kopa'] ? 'En KOPA kan ikke legges til en dag som har vært.' : 'En engangsring kan ikke legges til en dag som har vært.';
     }
     if ($f['one_day']) {
         $f['weekdays'] = 0; // en engangsring har ingen faste ukedager
@@ -121,9 +130,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
-        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['every_weeks'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], $pauseFrom, $pauseUntil, (int)$f['checkin_only']];
+        $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['every_weeks'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], $pauseFrom, $pauseUntil, (int)$f['checkin_only'], (int)$f['kopa']];
         if ($ring) {
-            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, every_weeks = ?, one_day = ?, start_time = ?, valid_from = ?, pause_from = ?, pause_until = ?, checkin_only = ? WHERE id = ?', [...$vals, $id]);
+            q('UPDATE rings SET name = ?, freq_mhz = ?, mode = ?, notes = ?, weekdays = ?, every_weeks = ?, one_day = ?, start_time = ?, valid_from = ?, pause_from = ?, pause_until = ?, checkin_only = ?, kopa = ? WHERE id = ?', [...$vals, $id]);
             // Nytt klokkeslett gjelder også kommende dager som ikke er startet ennå.
             q("UPDATE ring_sessions SET start_time = ? WHERE ring_id = ? AND date >= ? AND status = 'planlagt'", [$f['time'] . ':00', $id, today_local()]);
             // Flyttes en engangsring, endres dager eller hvor ofte ringen gjentas, eller får ringen pause, fjernes kommende dager
@@ -137,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } else {
-            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, every_weeks, one_day, start_time, valid_from, pause_from, pause_until, checkin_only, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
+            q('INSERT INTO rings (name, freq_mhz, mode, notes, weekdays, every_weeks, one_day, start_time, valid_from, pause_from, pause_until, checkin_only, kopa, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [...$vals, $u['id']]);
             $id = (int)$pdo->lastInsertId();
         }
         if ($owner) {
@@ -156,26 +165,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 . ($pauseUntil !== null ? ' Etter det planlegges ringen igjen av seg selv.' : ' Fjern krysset for pause når ringen skal holdes igjen.'));
             redirect('mine.php');
         }
-        flash($ring ? 'Endringene er lagret.' : 'Ringen er opprettet.');
+        flash($ring ? 'Endringene er lagret.' : ($f['kopa'] ? 'KOPA-aktiviteten er opprettet.' : 'Aktiviteten er opprettet.'));
         redirect('mine.php');
     }
 }
 
-page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
+page_head($ring ? 'Endre ' . ($f['kopa'] ? 'aktivitet' : 'ring') : 'Ny aktivitet', 'mine');
 ?>
   <section class="panel form-panel">
-    <div class="panel-head"><h2><?= $ring ? 'Endre ' . h($ring['name']) : 'Ny ring' ?></h2></div>
+    <div class="panel-head"><h2><?= $ring ? 'Endre ' . h($ring['name']) : 'Ny aktivitet' ?></h2></div>
     <form method="post" class="stack pad">
       <?= csrf_field() ?>
       <?php if ($ring): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif; ?>
       <?php foreach ($errors as $e): ?><p class="err"><?= h($e) ?></p><?php endforeach; ?>
+      <div class="option">
+        <label class="check"><input type="checkbox" name="kopa" value="1"<?= $f['kopa'] ? ' checked' : '' ?>>
+          <span>KOPA</span></label>
+        <span class="hint">Kom Og Prøv Amatørradio: en rekrutteringsaktivitet der en klubbstasjon lar rekrutter prøve seg på radio. Aktiviteten holdes én dag og logges kontakt for kontakt, og samme kallesignal kan logges én gang for hver rekrutt. Kontaktene, klubben og den ansvarlige operatøren får poeng, og alt samles på en egen KOPA-statistikk med diplomer.</span>
+      </div>
+      <label class="kopa-only">Sted (valgfritt)<input type="text" name="kopa_place" maxlength="60" placeholder="F.eks. Ekeberg"><span class="hint">Fyller ut navnet, for eksempel «KOPA Ekeberg 01.01.26». Navnet kan endres etterpå.</span></label>
       <label>Navn<input type="text" name="name" value="<?= h($f['name']) ?>" maxlength="100" required placeholder="F.eks. Søndagsringen på 80 m"></label>
       <div class="grid2">
         <label>Frekvens (MHz)<input type="text" name="freq" value="<?= h(str_replace('.', ',', $f['freq'])) ?>" inputmode="decimal" required placeholder="3,650" data-freq data-mode-from="mode" data-warn="freqWarn"></label>
         <label>Modus<select name="mode"><?php foreach (MODES as $m): ?><option<?= $m === $f['mode'] ? ' selected' : '' ?>><?= $m ?></option><?php endforeach; ?></select></label>
       </div>
       <p class="freq-warn" id="freqWarn" hidden role="status"></p>
-      <fieldset class="days">
+      <fieldset class="days no-kopa">
         <legend>Holdes</legend>
         <div class="day-boxes">
           <label class="day"><input type="radio" name="repeat" value="uke"<?= $f['one_day'] ? '' : ' checked' ?>><span>Faste dager</span></label>
@@ -213,7 +228,7 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
           <label>Til og med (valgfritt)<input type="date" name="pause_until" value="<?= h($f['pause_until']) ?>"></label>
         </div>
       </div>
-      <div class="option">
+      <div class="option no-kopa">
         <label class="check"><input type="checkbox" name="checkin_only" value="1"<?= $f['checkin_only'] ? ' checked' : '' ?>>
           <span>Kun innsjekk</span></label>
         <span class="hint">For QST-sendinger og lignende der stasjonene bare sjekker inn og får en rapport, uten at det kjøres som en vanlig ring-QSO. Ringlederen skriver da rapport sendt og mottatt rett ved kallesignalet når stasjonen legges til.</span>
@@ -231,7 +246,7 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
         <p class="hint"><?= $ring['owner_callsign'] !== null ? 'Ringen eies av ' . h($ring['owner_callsign']) . ', som bestemmer hvem som er godkjente ringledere.' : 'Ringen har ingen eier lenger. En administrator bestemmer hvem som er godkjente ringledere.' ?></p>
       <?php endif; ?>
       <div class="row">
-        <button type="submit"><?= $ring ? 'Lagre' : 'Opprett ring' ?></button>
+        <button type="submit"><?= $ring ? 'Lagre' : 'Opprett aktivitet' ?></button>
         <a href="mine.php">Avbryt</a>
       </div>
     </form>
@@ -247,4 +262,4 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
     <?php endif; ?>
   </section>
 <?php
-page_foot(['assets/frekvens.js']);
+page_foot(['assets/frekvens.js', 'assets/aktivitet.js']);

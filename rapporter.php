@@ -34,11 +34,11 @@ if (!$all) {
 $years = q("SELECT DISTINCT YEAR(date) FROM ring_sessions WHERE status = 'avsluttet' ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN);
 $link = fn(array $set) => 'rapporter.php' . (($qs = http_build_query(array_filter($set + ['alle' => $all ? 1 : null, 'ar' => $year])) ) ? '?' . $qs : '');
 
-page_head('Tidligere ringer', 'rapporter');
+page_head('Tidligere aktiviteter', 'rapporter');
 ?>
   <section class="place">
-    <h2>Tidligere ringer</h2>
-    <span class="meta"><?= $all ? 'Alle avsluttede ringer' : 'Avsluttede ringer der du skrev rapporter eller selv sto på listen' ?>. Rapportene er bare synlige for deg.</span>
+    <h2>Tidligere aktiviteter</h2>
+    <span class="meta"><?= $all ? 'Alle avsluttede ringer og andre aktiviteter' : 'Avsluttede ringer og andre aktiviteter der du skrev rapporter eller selv sto på listen' ?>. Rapportene er bare synlige for deg.</span>
     <a class="btn ghost" href="<?= h($all ? $link(['alle' => 0]) : $link(['alle' => 1])) ?>"><?= $all ? 'Bare mine' : 'Vis alle' ?></a>
   </section>
 
@@ -52,12 +52,12 @@ page_head('Tidligere ringer', 'rapporter');
   <?php endif; ?>
 
   <?php if (!$rows): ?>
-    <p class="empty"><?= $all ? 'Ingen avsluttede ringer ennå.' : 'Du har ingen tidligere ringer ennå. Rapportene du skriver i en ring, dukker opp her når ringen er avsluttet.' ?></p>
+    <p class="empty"><?= $all ? 'Ingen avsluttede aktiviteter ennå.' : 'Du har ingen tidligere aktiviteter ennå. Rapportene du skriver i en ring eller annen aktivitet, dukker opp her når den er avsluttet.' ?></p>
   <?php else: ?>
   <section class="panel">
     <div class="scroll">
       <table class="plist series">
-        <thead><tr><th>Dato</th><th>Ring</th><th class="num">Deltakere</th><th class="num">Dine rapporter</th><th class="act"></th></tr></thead>
+        <thead><tr><th>Dato</th><th>Aktivitet</th><th class="num">Deltakere</th><th class="num">Dine rapporter</th><th class="act"></th></tr></thead>
         <tbody>
         <?php foreach ($rows as $r): ?>
           <tr>

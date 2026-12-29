@@ -50,9 +50,10 @@ function diplomas_for(string $callsign): array
     $name = '';
     $qth = '';
     $nameAt = '';
+    // KOPA har egne diplomer (kopa.php), så de telles ikke her.
     foreach (q('SELECT s.id, s.ring_id, s.date, p.callsign, p.name, p.qth, p.added_at FROM participants p
-                JOIN ring_sessions s ON s.id = p.session_id
-                WHERE s.date <= ? AND p.callsign LIKE ? ORDER BY s.date, s.start_time, s.id', [$today, '%' . $base . '%']) as $r) {
+                JOIN ring_sessions s ON s.id = p.session_id JOIN rings r ON r.id = s.ring_id
+                WHERE s.date <= ? AND r.kopa = 0 AND p.callsign LIKE ? ORDER BY s.date, s.start_time, s.id', [$today, '%' . $base . '%']) as $r) {
         if (base_callsign($r['callsign']) !== $base) {
             continue;
         }
