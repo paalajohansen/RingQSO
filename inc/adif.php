@@ -1,8 +1,32 @@
 <?php
 // ADIF 3.1.4-eksport. Lengdene i feltene er i byte, slik ADIF krever.
 
+/**
+ * Gjør tekst om til ren ASCII, siden .adi-filer bare tillater ASCII-tegn (32–126).
+ * ÆØÅ blir Ae/Oe/Aa (AE/OE/AA i store bokstaver), andre bokstaver med aksenter mister aksenten, og resten fjernes.
+ */
+function adif_ascii(string $value): string
+{
+    // Stor bokstav foran liten blir Ae/Oe/Aa (Åse → Aase), ellers AE/OE/AA (ÅL → AAL).
+    $value = preg_replace_callback('/[ÆØÅÄÖÜ](?=\p{Ll})/u',
+        fn($m) => ['Æ' => 'Ae', 'Ø' => 'Oe', 'Å' => 'Aa', 'Ä' => 'Ae', 'Ö' => 'Oe', 'Ü' => 'Ue'][$m[0]], $value) ?? $value;
+    $value = strtr($value, [
+        'Æ' => 'AE', 'Ø' => 'OE', 'Å' => 'AA', 'æ' => 'ae', 'ø' => 'oe', 'å' => 'aa',
+        'Ä' => 'AE', 'Ö' => 'OE', 'Ü' => 'UE', 'ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss',
+    ]);
+    if (!mb_check_encoding($value, 'UTF-8')) {
+        $value = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
+    }
+    if (class_exists('Normalizer')) {
+        $value = preg_replace('/\p{Mn}+/u', '', Normalizer::normalize($value, Normalizer::FORM_D)) ?? $value;
+    }
+    $value = preg_replace('/[\r\n\t]+/', ' ', $value);
+    return preg_replace('/[^\x20-\x7E]/', '', $value);
+}
+
 function adif_field(string $name, string $value): string
 {
+    $value = adif_ascii($value);
     if ($value === '') {
         return '';
     }
@@ -42,7 +66,7 @@ function adif_document(array $ring, array $rows, string $myCall): string
     $freq = (float)$ring['freq_mhz'];
     [$mode, $submode] = adif_mode($ring['mode']);
 
-    $out = "RingQSO.no logg for " . $ring['name'] . "\n"
+    $out = "RingQSO.no logg for " . adif_ascii($ring['name']) . "\n"
         . adif_field('ADIF_VER', '3.1.4')
         . adif_field('PROGRAMID', 'RingQSO')
         . adif_field('CREATED_TIMESTAMP', gmdate('Ymd His'))
