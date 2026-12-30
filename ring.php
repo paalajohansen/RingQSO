@@ -112,7 +112,7 @@ page_head($ring['name']);
       <label>Klubbkallesignal<input type="text" name="club" maxlength="16" value="<?= h((string)($occ['kopa_club'] ?? '')) ?>" placeholder="f.eks. LA1K" autocapitalize="characters" spellcheck="false"></label>
       <label>Ansvarlig operatør<input type="text" name="operator" maxlength="16" value="<?= h((string)($occ['kopa_operator'] ?? '')) ?>" placeholder="<?= h($user['callsign']) ?>" autocapitalize="characters" spellcheck="false"></label>
       <label class="recruit">Rekrutt<input type="text" name="recruit" maxlength="80" value="<?= h((string)($occ['kopa_recruit'] ?? '')) ?>" placeholder="Navnet på rekrutten som kjører nå"></label>
-      <span class="hint">Klubbkallesignalet blir stasjonskallesignal og den ansvarlige operatøren operatør i loggen. Rekrutten føres på hver kontakt som logges, til du bytter navn. Poeng: 1 per 10 km fra klubbstasjonen (minst 1) ganger 1 (LA1ABC), 2 (/M), 3 (/P og /MM) eller 4 (/AM). Klubbkallesignalet får <?= kopa_num(KOPA_CLUB_POINTS) ?> poeng per aktivitet og den ansvarlige operatøren <?= kopa_num(KOPA_OPERATOR_POINTS_PER_QUARTER) ?> per påbegynte kvarter fra første kontakt.</span>
+      <span class="hint">Klubbkallesignalet blir stasjonskallesignal og den ansvarlige operatøren operatør i loggen. Rekrutten føres på hver kontakt som logges, til du bytter navn.</span>
     </form>
     <p class="err pad" id="kopaErr" hidden></p>
     <?php endif; ?>
