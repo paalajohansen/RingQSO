@@ -41,7 +41,8 @@ foreach (q("SELECT who, points, contacts FROM kopa_scores WHERE kind = 'recruit'
 }
 
 // Tidligere KOPA-aktiviteter, nyeste først.
-$held = q("SELECT s.id, s.date, s.ring_id, s.kopa_club, s.kopa_operator, r.name,
+$held = q("SELECT s.id, s.date, s.ring_id, s.kopa_club, r.name,
+                  (SELECT GROUP_CONCAT(DISTINCT p.kopa_operator ORDER BY p.kopa_operator SEPARATOR ',') FROM participants p WHERE p.session_id = s.id AND p.kopa_operator <> '') AS operators,
                   (SELECT COUNT(*) FROM participants p WHERE p.session_id = s.id) AS contacts,
                   (SELECT COUNT(DISTINCT p.kopa_recruit) FROM participants p WHERE p.session_id = s.id AND p.kopa_recruit <> '') AS recruits,
                   (SELECT COALESCE(SUM(k.points), 0) FROM kopa_scores k WHERE k.session_id = s.id AND k.kind = 'call' AND k.role = 'kontakt') AS points
@@ -197,14 +198,14 @@ page_head('KOPA', 'statistikk');
     <div class="panel-head"><h2>Tidligere KOPA-aktiviteter</h2></div>
     <div class="scroll">
       <table class="plist series">
-        <thead><tr><th>Dato</th><th>Aktivitet</th><th>Klubb</th><th>Operatør</th><th class="num">Kontakter</th><th class="num">Rekrutter</th><th class="num">Poeng</th></tr></thead>
+        <thead><tr><th>Dato</th><th>Aktivitet</th><th>Klubb</th><th>Ansvarlig operatør</th><th class="num">Kontakter</th><th class="num">Rekrutter</th><th class="num">Poeng</th></tr></thead>
         <tbody>
         <?php foreach ($held as $s): ?>
           <tr>
             <td><?= h(format_day(new DateTimeImmutable($s['date']))) ?> <?= substr($s['date'], 0, 4) ?></td>
             <th><a class="name" href="ring.php?id=<?= (int)$s['ring_id'] ?>&amp;dato=<?= h($s['date']) ?>"><?= h($s['name']) ?></a></th>
             <td class="mono"><?= $s['kopa_club'] ? '<a href="' . h($link($s['kopa_club'])) . '">' . h($s['kopa_club']) . '</a>' : '–' ?></td>
-            <td class="mono"><?= $s['kopa_operator'] ? '<a href="' . h($link($s['kopa_operator'])) . '">' . h($s['kopa_operator']) . '</a>' : '–' ?></td>
+            <td class="mono"><?= $s['operators'] ? implode(', ', array_map(fn($op) => '<a href="' . h($link($op)) . '">' . h($op) . '</a>', explode(',', $s['operators']))) : '–' ?></td>
             <td class="num mono"><?= (int)$s['contacts'] ?></td>
             <td class="num mono"><?= (int)$s['recruits'] ?></td>
             <td class="num mono"><?= h(kopa_num((int)$s['points'])) ?></td>
@@ -220,7 +221,7 @@ page_head('KOPA', 'statistikk');
     <div class="panel-head"><h2>Slik regnes poengene</h2></div>
     <div class="pad">
       <p>Hver kontakt gir 1 poeng per 10 km fra klubbstasjonen (minst 1 poeng), ganget med <?= h('1 for LA1ABC, ' . KOPA_SUFFIX_FACTOR['M'] . ' for /M, ' . KOPA_SUFFIX_FACTOR['P'] . ' for /P, ' . KOPA_SUFFIX_FACTOR['MM'] . ' for /MM og ' . KOPA_SUFFIX_FACTOR['AM'] . ' for /AM') ?>. Svarer samme stasjon flere rekrutter, får den poeng for hver kontakt. Rekrutten får poengene for kontaktene sine.</p>
-      <p>Klubbkallesignalet får <?= h(kopa_num(KOPA_CLUB_POINTS)) ?> poeng per aktivitet, og den ansvarlige operatøren <?= h(kopa_num(KOPA_OPERATOR_POINTS_PER_QUARTER)) ?> poeng per påbegynte kvarter, regnet fra første loggede kontakt til aktiviteten avsluttes.</p>
+      <p>Klubbkallesignalet får <?= h(kopa_num(KOPA_CLUB_POINTS)) ?> poeng per aktivitet, og den ansvarlige operatøren <?= h(kopa_num(KOPA_OPERATOR_POINTS_PER_QUARTER)) ?> poeng per påbegynte kvarter, regnet fra første loggede kontakt til aktiviteten avsluttes. Bytter dere ansvarlig operatør underveis, får hver tiden fra sine kontakter fram til neste kontakt.</p>
     </div>
   </section>
 <?php

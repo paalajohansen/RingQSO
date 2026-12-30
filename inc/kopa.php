@@ -4,7 +4,8 @@
 //   kontakt:  avstandspoeng × kallesignalfaktor (LA1ABC = 1, /M = 2, /P = 3, /MM = 3, /AM = 4)
 //             avstandspoeng = 1 poeng per hele 10 km fra klubbstasjonen, minst 1 per kontakt
 //   klubbkallesignal: 10 000 poeng per aktivitet (med minst én kontakt)
-//   ansvarlig operatør: 5 000 poeng per påbegynte kvarter, regnet fra første loggede kontakt til aktiviteten avsluttes
+//   ansvarlig operatør: 5 000 poeng per påbegynte kvarter, regnet fra første loggede kontakt til aktiviteten avsluttes.
+//             Med flere ansvarlige operatører får hver tiden fra sine kontakter fram til neste kontakt (eller slutten).
 // Poengene lagres i kopa_scores når aktiviteten avsluttes, per kallesignal uten /P o.l. og per rekrutt (navn).
 
 /** Kallesignalfaktoren for suffikset etter skråstreken. Uten suffiks (eller ukjent suffiks) er faktoren 1. */
@@ -148,7 +149,7 @@ function kopa_fill_km(array $occ, ?array $user, bool $all = false): void
 /** Kontaktene i en gjennomføring med poeng, i rekkefølgen på listen. */
 function kopa_contacts(int $sessionId): array
 {
-    $rows = q('SELECT id, callsign, kopa_km, kopa_recruit, added_at FROM participants WHERE session_id = ? ORDER BY position, id', [$sessionId])->fetchAll();
+    $rows = q('SELECT id, callsign, kopa_km, kopa_recruit, kopa_operator, added_at FROM participants WHERE session_id = ? ORDER BY position, id', [$sessionId])->fetchAll();
     foreach ($rows as &$r) {
         $km = $r['kopa_km'] === null ? null : (int)$r['kopa_km'];
         $r['points'] = kopa_points($r['callsign'], $km);
@@ -190,9 +191,20 @@ function kopa_store_scores(array $sessionIds): void
         if (($club = (string)$s['kopa_club']) !== '') {
             $put('call', base_callsign($club), 'klubb', 0, KOPA_CLUB_POINTS);
         }
-        if (($op = (string)$s['kopa_operator']) !== '') {
-            $first = min(array_column($contacts, 'added_at'));
-            $put('call', base_callsign($op), 'operator', 0, KOPA_OPERATOR_POINTS_PER_QUARTER * kopa_quarters($first, $s['ended_at'] ?? now_utc()));
+        // Ansvarlig operatør: hver kontakt regnes som operatørens tid fram til neste kontakt, den siste fram til slutten.
+        $byTime = $contacts;
+        usort($byTime, fn($a, $b) => [$a['added_at'], $a['id']] <=> [$b['added_at'], $b['id']]);
+        $end = strtotime(($s['ended_at'] ?? now_utc()) . ' UTC');
+        $secs = [];
+        foreach ($byTime as $i => $c) {
+            $op = (string)($c['kopa_operator'] ?? '');
+            if ($op === '') continue;
+            $until = isset($byTime[$i + 1]) ? strtotime($byTime[$i + 1]['added_at'] . ' UTC') : $end;
+            $key = base_callsign($op);
+            $secs[$key] = ($secs[$key] ?? 0) + max(0, $until - strtotime($c['added_at'] . ' UTC'));
+        }
+        foreach ($secs as $op => $t) {
+            $put('call', $op, 'operator', 0, KOPA_OPERATOR_POINTS_PER_QUARTER * max(1, (int)ceil($t / 900)));
         }
         foreach ($add as $row) {
             q('INSERT INTO kopa_scores (session_id, kind, who, role, contacts, points) VALUES (?, ?, ?, ?, ?, ?)', [(int)$sid, ...$row]);

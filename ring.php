@@ -110,9 +110,9 @@ page_head($ring['name']);
     <!-- KOPA: klubbstasjonen, den ansvarlige operatøren og rekrutten som kjører nå. Lagres for denne dagen. -->
     <form class="add station-form kopa-form pad" id="kopaForm" autocomplete="off">
       <label>Klubbkallesignal<input type="text" name="club" maxlength="16" value="<?= h((string)($occ['kopa_club'] ?? '')) ?>" placeholder="f.eks. LA1K" autocapitalize="characters" spellcheck="false"></label>
-      <label>Ansvarlig operatør<input type="text" name="operator" maxlength="16" value="<?= h((string)($occ['kopa_operator'] ?? '')) ?>" placeholder="<?= h($user['callsign']) ?>" autocapitalize="characters" spellcheck="false"></label>
-      <label class="recruit">Rekrutt<input type="text" name="recruit" maxlength="80" value="<?= h((string)($occ['kopa_recruit'] ?? '')) ?>" placeholder="Navnet på rekrutten som kjører nå"></label>
-      <span class="hint">Klubbkallesignalet blir stasjonskallesignal og den ansvarlige operatøren operatør i loggen. Rekrutten føres på hver kontakt som logges, til du bytter navn.</span>
+      <label class="when-open">Ansvarlig operatør<input type="text" name="operator" maxlength="16" value="<?= h((string)($occ['kopa_operator'] ?? '')) ?>" placeholder="<?= h($user['callsign']) ?>" autocapitalize="characters" spellcheck="false"></label>
+      <label class="recruit when-open">Rekrutt<input type="text" name="recruit" maxlength="80" value="<?= h((string)($occ['kopa_recruit'] ?? '')) ?>" placeholder="Navnet på rekrutten som kjører nå"></label>
+      <span class="hint when-open">Klubbkallesignalet blir stasjonskallesignal og den ansvarlige operatøren operatør i loggen. Ansvarlig operatør og rekrutt føres på hver kontakt som logges, til du bytter dem.</span>
     </form>
     <p class="err pad" id="kopaErr" hidden></p>
     <?php endif; ?>

@@ -23,7 +23,7 @@ $key = report_owner_key();
 $myCall = $user['callsign'];
 
 $rows = q(
-    "SELECT p.callsign, p.name, p.qth, p.kopa_recruit, COALESCE(p.spoke_at, p.added_at) AS qso_at,
+    "SELECT p.callsign, p.name, p.qth, p.kopa_recruit, p.kopa_operator, COALESCE(p.spoke_at, p.added_at) AS qso_at,
             COALESCE(r.rst_sent, '') AS rst_sent, COALESCE(r.rst_rcvd, '') AS rst_rcvd
      FROM participants p LEFT JOIN reports r ON r.participant_id = p.id AND r.owner_key = ?
      WHERE p.session_id = ?

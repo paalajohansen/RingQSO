@@ -20,7 +20,7 @@ if ($session['status'] !== 'avsluttet') {
 }
 
 $rows = q(
-    "SELECT p.callsign, p.name, p.qth, p.kopa_recruit, p.kopa_km, COALESCE(p.spoke_at, p.added_at) AS qso_at,
+    "SELECT p.callsign, p.name, p.qth, p.kopa_recruit, p.kopa_operator, p.kopa_km, COALESCE(p.spoke_at, p.added_at) AS qso_at,
             COALESCE(r.rst_sent, '') AS rst_sent, COALESCE(r.rst_rcvd, '') AS rst_rcvd
      FROM participants p LEFT JOIN reports r ON r.participant_id = p.id AND r.owner_key = ?
      WHERE p.session_id = ?
@@ -61,7 +61,8 @@ if ($kopa) {
     $points = array_sum(array_map(fn($r) => kopa_points($r['callsign'], $r['kopa_km'] === null ? null : (int)$r['kopa_km']), $rows));
     array_splice($head, 4, 0, array_filter([
         ($session['kopa_club'] ?? '') !== '' ? 'Klubbkallesignal: ' . $session['kopa_club'] : '',
-        ($session['kopa_operator'] ?? '') !== '' ? 'Ansvarlig operatør: ' . $session['kopa_operator'] : '',
+        ($ops = array_values(array_unique(array_filter(array_map(fn($r) => trim((string)$r['kopa_operator']), $rows), 'strlen'))))
+            ? (count($ops) === 1 ? 'Ansvarlig operatør: ' : 'Ansvarlige operatører: ') . implode(', ', $ops) : '',
         'Poeng for kontaktene: ' . kopa_num($points),
     ]));
 }
@@ -87,6 +88,7 @@ foreach ($rows as $i => $r) {
         . '  -  Rapport mottatt: ' . pad($r['rst_rcvd'], $width['rcvd'])
         . ($where !== '' ? '  -  ' . $where : '')
         . ($kopa && trim((string)$r['kopa_recruit']) !== '' ? '  -  Rekrutt: ' . trim($r['kopa_recruit']) : '')
+        . ($kopa && isset($ops) && count($ops) > 1 && trim((string)$r['kopa_operator']) !== '' ? '  -  Operatør: ' . trim($r['kopa_operator']) : '')
     );
 }
 if (!$lines) {

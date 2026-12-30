@@ -135,7 +135,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
                 $newPid = (int)db()->lastInsertId();
                 if ($kopa) {
                     // Rekrutten som kjører nå (fra «Din stasjon»), og avstanden fra klubbstasjonen til poengene.
-                    q('UPDATE participants SET kopa_recruit = ? WHERE id = ?', [$occ['kopa_recruit'] ?? null, $newPid]);
+                    q('UPDATE participants SET kopa_recruit = ?, kopa_operator = ? WHERE id = ?', [$occ['kopa_recruit'] ?? null, $occ['kopa_operator'] ?? null, $newPid]);
                     kopa_fill_km($occ, $user);
                 }
             } catch (PDOException $e) {
