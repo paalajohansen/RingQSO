@@ -33,7 +33,7 @@ $rows = q(
 $rows = array_values(array_filter($rows, fn($r) => base_callsign($r['callsign']) !== base_callsign($myCall)));
 
 $file = preg_replace('/[^A-Za-z0-9_-]+/', '_', $ring['name']) . '_' . $date . '.adi';
-header('Content-Type: text/plain; charset=utf-8');
+header('Content-Type: text/plain; charset=us-ascii');
 header('Content-Disposition: attachment; filename="' . $file . '"');
 header('Cache-Control: no-store');
 // Loggen får frekvensen ringen faktisk ble holdt på, også når ringlederen flyttet den denne dagen.
