@@ -71,7 +71,7 @@ page_head($ring['name']);
 
   <?php if ($leader): ?>
   <form class="add message-form when-open" id="messageForm" method="post" autocomplete="off">
-    <input type="text" name="message" maxlength="200" value="<?= h((string)($occ['message'] ?? '')) ?>" placeholder="Beskjed til alle som ser ringen, f.eks. «Ringen flyttes til 3,650»" aria-label="Beskjed fra ringleder">
+    <input type="text" name="message" maxlength="200" value="<?= h((string)($occ['message'] ?? '')) ?>" placeholder="Beskjed fra ringleder synlig for alle som deltar" aria-label="Beskjed fra ringleder">
     <button type="submit">Vis beskjed</button>
     <button type="button" class="ghost" id="messageClear">Fjern</button>
     <span class="hint">Vises for alle under ringinformasjonen til du fjerner den eller avslutter ringen.</span>
