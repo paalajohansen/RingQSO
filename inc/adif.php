@@ -61,8 +61,14 @@ function adif_mode(string $mode): array
     };
 }
 
-function adif_document(array $ring, array $rows, string $myCall): string
+/**
+ * $kopa: for en KOPA er ['club' => klubbkallesignal, 'operator' => ansvarlig operatør]. Klubbkallesignalet blir
+ * STATION_CALLSIGN, operatøren OPERATOR (raden har kopa_operator, ellers den på dagen), og kommentaren «Rekrutt: <navn>» (kopa_recruit).
+ */
+function adif_document(array $ring, array $rows, string $myCall, ?array $kopa = null): string
 {
+    $station = $kopa !== null && ($kopa['club'] ?? '') !== '' ? $kopa['club'] : $myCall;
+    $operator = $kopa !== null ? (string)($kopa['operator'] ?? '') : '';
     $freq = (float)$ring['freq_mhz'];
     [$mode, $submode] = adif_mode($ring['mode']);
 
@@ -85,8 +91,9 @@ function adif_document(array $ring, array $rows, string $myCall): string
             . adif_field('RST_RCVD', $r['rst_rcvd'])
             . adif_field('NAME', $r['name'])
             . adif_field('QTH', $r['qth'])
-            . adif_field('STATION_CALLSIGN', $myCall)
-            . adif_field('COMMENT', 'Ring: ' . $ring['name'])
+            . adif_field('STATION_CALLSIGN', $station)
+            . adif_field('OPERATOR', $kopa !== null && trim((string)($r['kopa_operator'] ?? '')) !== '' ? trim($r['kopa_operator']) : $operator)
+            . adif_field('COMMENT', $kopa !== null ? (trim((string)($r['kopa_recruit'] ?? '')) !== '' ? 'Rekrutt: ' . trim($r['kopa_recruit']) : 'KOPA: ' . $ring['name']) : 'Ring: ' . $ring['name'])
             . "<EOR>\n";
     }
     return $out;

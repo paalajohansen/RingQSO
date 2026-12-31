@@ -67,6 +67,9 @@ function end_forgotten_sessions(PDO $pdo): void
     // Som ved «Avslutt ringen»: den beste Sendt-rapporten blir stående.
     require_once __DIR__ . '/rapport_beste.php';
     reports_keep_best($ids);
+    // KOPA: poengene lagres når aktiviteten avsluttes, også automatisk.
+    require_once __DIR__ . '/kopa.php';
+    kopa_store_scores($ids);
 }
 
 /**

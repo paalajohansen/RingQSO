@@ -20,7 +20,11 @@ $user = current_user();
 $leader = can_lead($ring, $user);
 $day = new DateTimeImmutable($date);
 $leaders = ring_leaders((int)$ring['id']);
-$checkinOnly = !empty($ring['checkin_only']);
+require_once __DIR__ . '/inc/kopa.php';
+// KOPA: loggeaktivitet med operatører i stedet for ringledere, logging som «Kun innsjekk», poeng og rekrutter.
+$kopa = is_kopa($ring);
+$checkinOnly = !empty($ring['checkin_only']) || $kopa;
+$word = $kopa ? 'aktiviteten' : 'ringen';
 $freq = occurrence_freq($ring, $occ);
 $moved = freq_moved($ring, $occ);
 // Egen stasjon (effekt og antenne) for båndet til ringen, til QSO-sjansen. Bare for innloggede og bare på amatørbånd.
@@ -47,9 +51,9 @@ page_head($ring['name']);
       <div><span class="lbl">Frekvens</span><span class="big" id="freq"><?= h(format_freq($freq)) ?></span><span class="sub freq-moved" id="freqMoved"<?= $moved ? '' : ' hidden' ?>>Flyttet fra <span id="ringFreq"><?= h(format_freq($ring['freq_mhz'])) ?></span></span></div>
       <div><span class="lbl">Modus</span><span class="big"><?= h($ring['mode']) ?></span></div>
       <div><span class="lbl"><a href="kalender.php?d=<?= h($date) ?>"><?= h(ucfirst(format_day($day))) ?></a></span><span class="big">kl. <?= h(hm($occ['start_time'])) ?></span></div>
-      <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekly($ring)) ?><?= ($pause = format_pause($ring)) ? ' · ' . h(lcfirst($pause)) : '' ?><?= $checkinOnly ? ' · kun innsjekk' : '' ?></span></div>
-      <div><span class="lbl">Ringleder</span><span class="sub"><?= h(implode(', ', array_merge(array_filter([$ring['owner_callsign']]), $leaders))) ?></span></div>
-      <div><span class="lbl">Statistikk</span><span class="sub"><a href="statistikk.php?id=<?= (int)$ring['id'] ?>">Se tallene</a></span></div>
+      <div><span class="lbl">Fast</span><span class="sub"><?= $ring['one_day'] ? 'Nei, bare denne dagen' : h(format_weekly($ring)) ?><?= ($pause = format_pause($ring)) ? ' · ' . h(lcfirst($pause)) : '' ?><?= $kopa ? ' · KOPA' : ($checkinOnly ? ' · kun innsjekk' : '') ?></span></div>
+      <div><span class="lbl"><?= $kopa ? 'Operatør' : 'Ringleder' ?></span><span class="sub"><?= h(implode(', ', array_merge(array_filter([$ring['owner_callsign']]), $leaders))) ?></span></div>
+      <div><span class="lbl">Statistikk</span><span class="sub"><a href="<?= $kopa ? 'kopa.php' : 'statistikk.php?id=' . (int)$ring['id'] ?>"><?= $kopa ? 'KOPA-poeng' : 'Se tallene' ?></a></span></div>
       <div class="listen" id="listen" hidden>
         <span class="lbl">Live SDR</span>
         <span class="listen-btns">
@@ -96,12 +100,23 @@ page_head($ring['name']);
     <span class="sub" id="speakingInfo"></span>
   </section>
 
-  <?php if ($station): ?>
+  <?php if ($station || ($kopa && $leader)): ?>
   <section class="panel station" id="stationPanel">
     <div class="panel-head">
-      <h2>Din stasjon <span class="meta"><?= h($station['band']) ?> · <?= h($ring['mode']) ?></span></h2>
-      <span class="hint" id="stationStatus" role="status"><?= $station['saved'] ? 'Lagret for ' . h($station['band']) : 'Ikke lagret ennå, standardvalg' ?></span>
+      <h2>Din stasjon <span class="meta"><?= $station ? h($station['band']) . ' · ' : '' ?><?= h($ring['mode']) ?></span></h2>
+      <span class="hint" id="stationStatus" role="status"><?= $station ? ($station['saved'] ? 'Lagret for ' . h($station['band']) : 'Ikke lagret ennå, standardvalg') : '' ?></span>
     </div>
+    <?php if ($kopa && $leader): ?>
+    <!-- KOPA: klubbstasjonen, den ansvarlige operatøren og rekrutten som kjører nå. Lagres for denne dagen. -->
+    <form class="add station-form kopa-form pad" id="kopaForm" autocomplete="off">
+      <label>Klubbkallesignal<input type="text" name="club" maxlength="16" value="<?= h((string)($occ['kopa_club'] ?? '')) ?>" placeholder="f.eks. LA1K" autocapitalize="characters" spellcheck="false"></label>
+      <label class="when-open">Ansvarlig operatør<input type="text" name="operator" maxlength="16" value="<?= h((string)($occ['kopa_operator'] ?? '')) ?>" placeholder="<?= h($user['callsign']) ?>" autocapitalize="characters" spellcheck="false"></label>
+      <label class="recruit when-open">Rekrutt<input type="text" name="recruit" maxlength="80" value="<?= h((string)($occ['kopa_recruit'] ?? '')) ?>" placeholder="Navnet på rekrutten som kjører nå"></label>
+      <span class="hint when-open">Klubbkallesignalet blir stasjonskallesignal og den ansvarlige operatøren operatør i loggen. Ansvarlig operatør og rekrutt føres på hver kontakt som logges, til du bytter dem.</span>
+    </form>
+    <p class="err pad" id="kopaErr" hidden></p>
+    <?php endif; ?>
+    <?php if ($station): ?>
     <form class="add station-form pad" id="stationForm" autocomplete="off">
       <label>Effekt<span class="unit-wrap"><input type="number" name="power_w" min="1" max="<?= STATION_MAX_W ?>" step="1" inputmode="numeric" value="<?= (int)$station['power_w'] ?>" required> <span class="unit">W</span></span></label>
       <label>Antenne<select name="antenna">
@@ -123,24 +138,27 @@ page_head($ring['name']);
       <?php endif; ?>
     </form>
     <p class="err pad" id="stationErr" hidden></p>
+    <?php endif; ?>
   </section>
   <?php endif; ?>
 
   <?php if ($leader): ?>
   <section class="panel leader" id="leaderPanel">
     <div class="panel-head">
-      <h2>Ringleder</h2>
+      <h2><?= $kopa ? 'Operatør' : 'Ringleder' ?></h2>
       <div class="row">
-        <button type="button" data-act="start" class="when-planlagt">Start ringen</button>
+        <button type="button" data-act="start" class="when-planlagt">Start <?= $word ?></button>
+        <?php if (!$kopa): ?>
         <button type="button" data-act="next" class="when-aktiv">Neste</button>
         <button type="button" data-act="silence" class="ghost when-aktiv">Ingen prater</button>
-        <button type="button" data-act="end" class="ghost when-aktiv">Avslutt ringen</button>
-        <button type="button" data-act="reopen" class="ghost when-avsluttet">Åpne igjen</button>
+        <?php endif; ?>
+        <button type="button" data-act="end" class="ghost when-aktiv">Avslutt <?= $word ?></button>
+        <button type="button" data-act="reopen" class="ghost when-avsluttet"><?= $kopa ? 'Start igjen' : 'Åpne igjen' ?></button>
         <a class="btn ghost" href="ring_rediger.php?id=<?= (int)$ring['id'] ?>">Endre</a>
       </div>
     </div>
     <!-- Vises mens «Avslutt ringen» venter på QSO-sjansen fra Radiovær (inc/propagasjon.php), forsvinner når ringen er avsluttet. -->
-    <p class="busy pad" id="endBusy" role="status" hidden><span class="spinner" aria-hidden="true"></span>Ringen avsluttes … Venter på API-kall til Radiovær.</p>
+    <p class="busy pad" id="endBusy" role="status" hidden><span class="spinner" aria-hidden="true"></span><?= ucfirst($word) ?> avsluttes … Venter på API-kall til Radiovær.</p>
     <?php if ($checkinOnly): ?>
     <!-- Kun innsjekk: kallesignal og rapport sendt/mottatt på første linje, navn og QTH på linja under. -->
     <form class="add checkin pad when-open" id="addForm" autocomplete="off">
@@ -153,7 +171,7 @@ page_head($ring['name']);
         <input type="text" name="name" placeholder="Navn" aria-label="Navn">
         <input type="text" name="qth" placeholder="QTH" aria-label="QTH">
         <button type="submit">Legg til</button>
-        <button type="submit" class="ghost" data-qrt="1" title="Legg til og marker som QRT med en gang">Inn/ut</button>
+        <?php if (!$kopa): ?><button type="submit" class="ghost" data-qrt="1" title="Legg til og marker som QRT med en gang">Inn/ut</button><?php endif; ?>
       </div>
     </form>
     <?php else: ?>
@@ -177,10 +195,10 @@ page_head($ring['name']);
     <div class="panel-head">
       <h2>Deltakere <span class="meta" id="count"></span><?php if ($user): ?> <button type="button" class="mini ghost widen" id="widen" aria-pressed="false" title="Gjør tabellen bredere og vis avstand, azimut, utstrålingsvinkel og sannsynlighet for QSO">Utvid</button><?php endif; ?></h2>
       <?php if ($user): ?>
-      <div class="legend when-open">Rapportene du skriver er bare synlige for deg. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
+      <div class="legend when-open">Rapportene du skriver er bare synlige for deg.<?= $kopa ? ' Samme kallesignal kan logges flere ganger, én gang for hver rekrutt.' : ' Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.' ?></div>
       <div class="legend when-avsluttet">Rapportene du skrev er bare synlige for deg. <a href="rapporter.php">Alle dine tidligere ringer</a></div>
       <?php else: ?>
-      <div class="legend when-open"><a href="logginn.php?neste=<?= urlencode('ring.php?' . ($_SERVER['QUERY_STRING'] ?? '')) ?>">Logg inn</a> for å skrive rapporter til loggen. Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.</div>
+      <div class="legend when-open"><a href="logginn.php?neste=<?= urlencode('ring.php?' . ($_SERVER['QUERY_STRING'] ?? '')) ?>">Logg inn</a> for å skrive rapporter til loggen.<?= $kopa ? '' : ' Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.' ?></div>
       <?php endif; ?>
     </div>
     <div class="scroll"><table class="plist" id="plist"></table></div>
@@ -241,6 +259,9 @@ window.RING = <?= json_encode([
     // Båndbredden støygulvet leses av i (CW-filter på CW-ringer), sendes som smeter_bw.
     'smeterBw' => $station ? station_smeter_bw($ring['mode']) : null,
     'station' => $station,
+    // KOPA: poengkolonne og rekrutt i stedet for notat, ingen prater/QRT/ropert.
+    'kopa' => $kopa,
+    'word' => $word,
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>
 <?php
