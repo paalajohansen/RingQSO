@@ -27,10 +27,14 @@ if ($res && isset($_GET['last_ned'])) {
     exit;
 }
 
-// Poeng per kallesignal (alle roller samlet, LA1ABC/P = LA1ABC) og per rekrutt.
+// Poeng per kallesignal (kontakter og ansvarlig operatør samlet, LA1ABC/P = LA1ABC), per klubbstasjon og per rekrutt.
 $calls = [];
-foreach (q("SELECT who, SUM(points) AS points, SUM(contacts) AS contacts FROM kopa_scores WHERE kind = 'call' GROUP BY who") as $r) {
+foreach (q("SELECT who, SUM(points) AS points, SUM(contacts) AS contacts FROM kopa_scores WHERE kind = 'call' AND role <> 'klubb' GROUP BY who") as $r) {
     $calls[$r['who']] = ['points' => (int)$r['points'], 'contacts' => (int)$r['contacts']];
+}
+$clubs = [];
+foreach (q("SELECT who, SUM(points) AS points, COUNT(*) AS n FROM kopa_scores WHERE kind = 'call' AND role = 'klubb' GROUP BY who") as $r) {
+    $clubs[$r['who']] = ['points' => (int)$r['points'], 'contacts' => 0, 'n' => (int)$r['n']];
 }
 $recruits = [];
 foreach (q("SELECT who, points, contacts FROM kopa_scores WHERE kind = 'recruit'") as $r) {
@@ -152,7 +156,7 @@ page_head('KOPA', 'statistikk');
     <div class="tile hero">
       <span class="lbl">KOPA holdt</span>
       <span class="num"><?= count($held) ?></span>
-      <span class="sub"><?= h(kopa_num(array_sum(array_column($calls, 'points')))) ?> poeng delt ut</span>
+      <span class="sub"><?= h(kopa_num(array_sum(array_column($calls, 'points')) + array_sum(array_column($clubs, 'points')))) ?> poeng delt ut</span>
     </div>
     <div class="tile">
       <span class="lbl">Kontakter</span>
@@ -163,6 +167,11 @@ page_head('KOPA', 'statistikk');
       <span class="lbl">Rekrutter</span>
       <span class="num"><?= count($recruits) ?></span>
       <span class="sub">ulike navn</span>
+    </div>
+    <div class="tile">
+      <span class="lbl">Klubbstasjoner</span>
+      <span class="num"><?= count($clubs) ?></span>
+      <span class="sub">med poeng</span>
     </div>
     <div class="tile">
       <span class="lbl">Radioamatører</span>
@@ -179,6 +188,18 @@ page_head('KOPA', 'statistikk');
         <li class="place-<?= $r['rank'] ?>"><span class="rank"><?= $r['rank'] ?></span><a href="<?= h($link($r['who'])) ?>"><b><?= h($r['who']) ?></b></a><span class="meta"><?= h(kopa_num($r['points'])) ?> poeng<?= $r['contacts'] ? ' · ' . $r['contacts'] . ' ' . ($r['contacts'] === 1 ? 'kontakt' : 'kontakter') : '' ?></span></li>
         <?php endforeach; ?>
       </ol>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Flest poeng, klubbstasjoner</h2></div>
+      <?php $top = kopa_top($clubs); if (!$top): ?>
+        <p class="empty pad">Ingen klubbstasjoner er ført på en KOPA ennå.</p>
+      <?php else: ?>
+      <ol class="top3">
+        <?php foreach ($top as $r): ?>
+        <li class="place-<?= $r['rank'] ?>"><span class="rank"><?= $r['rank'] ?></span><a href="<?= h($link($r['who'])) ?>"><b><?= h($r['who']) ?></b></a><span class="meta"><?= h(kopa_num($r['points'])) ?> poeng · <?= $r['n'] ?> KOPA</span></li>
+        <?php endforeach; ?>
+      </ol>
+      <?php endif; ?>
     </section>
     <section class="panel">
       <div class="panel-head"><h2>Flest poeng, rekrutter</h2></div>
