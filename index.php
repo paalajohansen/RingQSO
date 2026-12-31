@@ -37,4 +37,4 @@ page_head('I dag', 'index');
     </section>
   <?php endif; ?>
 <?php
-page_foot();
+page_foot(['assets/forside.js']);
