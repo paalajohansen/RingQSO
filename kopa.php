@@ -146,7 +146,7 @@ page_head('KOPA', 'statistikk');
   <?php endif; ?>
 
   <?php if (!$held): ?>
-    <p class="empty">Ingen KOPA-aktiviteter er avsluttet ennå. Lag en med «Ny aktivitet» og kryss av for KOPA.</p>
+    <p class="empty">Ingen KOPA-aktiviteter er avsluttet ennå. Lag en med «Ny ring» og kryss av for KOPA.</p>
   <?php else: ?>
   <section class="tiles">
     <div class="tile hero">

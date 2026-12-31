@@ -209,7 +209,7 @@ page_head('Brukermanual', 'manual');
   <section class="panel" id="tidligere">
     <div class="panel-head"><h2>Tidligere ringer</h2></div>
     <div class="pad prose">
-      <p>Når du er innlogget, finner du <b>Rapporter</b> i menyen. Den åpner <b>Tidligere aktiviteter</b>, med alle avsluttede ringer og andre aktiviteter der du skrev rapporter eller selv sto på listen, med de nyeste først. Du kan velge år, og <b>Vis alle</b> tar med alle avsluttede ringer på siden.</p>
+      <p>Når du er innlogget, finner du <b>Rapporter</b> i menyen. Der står alle avsluttede ringer der du skrev rapporter eller selv sto på listen, med de nyeste først. Du kan velge år, og <b>Vis alle</b> tar med alle avsluttede ringer på siden.</p>
       <p>Trykk <b>Se rapport</b> for å åpne ringen med deltakerne og rapportene du skrev, eller <b>ADIF</b> for å laste ned loggen igjen. Rapportene er fortsatt bare synlige for deg.</p>
     </div>
   </section>
@@ -254,7 +254,7 @@ page_head('Brukermanual', 'manual');
   <section class="panel" id="ny-ring">
     <div class="panel-head"><h2>Lag en ring</h2></div>
     <div class="pad prose">
-      <p>Logg inn og gå til <b>Mine ringer</b> → <b>Ny aktivitet</b>. Du kan også velge en dag i kalenderen og trykke <b>Ny aktivitet denne dagen</b>, så er dagen fylt inn for deg. Skal aktiviteten være en KOPA, se <a href="#kopa">KOPA</a>.</p>
+      <p>Logg inn og gå til <b>Mine ringer</b> → <b>Ny ring</b>. Du kan også velge en dag i kalenderen og trykke <b>Ny ring denne dagen</b>, så er dagen fylt inn for deg. Skal aktiviteten være en KOPA, se <a href="#kopa">KOPA</a>.</p>
       <dl class="terms">
         <dt>Navn</dt><dd>For eksempel «Søndagsringen på 80 m».</dd>
         <dt>Frekvens</dt><dd>I MHz, for eksempel 3,650 eller 145,500. Komma og punktum virker begge, og punktum rettes til komma. Skriver du frekvensen i kHz (3725) eller Hz (3725000), rettes den til MHz (3,725) når det passer med et amatørbånd. Det samme gjelder <a href="#frekvens">Frekvens denne dagen</a>. Ligger frekvensen så nær en båndgrense at signalet kan gå utenfor båndet (for SSB regnes inntil 6 kHz til hver side, FM 8 kHz, CW 0,5 kHz), eller utenfor amatørbåndene, får du en advarsel under feltet. Ringen kan likevel lagres.</dd>
@@ -265,7 +265,7 @@ page_head('Brukermanual', 'manual');
         <dt>Notat</dt><dd>Kort beskrivelse som vises på ringkortet og ringsiden (høyst 500 tegn).</dd>
         <dt>Godkjente ringledere</dt><dd>Kallesignaler som kan lede ringen, se <a href="#ledere">Godkjente ringledere</a>.</dd>
       </dl>
-      <p>Trykk <b>Opprett aktivitet</b>. Ringen dukker straks opp i kalenderen og under Mine ringer.</p>
+      <p>Trykk <b>Opprett ring</b>. Ringen dukker straks opp i kalenderen og under Mine ringer.</p>
     </div>
   </section>
 
@@ -323,7 +323,7 @@ page_head('Brukermanual', 'manual');
   <section class="panel" id="kopa">
     <div class="panel-head"><h2>KOPA</h2></div>
     <div class="pad prose">
-      <p>KOPA (Kom Og Prøv Amatørradio) er en rekrutteringsaktivitet der en klubbstasjon lar rekrutter prøve seg på radio. Kryss av for <b>KOPA</b> under <b>Ny aktivitet</b>. Da forsvinner faste dager, gjentakelse, pause og Kun innsjekk: en KOPA holdes én dag. Skriv sted (valgfritt) og velg dato, så fylles navnet ut som «KOPA Ekeberg 01.01.26». Navnet kan endres. Notatet blir «Kom Og Prøv Amatørradio. Rekrutteringsaktivitet.» hvis det er tomt. Starter kl. og godkjente ringledere (operatører) fylles ut som før. Aktiviteten ligger på forsiden og i kalenderen som en vanlig ring.</p>
+      <p>KOPA (Kom Og Prøv Amatørradio) er en rekrutteringsaktivitet der en klubbstasjon lar rekrutter prøve seg på radio. Kryss av for <b>KOPA</b> under <b>Ny ring</b>. Da forsvinner faste dager, gjentakelse, pause og Kun innsjekk: en KOPA holdes én dag. Skriv sted (valgfritt) og velg dato, så fylles navnet ut som «KOPA Ekeberg 01.01.26». Navnet kan endres. Notatet blir «Kom Og Prøv Amatørradio. Rekrutteringsaktivitet.» hvis det er tomt. Starter kl. og godkjente ringledere (operatører) fylles ut som før. Aktiviteten ligger på forsiden og i kalenderen som en vanlig ring.</p>
       <p>På aktivitetssiden heter panelet <b>Operatør</b>. Under <b>Din stasjon</b> fyller du ut <b>Klubbkallesignal</b>, <b>Ansvarlig operatør</b> og <b>Rekrutt</b> (navnet på den som kjører nå). Kontaktene logges som i <a href="#innsjekk">Kun innsjekk</a>: kallesignal og rapport, så Legg til. Første kontakt starter aktiviteten. Ansvarlig operatør og rekrutt føres på hver kontakt, til du bytter dem, og forsvinner fra Din stasjon når aktiviteten er avsluttet. Samme kallesignal kan logges mange ganger, én gang for hver rekrutt. Neste, Ingen prater, QRT, ropert og Inn/ut finnes ikke i en KOPA. <b>Avslutt aktiviteten</b> lagrer poengene, og <b>Start igjen</b> åpner den igjen.</p>
       <p>Deltakerlisten har en kolonne <b>Poeng</b> etter kallesignalet og <b>Rekrutt</b> i stedet for notatet. Bare operatørene kan endre rekrutten, også etter at aktiviteten er avsluttet. I ADIF-loggen blir klubbkallesignalet STATION_CALLSIGN, den ansvarlige operatøren ved hver kontakt OPERATOR og kommentaren «Rekrutt: navn». Avsluttede KOPA-aktiviteter vises i kalenderen som andre ringer, med poeng og rekrutt i listen.</p>
       <p>Poeng: hver kontakt gir 1 poeng per 10 km fra klubbstasjonen (minst 1), ganget med 1 for LA1ABC, 2 for /M, 3 for /P og /MM og 4 for /AM. Klubbkallesignalet får 10 000 poeng per aktivitet, og den ansvarlige operatøren 5 000 poeng per påbegynte kvarter fra første loggede kontakt til aktiviteten avsluttes. Bytter dere ansvarlig operatør underveis, får hver tiden fra sine kontakter fram til neste kontakt. KOPA telles ikke med i den vanlige statistikken og diplomene, men har sin egen, se <a href="#kopa-statistikk">KOPA-poeng og diplomer</a>.</p>

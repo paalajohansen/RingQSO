@@ -196,7 +196,7 @@ page_head($ring['name']);
       <h2>Deltakere <span class="meta" id="count"></span><?php if ($user): ?> <button type="button" class="mini ghost widen" id="widen" aria-pressed="false" title="Gjør tabellen bredere og vis avstand, azimut, utstrålingsvinkel og sannsynlighet for QSO">Utvid</button><?php endif; ?></h2>
       <?php if ($user): ?>
       <div class="legend when-open">Rapportene du skriver er bare synlige for deg.<?= $kopa ? ' Samme kallesignal kan logges flere ganger, én gang for hver rekrutt.' : ' Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.' ?></div>
-      <div class="legend when-avsluttet">Rapportene du skrev er bare synlige for deg. <a href="rapporter.php">Alle dine tidligere aktiviteter</a></div>
+      <div class="legend when-avsluttet">Rapportene du skrev er bare synlige for deg. <a href="rapporter.php">Alle dine tidligere ringer</a></div>
       <?php else: ?>
       <div class="legend when-open"><a href="logginn.php?neste=<?= urlencode('ring.php?' . ($_SERVER['QUERY_STRING'] ?? '')) ?>">Logg inn</a> for å skrive rapporter til loggen.<?= $kopa ? '' : ' Notatene blir bare i denne nettleserfanen og slettes når du forlater siden.' ?></div>
       <?php endif; ?>

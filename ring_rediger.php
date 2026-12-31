@@ -81,13 +81,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Retter vanlige skrivefeil, f.eks. 3.725 eller 3725 (kHz) til 3,725 MHz.
     $freq = parse_freq($f['freq']) ?? 0.0;
     if ($freq > 0) $f['freq'] = freq_input($freq);
-    if ($f['name'] === '' || mb_strlen($f['name']) > 100) $errors[] = 'Aktiviteten må ha et navn (høyst 100 tegn).';
+    if ($f['name'] === '' || mb_strlen($f['name']) > 100) $errors[] = 'Ringen må ha et navn (høyst 100 tegn).';
     if ($freq <= 0 || $freq > 300000) $errors[] = 'Skriv frekvensen i MHz, for eksempel 3,650 eller 145,500.';
     if (!in_array($f['mode'], MODES, true)) $errors[] = 'Velg et gyldig modus.';
     if (mb_strlen($f['notes']) > 500) $errors[] = 'Notatet kan være høyst 500 tegn.';
     if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $f['time'])) $errors[] = 'Velg klokkeslett.';
     if (!valid_ymd($f['valid_from'])) {
-        $errors[] = $f['one_day'] ? 'Velg hvilken dag aktiviteten holdes.' : 'Velg hvilken dag ringen gjelder fra.';
+        $errors[] = $f['one_day'] ? 'Velg hvilken dag ringen holdes.' : 'Velg hvilken dag ringen gjelder fra.';
     } elseif ($f['one_day'] && $f['valid_from'] < today_local() && $f['valid_from'] !== ($ring['valid_from'] ?? null)) {
         $errors[] = $f['kopa'] ? 'En KOPA kan ikke legges til en dag som har vært.' : 'En engangsring kan ikke legges til en dag som har vært.';
     }
@@ -165,15 +165,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 . ($pauseUntil !== null ? ' Etter det planlegges ringen igjen av seg selv.' : ' Fjern krysset for pause når ringen skal holdes igjen.'));
             redirect('mine.php');
         }
-        flash($ring ? 'Endringene er lagret.' : ($f['kopa'] ? 'KOPA-aktiviteten er opprettet.' : 'Aktiviteten er opprettet.'));
+        flash($ring ? 'Endringene er lagret.' : ($f['kopa'] ? 'KOPA-aktiviteten er opprettet.' : 'Ringen er opprettet.'));
         redirect('mine.php');
     }
 }
 
-page_head($ring ? 'Endre ' . ($f['kopa'] ? 'aktivitet' : 'ring') : 'Ny aktivitet', 'mine');
+page_head($ring ? 'Endre ' . ($f['kopa'] ? 'aktivitet' : 'ring') : 'Ny ring', 'mine');
 ?>
   <section class="panel form-panel">
-    <div class="panel-head"><h2><?= $ring ? 'Endre ' . h($ring['name']) : 'Ny aktivitet' ?></h2></div>
+    <div class="panel-head"><h2><?= $ring ? 'Endre ' . h($ring['name']) : 'Ny ring' ?></h2></div>
     <form method="post" class="stack pad">
       <?= csrf_field() ?>
       <?php if ($ring): ?><input type="hidden" name="id" value="<?= $id ?>"><?php endif; ?>
@@ -246,7 +246,7 @@ page_head($ring ? 'Endre ' . ($f['kopa'] ? 'aktivitet' : 'ring') : 'Ny aktivitet
         <p class="hint"><?= $ring['owner_callsign'] !== null ? 'Ringen eies av ' . h($ring['owner_callsign']) . ', som bestemmer hvem som er godkjente ringledere.' : 'Ringen har ingen eier lenger. En administrator bestemmer hvem som er godkjente ringledere.' ?></p>
       <?php endif; ?>
       <div class="row">
-        <button type="submit"><?= $ring ? 'Lagre' : 'Opprett aktivitet' ?></button>
+        <button type="submit"><?= $ring ? 'Lagre' : 'Opprett ring' ?></button>
         <a href="mine.php">Avbryt</a>
       </div>
     </form>

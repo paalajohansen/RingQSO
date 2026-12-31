@@ -20,11 +20,11 @@ page_head('Mine ringer', 'mine');
       <span class="meta">Ringer du har laget, og ringer der <?= h($u['callsign']) ?> er godkjent som ringleder</span>
     <?php endif; ?>
     <a class="btn ghost" href="import.php">Importer logg</a>
-    <a class="btn" href="ring_rediger.php">Ny aktivitet</a>
+    <a class="btn" href="ring_rediger.php">Ny ring</a>
   </section>
 
   <?php if (!$rings): ?>
-    <p class="empty">Du har ingen ringer ennå. <a href="ring_rediger.php">Lag en ny aktivitet</a>.</p>
+    <p class="empty">Du har ingen ringer ennå. <a href="ring_rediger.php">Lag en ny ring</a>.</p>
   <?php else: ?>
   <section class="panel">
     <div class="scroll">
