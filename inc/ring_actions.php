@@ -90,16 +90,22 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
     }
     $occ = ensure_session($ring, $occ);
     $sid = (int)$occ['id'];
+    // Hva som skrives i hendelsesloggen (inc/hendelser.php). null = ingenting å logge (handlingen endret ingenting).
+    $pcs = $participant['callsign'] ?? '';
+    $log = $pcs;
 
     switch ($action) {
         case 'start':
+            $log = $occ['status'] === 'aktiv' ? null : '';
             q("UPDATE ring_sessions SET status = 'aktiv', started_at = COALESCE(started_at, ?), ended_at = NULL WHERE id = ?", [now_utc(), $sid]);
             break;
         case 'end':
+            $log = '';
             // Beskjeden fra ringlederen gjelder bare mens ringen går, så den tømmes.
             q("UPDATE ring_sessions SET status = 'avsluttet', ended_at = ?, current_participant_id = NULL, message = NULL WHERE id = ?", [now_utc(), $sid]);
             break;
         case 'reopen':
+            $log = '';
             // Starttiden flyttes til nå, ellers blir en ring som ble avsluttet automatisk etter 3 timer, avsluttet igjen med en gang.
             q("UPDATE ring_sessions SET status = 'aktiv', started_at = ?, ended_at = NULL WHERE id = ?", [now_utc(), $sid]);
             break;
@@ -137,6 +143,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
                 $GLOBALS['RADIOVAER_REPORT_STATUS'] = radiovaer_report_send_new($ring, $occ, $user, $newRow, $sent, $rcvd, []);
             }
             $occ['added_participant_id'] = $newPid;
+            $log = $cs . (!empty($in['qrt']) ? ' (inn/ut)' : '');
             break;
         case 'remove':
             if (!$participant) action_fail('Fant ikke deltakeren.', 404);
@@ -150,6 +157,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             // Det er lett å glemme «Start ringen», så den startes når noen får ordet.
             if ($occ['status'] === 'planlagt') {
                 q("UPDATE ring_sessions SET status = 'aktiv', started_at = COALESCE(started_at, ?), ended_at = NULL WHERE id = ?", [now_utc(), $sid]);
+                $log = "$pcs (ringen startet)";
             }
             set_speaker($sid, $pid);
             break;
@@ -168,6 +176,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             }
             if ($nextId === null) action_fail('Alle deltakerne er QRT.');
             set_speaker($sid, $nextId);
+            $log = 'Neste: ' . q('SELECT callsign FROM participants WHERE id = ?', [$nextId])->fetchColumn();
             break;
         case 'qrt':
             if ($ended) action_fail('Ringen er avsluttet.');
@@ -177,11 +186,16 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             if ($toQrt && $participant['qrt_at'] === null) {
                 q('UPDATE participants SET qrt_at = ?, hand_at = NULL WHERE id = ?', [now_utc(), $pid]);
                 q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ? AND current_participant_id = ?', [$sid, $pid]);
+                $log = "$pcs er QRT";
             } elseif (!$toQrt && $participant['qrt_at'] !== null) {
                 q('UPDATE participants SET qrt_at = NULL WHERE id = ?', [$pid]);
+                $log = "$pcs er QRV igjen";
+            } else {
+                $log = null;
             }
             break;
         case 'hand':
+            $log = null; // ropert logges ikke
             // Ropert: deltakeren ber om ordet på sin egen rad og kan angre selv. Ringlederen kan bare slå den av,
             // for andre kan ikke be om ordet på vegne av en deltaker.
             if ($ended) action_fail('Ringen er avsluttet.');
@@ -205,11 +219,11 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
         case 'edit':
             // Ringlederen (eller deltakeren selv) kan rette navn og QTH, også etter at ringen er avsluttet. Det følger med i loggen og rapportene.
             if (!$participant) action_fail('Fant ikke deltakeren.', 404);
-            q('UPDATE participants SET name = ?, qth = ? WHERE id = ?', [
-                mb_substr(trim((string)($in['name'] ?? $participant['name'])), 0, 80),
-                mb_substr(trim((string)($in['qth'] ?? $participant['qth'])), 0, 80),
-                $pid,
-            ]);
+            $newName = mb_substr(trim((string)($in['name'] ?? $participant['name'])), 0, 80);
+            $newQth = mb_substr(trim((string)($in['qth'] ?? $participant['qth'])), 0, 80);
+            q('UPDATE participants SET name = ?, qth = ? WHERE id = ?', [$newName, $newQth, $pid]);
+            $log = $newName === (string)$participant['name'] && $newQth === (string)$participant['qth'] ? null
+                : "$pcs: navn «{$newName}», QTH «{$newQth}»";
             break;
         case 'message':
             // Beskjed fra ringlederen til alle som ser ringen, f.eks. at ringen flyttes til en annen frekvens.
@@ -217,6 +231,7 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             if ($ended) action_fail('Ringen er avsluttet.');
             $msg = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($in['message'] ?? ''))), 0, 200);
             q('UPDATE ring_sessions SET message = ? WHERE id = ?', [$msg === '' ? null : $msg, $sid]);
+            $log = $msg === '' ? ((string)($occ['message'] ?? '') === '' ? null : 'Beskjeden fjernet') : "«{$msg}»";
             break;
         case 'freq':
             // Frekvensen bare denne dagen, f.eks. når den faste frekvensen er opptatt og ringen må flyttes litt opp eller ned.
@@ -227,9 +242,14 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
             if ($text !== '' && $freq === null) action_fail('Skriv frekvensen i MHz, for eksempel 3,655 eller 145,500.');
             if ($freq !== null && abs($freq - (float)$ring['freq_mhz']) < 1e-6) $freq = null;
             q('UPDATE ring_sessions SET freq_mhz = ? WHERE id = ?', [$freq, $sid]);
+            $oldFreq = occurrence_freq($ring, $occ);
+            $newFreq = $freq ?? (float)$ring['freq_mhz'];
+            $log = abs($oldFreq - $newFreq) < 1e-6 ? null
+                : format_freq($oldFreq) . ' → ' . format_freq($newFreq) . ($freq === null ? ' (fast frekvens)' : '');
             break;
         case 'silence':
             q('UPDATE ring_sessions SET current_participant_id = NULL WHERE id = ?', [$sid]);
+            $log = '';
             break;
         case 'move':
             if (!$participant) action_fail('Fant ikke deltakeren.', 404);
@@ -241,8 +261,16 @@ function ring_action(array $ring, array $occ, ?array $user, string $action, arra
                 foreach ($list as $n => $id) {
                     q('UPDATE participants SET position = ? WHERE id = ?', [$n + 1, $id]);
                 }
+                $log = $pcs . (($in['dir'] ?? '') === 'up' ? ' opp' : ' ned');
+            } else {
+                $log = null;
             }
             break;
+    }
+    // Bare det ringledere gjør, logges; en deltaker som går QRT eller retter navnet sitt selv, logges ikke.
+    if ($leader && $log !== null) {
+        require_once __DIR__ . '/hendelser.php';
+        log_event($user, $ring, $occ['date'], $action, $log);
     }
     $added = $occ['added_participant_id'] ?? null;
     $occ = find_session((int)$ring['id'], $occ['date']);

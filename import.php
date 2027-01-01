@@ -192,6 +192,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         unset($_SESSION['adif_import']);
         [$added, $newDays] = import_save($ring, $saved['days'], $u);
+        if ($added > 0) {
+            require_once __DIR__ . '/inc/hendelser.php';
+            $dates = array_column($saved['days'], 'date');
+            log_event($u, $ring, null, 'import', "$added innsjekkinger" . ($newDays ? ", $newDays nye dager" : '')
+                . ($dates ? ' (' . min($dates) . ' – ' . max($dates) . ')' : ''));
+        }
         flash($added === 0 ? 'Ingen nye innsjekkinger å lagre.'
             : "La inn $added " . ($added === 1 ? 'innsjekking' : 'innsjekkinger') . ' i ' . $ring['name']
                 . ($newDays ? ", og $newDays " . ($newDays === 1 ? 'ny dag' : 'nye dager') : '') . '.');

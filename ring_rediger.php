@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/hendelser.php';
 
 $u = require_login();
 
@@ -51,6 +52,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('ring_rediger.php?id=' . $id);
         }
         q('DELETE FROM rings WHERE id = ?', [$id]);
+        log_event($u, $ring, null, 'ring_slettet', format_freq($ring['freq_mhz']) . ' ' . $ring['mode'] . ', ' . format_schedule($ring)
+            . ($held['sessions'] ? ', ' . (int)$held['sessions'] . ((int)$held['sessions'] === 1 ? ' dag' : ' dager') . ' og ' . (int)$held['participants']
+                . ((int)$held['participants'] === 1 ? ' innsjekking' : ' innsjekkinger') . ' slettet' : ''));
         flash('Ringen er slettet, sammen med deltakerlister og rapporter.');
         redirect('mine.php');
     }
@@ -119,6 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
+        $before = $ring ? ring_summary($ring, ring_leaders($id)) : null;
         $pdo = db();
         $pdo->beginTransaction();
         $vals = [$f['name'], $freq, $f['mode'], $f['notes'], $f['weekdays'], $f['every_weeks'], (int)$f['one_day'], $f['time'] . ':00', $f['valid_from'], $pauseFrom, $pauseUntil, (int)$f['checkin_only']];
@@ -147,6 +152,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         $pdo->commit();
+        $saved = find_ring($id);
+        $after = ring_summary($saved, ring_leaders($id));
+        if ($before === null) {
+            log_event($u, $saved, null, 'ring_ny', $after['Frekvens'] . ' ' . $after['Modus'] . ', ' . $after['Dager'] . ' kl. ' . $after['Klokkeslett']
+                . ($after['Ringledere'] !== 'ingen' ? ', ringledere: ' . $after['Ringledere'] : ''));
+        } elseif (($changes = ring_changes($before, $after)) !== '') {
+            log_event($u, $saved, null, 'ring_endret', $changes);
+        }
         if ($f['weekdays'] === 0 && !$f['one_day']) {
             flash('Lagret. Ringen har ingen faste dager nå, så den videreføres ikke. Tidligere ringer ligger fortsatt i kalenderen.');
             redirect('mine.php');

@@ -227,6 +227,7 @@ a.qrz:hover, a.qrz:focus-visible { color: var(--accent); text-decoration: underl
 table.plist tbody th small { display: block; color: var(--muted); font-size: 0.8rem; }
 table.plist tbody th small.km { display: inline; margin-left: 8px; font-weight: normal; white-space: nowrap; }
 table.plist .n { width: 2.5em; padding-left: 14px; color: var(--muted); font-family: var(--f-mono); font-size: 0.8rem; }
+table.plist td.mono { font-family: var(--f-mono); font-size: 0.85rem; white-space: nowrap; }
 table.plist .act { text-align: right; white-space: nowrap; padding-right: 14px; }
 /* «Utvid»: deltakerlisten går ut over den vanlige bredden (opptil 1400 px) og viser ekstra kolonner. På smale skjermer scroller tabellen sidelengs. */
 button.widen { margin-left: 10px; vertical-align: middle; font-family: var(--f-body, inherit); letter-spacing: normal; text-transform: none; }
