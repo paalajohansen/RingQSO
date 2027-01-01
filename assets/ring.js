@@ -552,8 +552,8 @@
       // Ingen rapport for seg selv, men notatfeltet finnes på alle rader.
       const tr = el('tr', { 'data-id': p.id, class: p.qrt ? 'qrt' : '' }, el('td', { class: 'n' }, String(i + 1)), who,
         ...(wide ? wideCells(s, p, self) : []),
-        canReport ? el('td', { class: 'rst-cell' }, self ? null : rstInput(p, 'sent'), self ? null : trendButton(p, 'sent')) : null,
-        canReport ? el('td', { class: 'rst-cell' }, self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd'), self ? null : trendButton(p, 'rcvd')) : null,
+        canReport ? el('td', { class: 'rst-cell' }, self ? null : bestTag(p, 'sent'), self ? null : rstInput(p, 'sent'), self ? null : trendButton(p, 'sent')) : null,
+        canReport ? el('td', { class: 'rst-cell' }, self ? null : bestTag(p, 'rcvd'), self ? el('span', { class: 'hint' }, 'Deg') : rstInput(p, 'rcvd'), self ? null : trendButton(p, 'rcvd')) : null,
         el('td', {}, noteInput(p)));
       if (s.leader) {
         tr.append(el('td', { class: 'act' },
@@ -659,6 +659,10 @@
   // Pilen ved rapportfeltet (se showTrend), skjult til det finnes en ny rapport å sammenligne.
   const trendButton = (p, field) => el('button', { type: 'button', class: 'trend', 'data-trend': p.id + ':' + field, hidden: true });
 
+  // «Beste 59+10» over Sendt- og Mottatt-feltet når det er gitt (eller fått) mer enn én rapport,
+  // så man ser hva som logges når ringen avsluttes og kan si det til motparten. Oppdateres i showTrend.
+  const bestTag = (p, field) => el('div', { class: 'rst-best', 'data-best': p.id + ':' + field, hidden: true });
+
   // Poeng for en rapport, høyere er bedre: R, så S, så +dB, så T. Tåler 57, 59, 599, 59+10 og 5/9.
   // Samme regning som rst_score() i inc/rapport_beste.php, der den beste rapporten lagres når ringen avsluttes.
   function rstScore(v) {
@@ -669,10 +673,26 @@
 
   // Liten pil ved Sendt- og Mottatt-feltet når samme deltaker har fått (eller gitt) en ny rapport:
   // ▲ når den nye er bedre enn forrige, ▼ når den er dårligere. Trykk på pilen viser alle rapportene.
+  function showBest(inp, list) {
+    const tag = table.querySelector('[data-best="' + histKey(inp) + '"]');
+    if (!tag) return;
+    // Som rst_best_of() i inc/rapport_beste.php: ved likt teller den første, og noe som ikke kan tolkes taper.
+    let best = null, top = null;
+    list.forEach((h) => {
+      if (!h.rst) return;
+      const sc = rstScore(h.rst);
+      if (best === null || (sc !== null && (top === null || sc > top))) { best = h.rst; top = sc; }
+    });
+    tag.hidden = list.length < 2 || best === null;
+    tag.textContent = tag.hidden ? '' : 'Beste ' + best;
+    tag.title = tag.hidden ? '' : (inp.dataset.field === 'rcvd' ? 'Beste rapport mottatt' : 'Beste rapport gitt') + ' i ringen. Den logges når ringen avsluttes.';
+  }
+
   function showTrend(inp) {
+    const list = hist.get(histKey(inp)) || [];
+    showBest(inp, list);
     const tag = table.querySelector('[data-trend="' + histKey(inp) + '"]');
     if (!tag) return;
-    const list = hist.get(histKey(inp)) || [];
     const last = list[list.length - 1];
     const prev = list[list.length - 2];
     const now = last && last.rst === inp.value ? rstScore(last.rst) : null;
