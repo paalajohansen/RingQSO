@@ -8,7 +8,7 @@ require __DIR__ . '/inc/layout.php';
 $u = require_login();
 if (!is_admin($u)) {
     http_response_code(403);
-    page_head('Brukere');
+    page_head('Admin');
     echo '<p class="err">Bare administratorer har tilgang til denne siden.</p>';
     page_foot();
     exit;
@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['slett_bruker'])) {
 $confirm = null;
 if (isset($_GET['slett'])) {
     $confirm = q('SELECT u.id, u.callsign, u.name, u.email, u.created_at,
-                  (SELECT COUNT(*) FROM rings r WHERE r.owner_id = u.id) AS rings
+                  (SELECT COUNT(*) FROM rings r WHERE r.owner_id = u.id AND r.deleted_at IS NULL) AS rings
                   FROM users u WHERE u.id = ?', [(int)$_GET['slett']])->fetch() ?: null;
     if (!$confirm) {
         $errors[] = 'Brukeren finnes ikke.';
@@ -79,15 +79,16 @@ if (isset($_GET['slett'])) {
 }
 
 $users = q('SELECT u.id, u.callsign, u.name, u.email, u.is_admin, u.created_at,
-            (SELECT COUNT(*) FROM rings r WHERE r.owner_id = u.id) AS rings
+            (SELECT COUNT(*) FROM rings r WHERE r.owner_id = u.id AND r.deleted_at IS NULL) AS rings
             FROM users u ORDER BY u.callsign')->fetchAll();
 
-page_head('Brukere', 'brukere');
+page_head('Admin', 'brukere');
 ?>
   <section class="place">
     <h2>Brukere</h2>
     <span class="meta"><?= count($users) ?> registrerte brukere. Bare administratorer ser denne siden.</span>
     <a class="btn ghost" href="hendelser.php">Logg</a>
+    <a class="btn ghost" href="slettede_ringer.php">Slettede ringer</a>
     <a class="btn ghost" href="sikkerhetskopi.php">Sikkerhetskopi</a>
   </section>
   <?php foreach ($errors as $e): ?><p class="err"><?= h($e) ?></p><?php endforeach; ?>

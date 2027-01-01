@@ -423,7 +423,7 @@ switch ($parts[0]) {
         require_get();
         if (!$user) api_fail('Send en API-nøkkel for å bruke dette.', 401);
         $lead = [];
-        foreach (q('SELECT r.*, u.callsign AS owner_callsign FROM rings r LEFT JOIN users u ON u.id = r.owner_id ORDER BY r.name')->fetchAll() as $r) {
+        foreach (q('SELECT r.*, u.callsign AS owner_callsign FROM rings r LEFT JOIN users u ON u.id = r.owner_id WHERE r.deleted_at IS NULL ORDER BY r.name')->fetchAll() as $r) {
             if (can_lead($r, $user)) {
                 $lead[] = (int)$r['id'];
             }
@@ -438,7 +438,7 @@ switch ($parts[0]) {
             $mine = !empty($_GET['mine']);
             if ($mine && !$user) api_fail('mine=1 krever API-nøkkel.', 401);
             $list = [];
-            foreach (q('SELECT r.*, u.callsign AS owner_callsign FROM rings r LEFT JOIN users u ON u.id = r.owner_id ORDER BY r.name')->fetchAll() as $r) {
+            foreach (q('SELECT r.*, u.callsign AS owner_callsign FROM rings r LEFT JOIN users u ON u.id = r.owner_id WHERE r.deleted_at IS NULL ORDER BY r.name')->fetchAll() as $r) {
                 if ($mine && !can_lead($r, $user)) continue;
                 if (empty($_GET['all']) && !ring_running($r) && !$mine) continue;
                 $list[] = ring_json($r, $user);

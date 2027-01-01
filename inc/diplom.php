@@ -52,6 +52,7 @@ function diplomas_for(string $callsign): array
     $nameAt = '';
     foreach (q('SELECT s.id, s.ring_id, s.date, p.callsign, p.name, p.qth, p.added_at FROM participants p
                 JOIN ring_sessions s ON s.id = p.session_id
+                JOIN rings r ON r.id = s.ring_id AND r.deleted_at IS NULL
                 WHERE s.date <= ? AND p.callsign LIKE ? ORDER BY s.date, s.start_time, s.id', [$today, '%' . $base . '%']) as $r) {
         if (base_callsign($r['callsign']) !== $base) {
             continue;
@@ -73,7 +74,7 @@ function diplomas_for(string $callsign): array
     $ringIds = array_values(array_unique(array_column($sessions, 'ring_id')));
     $in = implode(',', array_fill(0, count($ringIds), '?'));
     $rings = [];
-    foreach (q("SELECT id, name, freq_mhz, mode FROM rings WHERE id IN ($in)", $ringIds) as $r) {
+    foreach (q("SELECT id, name, freq_mhz, mode FROM rings WHERE deleted_at IS NULL AND id IN ($in)", $ringIds) as $r) {
         $rings[(int)$r['id']] = $r + ['count' => 0, 'first' => null, 'last' => null];
     }
 

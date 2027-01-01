@@ -7,7 +7,7 @@ $u = require_login();
 $rings = q('SELECT DISTINCT r.*, o.callsign AS owner_callsign FROM rings r
             LEFT JOIN users o ON o.id = r.owner_id
             LEFT JOIN ring_leaders l ON l.ring_id = r.id
-            WHERE r.owner_id = ? OR l.callsign = ? OR ? = 1
+            WHERE r.deleted_at IS NULL AND (r.owner_id = ? OR l.callsign = ? OR ? = 1)
             ORDER BY NOT (r.weekdays <> 0 OR (r.one_day = 1 AND r.valid_from >= ?)), r.start_time, r.name', [$u['id'], $u['callsign'], (int)is_admin($u), today_local()])->fetchAll();
 
 page_head('Mine ringer', 'mine');

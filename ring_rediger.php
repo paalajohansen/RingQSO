@@ -14,7 +14,7 @@ if ($id && (!$ring || !can_lead($ring, $u))) {
 // Eieren, eller en administrator som rydder opp. En administrator blir ikke eier av ringen.
 $owner = $ring ? can_manage($ring, $u) : true;
 $asAdmin = $ring && !is_owner($ring, $u) && is_admin($u);
-// Hvor mye som forsvinner hvis ringen slettes.
+// Hvor mye som er holdt i ringen (til hendelsesloggen når ringen slettes).
 $held = $ring && $owner ? q('SELECT COUNT(DISTINCT s.id) AS sessions, COUNT(p.id) AS participants FROM ring_sessions s
                              LEFT JOIN participants p ON p.session_id = s.id WHERE s.ring_id = ?', [$id])->fetch() : null;
 
@@ -47,15 +47,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             http_response_code(403);
             exit('Bare den som laget ringen, eller en administrator, kan slette den.');
         }
-        if ($held['participants'] > 0 && empty($_POST['bekreft'])) {
-            flash('Ringen ble ikke slettet. Kryss av for at deltakerlistene skal slettes også.');
-            redirect('ring_rediger.php?id=' . $id);
-        }
-        q('DELETE FROM rings WHERE id = ?', [$id]);
+        // Ringen merkes bare som slettet (migrering 030). Alt blir liggende, og en administrator kan gjenopprette den
+        // eller slette den endelig under Brukere → Slettede ringer.
+        q('UPDATE rings SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL', [now_utc(), mb_substr((string)$u['callsign'], 0, 20), $id]);
+        // En dag som pågår, avsluttes, så den ikke står igjen som aktiv.
+        q("UPDATE ring_sessions SET status = 'avsluttet', ended_at = ?, current_participant_id = NULL, message = NULL WHERE ring_id = ? AND status = 'aktiv'", [now_utc(), $id]);
         log_event($u, $ring, null, 'ring_slettet', format_freq($ring['freq_mhz']) . ' ' . $ring['mode'] . ', ' . format_schedule($ring)
             . ($held['sessions'] ? ', ' . (int)$held['sessions'] . ((int)$held['sessions'] === 1 ? ' dag' : ' dager') . ' og ' . (int)$held['participants']
-                . ((int)$held['participants'] === 1 ? ' innsjekking' : ' innsjekkinger') . ' slettet' : ''));
-        flash('Ringen er slettet, sammen med deltakerlister og rapporter.');
+                . ((int)$held['participants'] === 1 ? ' innsjekking' : ' innsjekkinger') . ' tatt vare på' : ''));
+        flash('Ringen er slettet. En administrator kan gjenopprette den hvis det var en feil.');
         redirect('mine.php');
     }
 
@@ -249,11 +249,10 @@ page_head($ring ? 'Endre ring' : 'Ny ring', 'mine');
       </div>
     </form>
     <?php if ($ring && $owner): ?>
-      <form method="post" class="pad danger-zone stack" onsubmit="return confirm('Slette ringen helt, med alle deltakerlister og rapporter? Vil du bare stoppe den, fjern heller kryssene for dagene.')">
+      <form method="post" class="pad danger-zone stack" onsubmit="return confirm('Slette ringen? Den forsvinner fra siden, men en administrator kan gjenopprette den. Vil du bare stoppe den, fjern heller kryssene for dagene.')">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>">
         <?php if ($held['participants'] > 0): ?>
-          <label class="check"><input type="checkbox" name="bekreft" value="1" required>
-            <span>Slett også <?= (int)$held['sessions'] ?> gjennomføring<?= $held['sessions'] == 1 ? '' : 'er' ?> med <?= (int)$held['participants'] ?> innsjekking<?= $held['participants'] == 1 ? '' : 'er' ?> og rapportene til dem</span></label>
+          <p class="hint">Ringen er holdt <?= (int)$held['sessions'] ?> gang<?= $held['sessions'] == 1 ? '' : 'er' ?> med <?= (int)$held['participants'] ?> innsjekking<?= $held['participants'] == 1 ? '' : 'er' ?>. Alt tas vare på, så ringen kan gjenopprettes.</p>
         <?php endif; ?>
         <button type="submit" name="slett" value="1" class="danger">Slett ringen</button>
       </form>
