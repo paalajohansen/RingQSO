@@ -144,7 +144,8 @@ function flash(string $msg): void
 }
 
 /** Kort for én gjennomføring av en ring (forside, kalender). */
-function ring_card(array $o, bool $showDate = false): void
+/** $cond: forventede forhold fra conditions_for() (bare dagens ringer på forsiden). */
+function ring_card(array $o, bool $showDate = false, ?array $cond = null): void
 {
     $day = new DateTimeImmutable($o['date']);
     ?>
@@ -152,6 +153,7 @@ function ring_card(array $o, bool $showDate = false): void
     <span class="lbl"><?= $showDate ? h(format_day($day)) . ' · ' : '' ?><?= h(hm($o['time'])) ?> · <?= h(STATUS_LABEL[$o['status']]) ?></span>
     <span class="best"><?= h($o['name']) ?></span>
     <span class="sub"><?= h(format_freq($o['freq_mhz'])) ?> · <?= h($o['mode']) ?></span>
+    <?php if ($cond): ?><span class="cond r<?= (int)$cond['rating'] ?>" title="<?= h(conditions_title($cond)) ?>"><i aria-hidden="true"></i><?= h(conditions_text($cond)) ?></span><?php endif; ?>
     <?php if ($o['notes'] !== '' && $o['status'] !== 'avsluttet'): ?><span class="notes-txt"><?= h($o['notes']) ?></span><?php endif; ?>
   </a>
 <?php

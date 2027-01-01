@@ -1,10 +1,18 @@
 <?php
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/layout.php';
+require __DIR__ . '/inc/forhold.php';
 
 $today = today_local();
 $rings = occurrences_on($today);
 // Kommende ringer den neste uken.
+// Forventede forhold 0–400 km fra Radiovær, lagret i databasen og hentet på nytt høyst én gang i timen per ring.
+try {
+    $conditions = conditions_for($rings);
+} catch (Throwable $e) {
+    error_log('RingQSO: forhold: ' . $e->getMessage());
+    $conditions = [];
+}
 $upcoming = [];
 $tomorrow = (new DateTimeImmutable($today))->modify('+1 day');
 foreach (occurrences_range($tomorrow->format('Y-m-d'), $tomorrow->modify('+6 days')->format('Y-m-d')) as $list) {
@@ -22,7 +30,7 @@ page_head('I dag', 'index');
 
   <?php if ($rings): ?>
     <section class="cards" aria-label="Dagens ringer">
-      <?php foreach ($rings as $r) ring_card($r); ?>
+      <?php foreach ($rings as $r) ring_card($r, false, $conditions[(int)$r['id']] ?? null); ?>
     </section>
   <?php else: ?>
     <p class="empty">Ingen ringer er satt opp i dag. Se <a href="kalender.php">kalenderen</a> for andre dager.</p>
