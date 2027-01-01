@@ -261,6 +261,9 @@ input.rst { width: 5.5em; padding: 6px 8px; font-family: var(--f-mono); text-ali
 /* Svak «59» i tomme rapportfelt viser hvordan rapporten skrives. Bare et eksempel, feltet er tomt til man skriver selv. */
 input.rst::placeholder { color: var(--muted); opacity: 0.4; font-style: italic; }
 table.plist td.rst-cell { white-space: nowrap; }
+/* «Beste 59+10» over rapportfeltet: det som logges når ringen avsluttes. */
+table.plist .rst-best { width: 5.5em; margin-bottom: 2px; font-family: var(--f-mono); font-size: .7rem; line-height: 1.1; text-align: center; color: var(--teal-deep); cursor: help; }
+table.plist .rst-best[hidden] { display: none; }
 /* Pil ved Sendt-feltet: ny rapport bedre (▲) eller dårligere (▼) enn forrige. Trykk viser alle rapportene. */
 button.trend { margin-left: 4px; padding: 2px 4px; border: 0; background: none; font-size: .8rem; line-height: 1; cursor: pointer; vertical-align: middle; }
 button.trend.up { color: var(--teal-deep); }
