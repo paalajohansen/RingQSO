@@ -22,6 +22,8 @@ const CONDITIONS_INLINE_S = 4.0;
 const CONDITIONS_BANDS = ['160m', '80m', '60m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m'];
 // Ingen kjent posisjon for ringlederen: midt i Sør-Norge.
 const CONDITIONS_DEFAULT_POS = [61.0, 10.0];
+// En planlagt ring som ikke er startet så mange sekunder etter starttiden, regnes som ferdig: ingen linje og ingen kall.
+const CONDITIONS_LATE_S = 3600;
 const CONDITIONS_TEXT = [0 => 'Stengt', 1 => 'Svake forhold', 2 => 'Gode forhold', 3 => 'Meget gode forhold'];
 
 /** Om tabellen ring_conditions finnes (migrering 031). */
@@ -101,7 +103,8 @@ function conditions_target_time(array $o): int
 
 /**
  * Forholdene for dagens ringer: [ring-id => ['rating' =>, 'p_open' =>, 'muf' =>, 'time' =>, 'mode' =>, 'fetched_at' =>]].
- * Ringer som er avsluttet, ikke er på et HF-bånd eller ikke har prognose, er utelatt.
+ * Ringer som er avsluttet, ikke ble startet innen CONDITIONS_LATE_S etter starttiden, ikke er på et HF-bånd eller
+ * ikke har prognose, er utelatt. For dem hentes heller ingenting fra Radiovær.
  * Prognoser som er eldre enn CONDITIONS_TTL hentes på nytt (høyst CONDITIONS_INLINE_S sekunder, flere samtidig).
  */
 function conditions_for(array $occurrences): array
@@ -112,6 +115,10 @@ function conditions_for(array $occurrences): array
     $want = [];
     foreach ($occurrences as $o) {
         if ($o['status'] === 'avsluttet') {
+            continue;
+        }
+        if ($o['status'] === 'planlagt'
+            && (new DateTimeImmutable($o['date'] . ' ' . $o['time'], local_tz()))->getTimestamp() < time() - CONDITIONS_LATE_S) {
             continue;
         }
         $band = adif_band((float)$o['freq_mhz']);
