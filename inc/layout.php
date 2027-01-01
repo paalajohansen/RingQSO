@@ -56,7 +56,7 @@ function page_head(string $title, string $active = ''): void
         $nav['rapporter'] = ['rapporter.php', 'Rapporter'];
     }
     if (is_admin($u)) {
-        $nav['brukere'] = ['brukere.php', 'Brukere'];
+        $nav['brukere'] = ['brukere.php', 'Admin'];
     }
     ?><!doctype html>
 <html lang="nb">

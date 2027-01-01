@@ -16,7 +16,7 @@ if (!is_admin($u)) {
 
 const EVENT_SHOW = 100;
 
-$rows = q('SELECT e.*, r.id AS ring_exists FROM event_log e LEFT JOIN rings r ON r.id = e.ring_id
+$rows = q('SELECT e.*, r.id AS ring_exists FROM event_log e LEFT JOIN rings r ON r.id = e.ring_id AND r.deleted_at IS NULL
            ORDER BY e.at DESC, e.id DESC LIMIT ' . EVENT_SHOW)->fetchAll();
 $total = (int)q('SELECT COUNT(*) FROM event_log')->fetchColumn();
 
@@ -25,7 +25,7 @@ page_head('Logg', 'brukere');
   <section class="place">
     <h2>Logg</h2>
     <span class="meta">De siste <?= EVENT_SHOW ?> hendelsene fra ringlederne<?= $total > EVENT_SHOW ? ' (av ' . $total . ' totalt)' : '' ?>. Tider i norsk tid. Bare administratorer ser denne siden.</span>
-    <a class="btn ghost" href="brukere.php">Brukere</a>
+    <a class="btn ghost" href="brukere.php">Admin</a>
   </section>
 
   <section class="panel">

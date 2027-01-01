@@ -14,6 +14,7 @@ $year = preg_match('/^\d{4}$/', $year) ? (int)$year : null;
 // Ringer der brukeren sto på listen selv, også med /P og lignende.
 $onList = [];
 foreach (q("SELECT p.session_id, p.callsign FROM participants p JOIN ring_sessions s ON s.id = p.session_id
+            JOIN rings r ON r.id = s.ring_id AND r.deleted_at IS NULL
             WHERE s.status = 'avsluttet' AND p.callsign LIKE ?", ['%' . $me . '%']) as $p) {
     if (base_callsign($p['callsign']) === $me) {
         $onList[(int)$p['session_id']] = true;
@@ -25,13 +26,13 @@ $rows = q("SELECT s.id, s.date, s.start_time, r.id AS ring_id, r.name, COALESCE(
                   (SELECT COUNT(*) FROM reports x JOIN participants p ON p.id = x.participant_id
                     WHERE p.session_id = s.id AND x.owner_key = ? AND CHAR_LENGTH(CONCAT(x.rst_sent, x.rst_rcvd)) > 0) AS mine
            FROM ring_sessions s JOIN rings r ON r.id = s.ring_id
-           WHERE s.status = 'avsluttet'" . ($year ? ' AND YEAR(s.date) = ' . $year : '') . "
+           WHERE s.status = 'avsluttet' AND r.deleted_at IS NULL" . ($year ? ' AND YEAR(s.date) = ' . $year : '') . "
            ORDER BY s.date DESC, s.start_time DESC", [$key])->fetchAll();
 if (!$all) {
     $rows = array_values(array_filter($rows, fn($r) => $r['mine'] > 0 || isset($onList[(int)$r['id']])));
 }
 
-$years = q("SELECT DISTINCT YEAR(date) FROM ring_sessions WHERE status = 'avsluttet' ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN);
+$years = q("SELECT DISTINCT YEAR(s.date) FROM ring_sessions s JOIN rings r ON r.id = s.ring_id AND r.deleted_at IS NULL WHERE s.status = 'avsluttet' ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN);
 $link = fn(array $set) => 'rapporter.php' . (($qs = http_build_query(array_filter($set + ['alle' => $all ? 1 : null, 'ar' => $year])) ) ? '?' . $qs : '');
 
 page_head('Tidligere ringer', 'rapporter');

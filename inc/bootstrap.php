@@ -311,9 +311,14 @@ function delete_user(int $id, string $callsign): void
 
 // ---------- Ringer ----------
 
-function find_ring(int $id): ?array
+/**
+ * Ringen med eierens kallesignal. En slettet ring (deleted_at satt, migrering 030) finnes ikke for resten av siden,
+ * bare for slettede_ringer.php, som ber om den med $withDeleted.
+ */
+function find_ring(int $id, bool $withDeleted = false): ?array
 {
-    return q('SELECT r.*, u.callsign AS owner_callsign FROM rings r LEFT JOIN users u ON u.id = r.owner_id WHERE r.id = ?', [$id])->fetch() ?: null;
+    return q('SELECT r.*, u.callsign AS owner_callsign FROM rings r LEFT JOIN users u ON u.id = r.owner_id WHERE r.id = ?'
+        . ($withDeleted ? '' : ' AND r.deleted_at IS NULL'), [$id])->fetch() ?: null;
 }
 
 function ring_leaders(int $ringId): array
@@ -476,13 +481,13 @@ function occurrences_range(string $from, string $to): array
     // freq_mhz er frekvensen den dagen (ringlederen kan ha flyttet den), ring_freq_mhz ringens faste frekvens.
     foreach (q('SELECT r.*, r.freq_mhz AS ring_freq_mhz, COALESCE(s.freq_mhz, r.freq_mhz) AS freq_mhz,
                        s.id AS session_id, s.date, s.start_time AS time, s.status
-                FROM ring_sessions s JOIN rings r ON r.id = s.ring_id WHERE s.date BETWEEN ? AND ?', [$from, $to]) as $row) {
+                FROM ring_sessions s JOIN rings r ON r.id = s.ring_id WHERE r.deleted_at IS NULL AND s.date BETWEEN ? AND ?', [$from, $to]) as $row) {
         $byDay[$row['date']][] = $row;
         $taken[$row['id'] . '|' . $row['date']] = true;
     }
     $start = max($from, today_local());
     if ($start <= $to) {
-        $rings = q('SELECT * FROM rings WHERE (weekdays <> 0 OR one_day = 1) AND valid_from <= ?', [$to])->fetchAll();
+        $rings = q('SELECT * FROM rings WHERE deleted_at IS NULL AND (weekdays <> 0 OR one_day = 1) AND valid_from <= ?', [$to])->fetchAll();
         for ($d = new DateTimeImmutable($start); ($ymd = $d->format('Y-m-d')) <= $to; $d = $d->modify('+1 day')) {
             foreach ($rings as $r) {
                 if (scheduled_on($r, $ymd) && empty($taken[$r['id'] . '|' . $ymd])) {

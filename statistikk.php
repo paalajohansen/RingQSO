@@ -116,6 +116,7 @@ if (!$ring) {
                FROM rings r
                LEFT JOIN ring_sessions s ON s.ring_id = r.id AND s.date <= ?
                LEFT JOIN participants p ON p.session_id = s.id
+               WHERE r.deleted_at IS NULL
                GROUP BY r.id
                HAVING checkins > 0 OR r.weekdays <> 0 OR (r.one_day = 1 AND r.valid_from >= ?)
                ORDER BY checkins_year DESC, checkins DESC, r.name', [$thisYear, $thisYear, $today, $today])->fetchAll();
@@ -123,6 +124,7 @@ if (!$ring) {
     // Totaltall for alle ringer. En innsjekking er én QSO; /P, /M o.l. regnes som samme kallesignal.
     $sess = [];
     foreach (q('SELECT s.id, s.ring_id, s.date, p.callsign FROM ring_sessions s JOIN participants p ON p.session_id = s.id
+                JOIN rings r ON r.id = s.ring_id AND r.deleted_at IS NULL
                 WHERE s.date <= ? ORDER BY s.ring_id, s.date', [$today]) as $row) {
         $sess[$row['id']] ??= ['ring' => (int)$row['ring_id'], 'date' => $row['date'], 'calls' => []];
         $sess[$row['id']]['calls'][base_callsign($row['callsign'])] = true;
